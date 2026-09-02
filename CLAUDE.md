@@ -1,0 +1,61 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Comandos
+
+Backend (rodar de dentro de `backend/`):
+
+```bash
+pip install -e ".[dev]"
+pytest tests/ -v                                    # suíte completa (9 testes de regressão de design)
+pytest tests/simulation/test_chemistry.py -v        # um arquivo
+pytest tests/rating/test_overall_calculator.py::test_shrinkage_pulls_small_cohort_toward_global_baseline
+pytest --cov=src tests/                             # com cobertura
+uvicorn interfaces.api.main:app --reload            # API em http://localhost:8000
+```
+
+`pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
+
+Frontend (rodar de dentro de `frontend/`):
+
+```bash
+npm install
+npm run dev        # Next.js 15 (App Router), React 19
+npm run build
+npm run lint
+```
+
+## Arquitetura
+
+Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.0 + numpy/scipy) e `frontend/` (Next.js). Frontend ainda é só placeholder; toda a lógica está no backend.
+
+### Backend: organizado por bounded context, não por camada
+
+Quatro contextos em `src/`, cada um com `domain/` → `application/` → `infrastructure/`. Só `domain/` tem código hoje. Regra dura: **o domínio não importa SQLAlchemy nem FastAPI**. Repositórios são interfaces abstratas em `domain/`, implementadas em `infrastructure/sqlalchemy/`. Routers FastAPI ficam fora de `src/`, em `interfaces/api/` (um por contexto — nenhum registrado ainda além de `/health`).
+
+- **`roster`** — estrutura competitiva. Chave de modelagem: o jogador se liga a um `TeamSeason` (participação de um time numa season), nunca direto ao `Team` — resolve transferências. `Player.home_region_id` (região de origem) é distinto de onde compete e alimenta o cálculo de entrosamento (identifica imports).
+- **`performance`** — perfil PRO (`PlayerSeasonProfile`, granularidade por split) e perfil SOLO QUEUE (`SoloQSnapshot`, snapshot datado) são sinais **separados e distintos** do mesmo jogador, não fundíveis. `PlayerSeasonProfile.as_metrics_dict()` produz o formato que o `OverallCalculator` consome.
+- **`rating`** — `OverallCalculator.compute()`: z-score da métrica dentro do cohort (role + season + região) → shrinkage para a `GLOBAL_BASELINE` quando o cohort é pequeno (`weight_local = n / (n + shrinkage_k)`, `shrinkage_k=15`) → soma ponderada por `ROLE_WEIGHTS[role]` (cada coluna soma 1.0) → `norm.cdf` → escala 0-100. `Overall` valida o intervalo [0,100].
+- **`simulation`** — motor de partida em 3 fases (`LANING` → `OBJECTIVES` → `TEAMFIGHT`):
+  - `PhaseScorer.score()` agrega os 5 overalls de role num score de fase via `PHASE_WEIGHTS[phase]`.
+  - `CarryOverEngine.simulate_phases()` encadeia as fases por um `state` acumulado (tipo Elo/bola de neve): `effective_diff = raw_margin + state`, prob logística com constante `k`, depois `state = decay*state + gain*raw_margin`. É o cerne validado — a vantagem construída em laning/objetivos pode inverter o favorito no teamfight.
+  - `ChemistryCalculator.team_modifier()` — modificador ±5% inspirado no chemistry do FIFA, vínculos par-a-par (splits juntos, mesma nacionalidade, mesma região).
+
+- **`shared_kernel`** — enums `Role`, `Phase`, `DataSource`, espelhados nos ENUMs do schema.
+
+### Constantes de tuning e o que ainda é placeholder
+
+`ROLE_WEIGHTS`, `PHASE_WEIGHTS`, `GLOBAL_BASELINE`, `SHRINKAGE_K`, e os params de `CarryOverEngine`/`ChemistryCalculator` são valores de design calibrados só com dados sintéticos. `GLOBAL_BASELINE` em `rating/domain/services.py` é explicitamente placeholder até o ETL rodar (ver `TODO(etl)`). O ETL de ingestão real (Leaguepedia/Cargo, Riot API, Oracle's Elixir) **não está implementado** — `performance/infrastructure/etl/` está vazio.
+
+### Testes
+
+`backend/tests/` são testes de **regressão da validação de design** portados de protótipos — travam propriedades da fórmula (ordenação de arquétipos, one-stat-wonder ignorado quando peso 0, shrinkage puxando cohort pequeno, carry-over invertendo favorito). Ao mexer nas constantes ou fórmulas, esses testes devem continuar passando ou ser conscientemente atualizados.
+
+### Schema
+
+`backend/schema/ff15_schema_v1.sql` é a referência de dados (não há migrations Alembic ainda). Decisões de design documentadas no topo do arquivo: `seasons` como entidade forte com faixa de patch; `games` separado de `matches` (patch muda dentro de torneio); `overall_cache` é derivado e sempre recalculável, nunca fonte de verdade; timeline snapshots + `game_objectives` existem para reconstruir a curva (não só total final) que o carry-over real vai usar.
+
+## Fontes de dados
+
+Consumo (planejado) exige atribuição: Leaguepedia (CC BY-SA 3.0), Riot API (não-comercial, rate limits, projeto não endossado pela Riot), Oracle's Elixir (crédito a OraclesElixir.com). Ver README para detalhes.
