@@ -16,6 +16,7 @@ from sqlalchemy import (
     DateTime,
     Enum as SAEnum,
     ForeignKey,
+    Index,
     Integer,
     SmallInteger,
     String,
@@ -47,6 +48,7 @@ class Match(Base):
         CheckConstraint(
             "team_season_home_id <> team_season_away_id", name="teams_differ"
         ),
+        Index("idx_matches_season", "season_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -68,7 +70,10 @@ class Match(Base):
 
 class Game(Base):
     __tablename__ = "games"
-    __table_args__ = (UniqueConstraint("match_id", "game_number"),)
+    __table_args__ = (
+        UniqueConstraint("match_id", "game_number"),
+        Index("idx_games_match", "match_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     match_id: Mapped[int] = mapped_column(ForeignKey("matches.id"))
@@ -86,7 +91,10 @@ class Game(Base):
 
 class GamePlayerStats(Base):
     __tablename__ = "game_player_stats"
-    __table_args__ = (UniqueConstraint("game_id", "player_id"),)
+    __table_args__ = (
+        UniqueConstraint("game_id", "player_id"),
+        Index("idx_game_player_stats_player", "player_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
@@ -105,7 +113,10 @@ class GamePlayerStats(Base):
 
 class GamePlayerTimelineSnapshot(Base):
     __tablename__ = "game_player_timeline_snapshots"
-    __table_args__ = (UniqueConstraint("game_id", "player_id", "minute_mark"),)
+    __table_args__ = (
+        UniqueConstraint("game_id", "player_id", "minute_mark"),
+        Index("idx_timeline_snapshots_game_player", "game_id", "player_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))
@@ -118,6 +129,9 @@ class GamePlayerTimelineSnapshot(Base):
 
 class GameObjective(Base):
     __tablename__ = "game_objectives"
+    __table_args__ = (
+        Index("idx_game_objectives_team_season", "team_season_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("games.id"))

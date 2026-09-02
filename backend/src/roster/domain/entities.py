@@ -11,6 +11,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Numeric,
     SmallInteger,
     String,
@@ -89,7 +90,10 @@ class TeamSeason(Base):
     """Âncora do roster — participação de um time numa season específica."""
 
     __tablename__ = "team_seasons"
-    __table_args__ = (UniqueConstraint("team_id", "season_id"),)
+    __table_args__ = (
+        UniqueConstraint("team_id", "season_id"),
+        Index("idx_team_seasons_season", "season_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
@@ -111,7 +115,10 @@ class TeamSeason(Base):
 
 class Player(Base):
     __tablename__ = "players"
-    __table_args__ = (UniqueConstraint("handle"),)
+    __table_args__ = (
+        UniqueConstraint("handle"),
+        Index("idx_players_home_region", "home_region_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     handle: Mapped[str] = mapped_column(String(64))

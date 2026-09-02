@@ -1,0 +1,33 @@
+import pytest
+from sqlalchemy import inspect
+
+pytestmark = pytest.mark.db
+
+EXPECTED_TABLES = {
+    "regions", "leagues", "seasons", "teams", "team_seasons", "players",
+    "champions", "player_seasons", "player_soloq_snapshots",
+    "player_champion_pool_pro", "player_champion_pool_soloq",
+    "matches", "games", "game_player_stats",
+    "game_player_timeline_snapshots", "game_objectives",
+}
+
+
+def test_upgrade_creates_every_table():
+    from src.shared_kernel.database import engine
+
+    tables = set(inspect(engine).get_table_names())
+    assert EXPECTED_TABLES <= tables, EXPECTED_TABLES - tables
+
+
+def test_expected_enums_exist():
+    from sqlalchemy import text
+
+    from src.shared_kernel.database import engine
+
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT typname FROM pg_type WHERE typtype = 'e'"))
+        names = {r[0] for r in rows}
+    assert {
+        "role_type", "data_source", "match_format",
+        "side_type", "champion_class", "objective_type",
+    } <= names

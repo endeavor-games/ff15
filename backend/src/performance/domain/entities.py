@@ -11,12 +11,14 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     SmallInteger,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -42,7 +44,11 @@ class PlayerSeasonProfile(Base):
     """Perfil PRO — uma linha por jogador por passagem num time numa season."""
 
     __tablename__ = "player_seasons"
-    __table_args__ = (UniqueConstraint("player_id", "team_season_id"),)
+    __table_args__ = (
+        UniqueConstraint("player_id", "team_season_id"),
+        Index("idx_player_seasons_team_season", "team_season_id"),
+        Index("idx_player_seasons_player", "player_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
@@ -80,6 +86,13 @@ class SoloQSnapshot(Base):
     """Perfil SOLO QUEUE — snapshot datado, granularidade distinta do pro."""
 
     __tablename__ = "player_soloq_snapshots"
+    __table_args__ = (
+        Index(
+            "idx_soloq_snapshots_player_date",
+            text("player_id"),
+            text("snapshot_date DESC"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
@@ -98,7 +111,10 @@ class SoloQSnapshot(Base):
 
 class PlayerChampionPoolPro(Base):
     __tablename__ = "player_champion_pool_pro"
-    __table_args__ = (UniqueConstraint("player_season_id", "champion_id"),)
+    __table_args__ = (
+        UniqueConstraint("player_season_id", "champion_id"),
+        Index("idx_champion_pool_pro_player_season", "player_season_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     player_season_id: Mapped[int] = mapped_column(ForeignKey("player_seasons.id"))
