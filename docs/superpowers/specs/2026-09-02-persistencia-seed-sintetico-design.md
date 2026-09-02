@@ -219,7 +219,7 @@ explícito neste sub-projeto — os repositórios só leem; o seed escreve pela
 class SeedConfig:
     regions: tuple[str, ...] = ("LCK", "LEC", "LPL", "LTA-N")  # 1 liga por região
     seasons_per_league: int = 3
-    teams_per_season: int = 8
+    teams_per_season: int = 10
     roster_churn: float = 0.20      # fração do roster que troca entre seasons
     import_rate: float = 0.15       # fração de jogadores com home_region != região de competição
     champions: int = 10
@@ -227,9 +227,11 @@ class SeedConfig:
     rng_seed: int = 15
 ```
 
-Escala default: 4 regiões × 3 seasons × 8 times × 5 jogadores ≈ **480
-player_seasons**, cohort de ~24 por (role, season, região) — suficiente para o
-shrinkage operar na faixa de "peso local alto" nas ligas cheias.
+Escala default: 4 regiões × 3 seasons × 10 times × 5 jogadores = **600
+player_seasons**, cohort de 10 por (role, season, região) — igual ao número
+real de times numa liga tier 1 (LCK/LEC têm ~10). Com `k=15`, o shrinkage fica
+com `peso_local ≈ 10/25 = 0.4`, ou seja meio apoiado na baseline global — que é
+exatamente o regime pro qual o shrinkage foi desenhado.
 
 ### `generate(config) -> SeedData` (`generate.py`, puro)
 
