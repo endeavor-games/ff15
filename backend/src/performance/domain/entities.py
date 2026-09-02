@@ -1,34 +1,70 @@
-"""Entidades do bounded context 'performance' — estatísticas brutas e
-agregadas. Captura a tensão entre perfil PRO e perfil SOLO QUEUE do mesmo
-jogador como dois sinais distintos (ver player_seasons vs
-player_soloq_snapshots no schema)."""
+"""Entidades do bounded context 'performance' — estatísticas e champion pool.
+
+Perfil PRO (`PlayerSeasonProfile`) e perfil SOLO QUEUE (`SoloQSnapshot`) são
+sinais distintos do mesmo jogador. Schema em docs/reference/ff15_schema_v1.sql.
+"""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
-from src.shared_kernel.value_objects import Role, DataSource
+from sqlalchemy import (
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    SmallInteger,
+    String,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from src.shared_kernel.database import Base
+from src.shared_kernel.sql_types import champion_class_enum, data_source_enum, role_enum
+from src.shared_kernel.value_objects import ChampionClass, DataSource, Role
 
 
-@dataclass(frozen=True)
-class PlayerSeasonProfile:
-    """Perfil PRO — uma linha por jogador por passagem em um time numa season."""
-    id: int
-    player_id: int
-    team_season_id: int
-    role: Role
-    games_played: int
-    kda: float
-    cs_per_min: float
-    gold_share: float
-    kill_participation: float
-    damage_share: float
-    vision_score_per_min: float
-    consistency_score: float
-    source: DataSource = DataSource.LEAGUEPEDIA
+class Champion(Base):
+    __tablename__ = "champions"
+    __table_args__ = (UniqueConstraint("name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    primary_class: Mapped[ChampionClass] = mapped_column(champion_class_enum)
+    release_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class PlayerSeasonProfile(Base):
+    """Perfil PRO — uma linha por jogador por passagem num time numa season."""
+
+    __tablename__ = "player_seasons"
+    __table_args__ = (UniqueConstraint("player_id", "team_season_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    team_season_id: Mapped[int] = mapped_column(ForeignKey("team_seasons.id"))
+    role: Mapped[Role] = mapped_column(role_enum)
+    games_played: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    kda: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False))
+    cs_per_min: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False))
+    gold_share: Mapped[float] = mapped_column(Numeric(5, 4, asdecimal=False))
+    kill_participation: Mapped[float] = mapped_column(Numeric(5, 4, asdecimal=False))
+    damage_share: Mapped[float] = mapped_column(Numeric(5, 4, asdecimal=False))
+    vision_score_per_min: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False))
+    consistency_score: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False))
+    source: Mapped[DataSource] = mapped_column(
+        data_source_enum, server_default=DataSource.LEAGUEPEDIA.value
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     def as_metrics_dict(self) -> dict[str, float]:
-        """Formato esperado pelo OverallCalculator.compute()."""
+        """Formato esperado por OverallCalculator.compute()."""
         return {
             "kda": self.kda,
             "cs_per_min": self.cs_per_min,
@@ -40,26 +76,54 @@ class PlayerSeasonProfile:
         }
 
 
-@dataclass(frozen=True)
-class SoloQSnapshot:
-    """Perfil SOLO QUEUE — snapshot datado, granularidade diferente do perfil pro."""
-    id: int
-    player_id: int
-    snapshot_date: date
-    server_region: str
-    rank_tier: str | None = None
-    lp: int | None = None
-    season_id: int | None = None
-    source: DataSource = DataSource.RIOT_API
+class SoloQSnapshot(Base):
+    """Perfil SOLO QUEUE — snapshot datado, granularidade distinta do pro."""
+
+    __tablename__ = "player_soloq_snapshots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    season_id: Mapped[int | None] = mapped_column(ForeignKey("seasons.id"), nullable=True)
+    snapshot_date: Mapped[date] = mapped_column(Date)
+    server_region: Mapped[str] = mapped_column(String(8))
+    rank_tier: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    lp: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    source: Mapped[DataSource] = mapped_column(
+        data_source_enum, server_default=DataSource.RIOT_API.value
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
-@dataclass(frozen=True)
-class ChampionPoolEntry:
-    """Uma linha do champion pool (pro ou soloq) — usada pra derivar
-    profundidade de pool, especialização vs generalismo, e arquétipo dominante."""
-    champion_id: int
-    games: int
-    wins: int
+class PlayerChampionPoolPro(Base):
+    __tablename__ = "player_champion_pool_pro"
+    __table_args__ = (UniqueConstraint("player_season_id", "champion_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_season_id: Mapped[int] = mapped_column(ForeignKey("player_seasons.id"))
+    champion_id: Mapped[int] = mapped_column(ForeignKey("champions.id"))
+    games: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    wins: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    patch_range: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+    @property
+    def winrate(self) -> float:
+        return self.wins / self.games if self.games else 0.0
+
+
+class PlayerChampionPoolSoloq(Base):
+    __tablename__ = "player_champion_pool_soloq"
+    __table_args__ = (UniqueConstraint("player_soloq_snapshot_id", "champion_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_soloq_snapshot_id: Mapped[int] = mapped_column(
+        ForeignKey("player_soloq_snapshots.id")
+    )
+    champion_id: Mapped[int] = mapped_column(ForeignKey("champions.id"))
+    games: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    wins: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    mastery_points: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     @property
     def winrate(self) -> float:
