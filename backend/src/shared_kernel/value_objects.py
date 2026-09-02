@@ -24,3 +24,26 @@ class DataSource(str, Enum):
     ORACLES_ELIXIR = "ORACLES_ELIXIR"
     RIOT_API = "RIOT_API"
     MANUAL = "MANUAL"
+
+
+class MatchFormat(str, Enum):
+    """Espelha o ENUM match_format do schema."""
+    BO1 = "BO1"
+    BO3 = "BO3"
+    BO5 = "BO5"
+
+
+class Side(str, Enum):
+    """Espelha o ENUM side_type do schema."""
+    BLUE = "BLUE"
+    RED = "RED"
+
+
+class ChampionClass(str, Enum):
+    """Espelha o ENUM champion_class do schema."""
+    TANK = "TANK"
+    FIGHTER = "FIGHTER"
+    ASSASSIN = "ASSASSIN"
+    MAGE = "MAGE"
+    MARKSMAN = "MARKSMAN"
+    SUPPORT = "SUPPORT"
