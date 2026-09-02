@@ -1,0 +1,211 @@
+"""Gerador de dataset sintético — puro, determinístico, sem I/O.
+
+Toda aleatoriedade vem de um único numpy Generator semeado por
+config.rng_seed. Mesma config -> saída idêntica.
+"""
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from scripts.seed.config import DEFAULT_CONFIG, SeedConfig
+from src.rating.domain.services import GLOBAL_BASELINE, METRICS
+from src.shared_kernel.value_objects import ChampionClass, DataSource, Role
+
+ROLES: tuple[Role, ...] = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
+ARCHETYPES = ("carry", "mediano", "fraco")
+ARCHETYPE_OFFSET = {"carry": 1.8, "mediano": 0.0, "fraco": -1.8}
+ARCHETYPE_P = (0.30, 0.40, 0.30)
+TIER_BY_ARCHETYPE = {"carry": "CHALLENGER", "mediano": "GRANDMASTER", "fraco": "MASTER"}
+YEARS = (2023, 2024, 2025)
+
+
+@dataclass
+class SeedData:
+    regions: list[dict] = field(default_factory=list)
+    leagues: list[dict] = field(default_factory=list)
+    seasons: list[dict] = field(default_factory=list)
+    teams: list[dict] = field(default_factory=list)
+    team_seasons: list[dict] = field(default_factory=list)
+    players: list[dict] = field(default_factory=list)
+    champions: list[dict] = field(default_factory=list)
+    player_seasons: list[dict] = field(default_factory=list)
+    player_champion_pool_pro: list[dict] = field(default_factory=list)
+    player_soloq_snapshots: list[dict] = field(default_factory=list)
+    player_champion_pool_soloq: list[dict] = field(default_factory=list)
+
+    def tables_in_fk_order(self) -> list[tuple[str, list[dict]]]:
+        return [
+            ("regions", self.regions),
+            ("leagues", self.leagues),
+            ("seasons", self.seasons),
+            ("teams", self.teams),
+            ("team_seasons", self.team_seasons),
+            ("players", self.players),
+            ("champions", self.champions),
+            ("player_seasons", self.player_seasons),
+            ("player_champion_pool_pro", self.player_champion_pool_pro),
+            ("player_soloq_snapshots", self.player_soloq_snapshots),
+            ("player_champion_pool_soloq", self.player_champion_pool_soloq),
+        ]
+
+
+class _Ids:
+    """Contadores sequenciais de id sintético (usados como FK dentro do SeedData)."""
+
+    def __init__(self) -> None:
+        self._n: dict[str, int] = {}
+
+    def next(self, table: str) -> int:
+        self._n[table] = self._n.get(table, 0) + 1
+        return self._n[table]
+
+
+def _make_player(ids, rng, code, region_id, region_ids, role, import_rate) -> dict:
+    is_import = bool(rng.random() < import_rate)
+    home = region_id
+    if is_import:
+        others = [rid for rid in region_ids.values() if rid != region_id]
+        home = int(rng.choice(others))
+    pid = ids.next("players")
+    return {
+        "id": pid,
+        "handle": f"{code}-{role.value}-{pid}",
+        "real_name": None,
+        "country": "XX" if is_import else code,
+        "home_region_id": home,
+        "birth_year": int(rng.integers(1998, 2006)),
+        "primary_role": role,
+        "debut_year": int(rng.integers(2016, 2023)),
+    }
+
+
+def _metrics_row(rng, offset) -> dict[str, float]:
+    row = {}
+    for metric in METRICS:
+        mean, std = GLOBAL_BASELINE[metric]
+        row[metric] = round(float(rng.normal(mean + offset * std * 0.3, std * 0.3)), 4)
+    return row
+
+
+def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
+    rng = np.random.default_rng(config.rng_seed)
+    ids = _Ids()
+    data = SeedData()
+
+    region_ids: dict[str, int] = {}
+    for code in config.regions:
+        rid = ids.next("regions")
+        region_ids[code] = rid
+        data.regions.append({"id": rid, "name": code, "code": code[:8]})
+
+    classes = list(ChampionClass)
+    for c in range(config.champions):
+        cid = ids.next("champions")
+        data.champions.append({
+            "id": cid,
+            "name": f"Champion{cid:02d}",
+            "primary_class": classes[c % len(classes)],
+            "release_year": int(rng.integers(2009, 2024)),
+        })
+    champ_ids = [ch["id"] for ch in data.champions]
+
+    for code in config.regions:
+        region_id = region_ids[code]
+        league_id = ids.next("leagues")
+        data.leagues.append({
+            "id": league_id, "region_id": region_id, "name": f"{code} League", "tier": 1,
+        })
+
+        team_ids: list[int] = []
+        team_strength: dict[int, float] = {}
+        roster: dict[int, dict[Role, int]] = {}
+        for t in range(config.teams_per_season):
+            tid = ids.next("teams")
+            team_ids.append(tid)
+            team_strength[tid] = float(rng.normal(0.0, 0.6))
+            data.teams.append({
+                "id": tid, "name": f"{code} Team {t + 1}",
+                "short_code": f"{code[:3]}{t + 1}", "region_id": region_id,
+                "founded_year": int(rng.integers(2012, 2021)),
+            })
+            roster[tid] = {}
+            for role in ROLES:
+                player = _make_player(ids, rng, code, region_id, region_ids, role, config.import_rate)
+                data.players.append(player)
+                roster[tid][role] = player["id"]
+
+        for s_idx in range(config.seasons_per_league):
+            year = YEARS[s_idx % len(YEARS)]
+            season_id = ids.next("seasons")
+            data.seasons.append({
+                "id": season_id, "league_id": league_id, "year": year,
+                "split_name": "Spring",
+                "patch_start": f"{year - 2010}.1", "patch_end": f"{year - 2010}.8",
+                "start_date": dt.date(year, 1, 15), "end_date": dt.date(year, 4, 15),
+            })
+
+            if s_idx > 0:
+                for tid in team_ids:
+                    for role in ROLES:
+                        if rng.random() < config.roster_churn:
+                            player = _make_player(
+                                ids, rng, code, region_id, region_ids, role, config.import_rate
+                            )
+                            data.players.append(player)
+                            roster[tid][role] = player["id"]
+
+            standings = sorted(
+                team_ids, key=lambda x: -(team_strength[x] + float(rng.normal(0, 0.2)))
+            )
+
+            for tid in team_ids:
+                ts_id = ids.next("team_seasons")
+                data.team_seasons.append({
+                    "id": ts_id, "team_id": tid, "season_id": season_id,
+                    "final_standing": standings.index(tid) + 1,
+                })
+                for role in ROLES:
+                    player_id = roster[tid][role]
+                    archetype = str(rng.choice(ARCHETYPES, p=ARCHETYPE_P))
+                    offset = ARCHETYPE_OFFSET[archetype] + team_strength[tid]
+                    games_played = int(rng.integers(14, 22))
+
+                    ps_id = ids.next("player_seasons")
+                    data.player_seasons.append({
+                        "id": ps_id, "player_id": player_id, "team_season_id": ts_id,
+                        "role": role, "games_played": games_played,
+                        "source": DataSource.LEAGUEPEDIA,
+                        **_metrics_row(rng, offset),
+                    })
+
+                    pool = rng.choice(champ_ids, size=config.pro_pool_size, replace=False)
+                    split = rng.multinomial(games_played, [1 / config.pro_pool_size] * config.pro_pool_size)
+                    for champ_id, g in zip(pool.tolist(), split.tolist()):
+                        if g == 0:
+                            continue
+                        data.player_champion_pool_pro.append({
+                            "player_season_id": ps_id, "champion_id": int(champ_id),
+                            "games": int(g), "wins": int(rng.integers(0, g + 1)),
+                            "patch_range": None,
+                        })
+
+                    sq_id = ids.next("player_soloq_snapshots")
+                    data.player_soloq_snapshots.append({
+                        "id": sq_id, "player_id": player_id, "season_id": season_id,
+                        "snapshot_date": dt.date(year, 2, 15), "server_region": code[:8],
+                        "rank_tier": TIER_BY_ARCHETYPE[archetype],
+                        "lp": int(rng.integers(0, 1500)), "source": DataSource.RIOT_API,
+                    })
+                    sq_pool_size = min(config.pro_pool_size + config.soloq_pool_extra, config.champions)
+                    for champ_id in rng.choice(champ_ids, size=sq_pool_size, replace=False).tolist():
+                        gg = int(rng.integers(5, 80))
+                        data.player_champion_pool_soloq.append({
+                            "player_soloq_snapshot_id": sq_id, "champion_id": int(champ_id),
+                            "games": gg, "wins": int(rng.integers(0, gg + 1)),
+                            "mastery_points": int(rng.integers(1000, 500000)),
+                        })
+
+    return data
