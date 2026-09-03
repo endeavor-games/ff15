@@ -1,0 +1,97 @@
+# FF15 — Débito Técnico
+
+Registro central e vivo dos débitos técnicos conhecidos. Consolidado dos
+reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
+
+**Como usar:** ao fechar um item, mova-o pra "Resolvidos" com o commit/sub-projeto
+que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
+`Destrava em: <sub-projeto>`.
+
+Última atualização: 2026-09-03 (após merge de A, C, B).
+
+---
+
+## 🔴 Load-bearing — resolver antes de consumir dado real (destrava no ETL)
+
+### TD-1 — Semântica de "região" divergente entre `resolve` e `list_for_cohort`
+- **Onde:** `rating/infrastructure/sqlalchemy/team_season_directory.py::resolve` deriva `region_id` de `League.region_id`; `performance/infrastructure/sqlalchemy/player_season_repository.py::list_for_cohort` filtra por `Team.region_id`. FKs distintas pra `regions`.
+- **Impacto:** coincidem só no seed sintético (todo time e liga na mesma região). Com dado real — roster de import, mudança de residência, liga internacional — o cohort de rating vem vazio.
+- **Mitigação atual:** `RatingService.compute` levanta `EmptyCohort` quando `list_for_cohort` volta `[]`, em vez de cair silenciosamente na `GLOBAL_BASELINE` e cachear um número sem base. O erro se anuncia.
+- **Fix de verdade:** `resolve` juntar `Team` e derivar `region_id` da mesma coluna que o `list_for_cohort` usa — ou redefinir cohort como `role + season` (season já é região-scoped via league). Decidir qual "região" é a canônica pro cohort.
+- **Destrava em:** ETL (sub-projeto E) — precisa disso antes de ingerir rosters com imports.
+- **Origem:** sub-projeto C, review final.
+
+### TD-2 — `ChemistryCalculator` trata `country=None` como mesma nacionalidade
+- **Onde:** `simulation/domain/services.py::ChemistryCalculator._pair_score` — `if p1["country"] == p2["country"]` com `None == None` → `True` → concede `points_same_nationality`.
+- **Impacto:** `Player.country` é nullable. Um roster com países desconhecidos ganha bônus de mesma-nacionalidade espúrio no modificador de entrosamento. Benigno no seed (country setado por região).
+- **Fix:** o domínio trata `None` como "sem match" (`p1["country"] is not None and p1["country"] == p2["country"]`), ou o adapter usa um sentinela. Toca o `ChemistryCalculator` (matemática validada) — mudança consciente + re-validação.
+- **Destrava em:** ETL (E) ou sub-projeto D-b (torneio internacional, muitos imports).
+- **Origem:** sub-projeto B, review final.
+
+---
+
+## 🟡 Corretude / robustez — não bloqueia, mas custa dívida composta
+
+### TD-3 — Estratégia de staleness do cache de rating tem 3 buracos
+- **Onde:** `rating/application/rating_service.py::get` — `cached.source_watermark >= MAX(player_seasons.created_at)` da season.
+- **Buracos:** (a) edição in-place de `player_seasons` não é pega (não há `updated_at`); (b) `DELETE` baixa o `MAX` vivo → `cached >= watermark` continua e serve número de linhas que não existem mais; (c) `created_at` usa `now()` do Postgres = início da transação → ingest longo grava linhas com timestamp anterior a um watermark já cacheado.
+- **Fix:** adicionar `player_seasons.updated_at` (server_default + onupdate) e trocar a fonte do watermark; ou versionar o cohort. Já há um comentário no código listando os 3.
+- **Destrava em:** ETL (E) — quando o update incremental de dados existir.
+- **Origem:** sub-projeto C, review final.
+
+### TD-4 — `POST /simulation/matches` e `GET /rating/team-seasons/{id}` commitam cache silenciosamente
+- **Onde:** ambos chamam `RatingService.get` (read-through) → `_cache.upsert` em entrada stale/ausente → as escritas pendentes de `team_season_overall` são commitadas junto.
+- **Impacto:** desejável (aquece o cache), mas um `POST /simulation/matches` não é obviamente uma escrita numa tabela de rating. Não documentado.
+- **Fix:** 1 frase no docstring do endpoint / CLAUDE.md, ou tornar o read-through explícito (`get(..., write_back=False)` pros callers que não querem).
+- **Origem:** sub-projetos C e B, reviews finais.
+
+### TD-5 — `_db_baseline` (conftest) TRUNCA o seed em qualquer `pytest` que colete um teste `db`
+- **Onde:** `backend/tests/conftest.py::_db_baseline` — `TRUNCATE ... CASCADE` + COMMIT 1×/sessão.
+- **Impacto:** a ordem documentada (`python -m scripts.seed` → `pytest`) deixa o banco vazio. Quem quiser usar a API local depois precisa re-semear.
+- **Mitigação:** já documentado no bloco de comandos do `CLAUDE.md` (re-rodar `scripts.seed` + `scripts.recompute_ratings`).
+- **Fix opcional:** um DB de teste separado (`ff15_test`) por env var, isolado do DB de dev.
+- **Origem:** sub-projeto A (fix wave) / C (review final).
+
+### TD-6 — `interfaces/api/deps.py::get_session` não faz `rollback()` no erro
+- **Onde:** `get_session` yield + `close()` no `finally`, sem `except: rollback()`.
+- **Impacto:** `close()` descarta trabalho não-commitado, então não há corrupção. Mas um erro no meio de um handler que já fez `session.add(...)` sem `flush` deixa a sessão suja pro `close`.
+- **Fix:** `try: yield / except: session.rollback(); raise / finally: session.close()`.
+- **Origem:** pré-existente, notado nos reviews de C e B.
+
+---
+
+## 🟢 Performance — ok em escala de portfólio, revisitar sob carga
+
+### TD-7 — `RatingService` re-instanciado por chamada; cohort re-computado por time
+- **Onde:** `simulation/infrastructure/.../team_strength_source.py` monta `RatingService` + 3 repos a cada `role_overalls` (2×/simulação). `RatingService.recompute` roda a query de cohort por time (~40× redundante pra 120 team_seasons — 15 cohorts distintos existem). `directory.resolve` chamado 2× (get/recompute + compute internamente).
+- **Impacto:** nenhum na escala atual. O cache read-through absorve repetição entre simulações da mesma season.
+- **Fix:** memoizar o cohort por `(role, season_id, region_id)` durante um `recompute`; `RatingService` como singleton por request.
+- **Ação recomendada:** o sub-projeto D deve rodar `python -m scripts.recompute_ratings` antes de simular uma rodada inteira, pra não pagar o custo por match.
+- **Origem:** sub-projetos C e B, reviews finais.
+
+### TD-8 — N+1 no `SqlAlchemyChemistryRosterSource.roster()`
+- **Onde:** `session.get(Player, ...)` + query de `player_season_ids` uma vez por titular → ~11 queries por `roster()`.
+- **Fix:** um `select(Player).where(Player.id.in_(ids))` + uma query agrupada de seasons.
+- **Origem:** sub-projeto B, review final.
+
+---
+
+## ⚪ Cosmético / higiene
+
+- **TD-9** — Sem linter/formatter no projeto. `E741` (var `l` em `narrative.py`), imports só-annotation, imports não-usados passam batido. Adicionar `ruff`.
+- **TD-10** — `simulation.py` (router): `raise HTTPException(...)` dentro de `except X:` sem `from None` → tracebacks "During handling of the above exception" nos logs (×4).
+- **TD-11** — `SimulatedMatch` / `GameResult` são dataclasses não-frozen; `PhaseResult` é `frozen=True`. Inconsistência; nada muta pós-construção.
+- **TD-12** — `idx_soloq_snapshots_player_date`: a migration `0002` emite a forma column + `postgresql_ops={"snapshot_date":"DESC"}`, o model usa expression index (`text("snapshot_date DESC")`) — mesmo DDL, mas `alembic check` só fica limpo porque ignora expression index. Esse índice sai da cobertura de diff do Alembic (alembic 1.19.1 não compara `postgresql_ops` DESC).
+- **TD-13** — `naming_convention` (`shared_kernel/database.py`) `uq` usa só `column_0_name` — sub-descreve uniques compostos (`uq_seasons_league_id` é 3 colunas). Trocar por `column_0_N_name` antes de muitas tabelas novas.
+- **TD-14** — Testes estruturais dos models (contexts roster/performance/competition) não guardam toda `UniqueConstraint` nem o wiring de todos os enums.
+- **TD-15** — `describe_game` (`narrative.py`) exagera dominância no limite: vencedor à frente nas 3 fases com teamfight 51% ainda diz "controlou do início ao fim (teamfight 51%)". Enriquecer os templates.
+- **TD-16** — `_patch_for` (`simulated_match_writer.py`) `patch or ""` inseriria patch string-vazia se `Season.patch_start` fosse NULL (inalcançável hoje, coluna é NOT NULL upstream).
+- **TD-17** — `pyproject.toml` usa specifiers `>=` frouxos; `pip install -e` puxou pytest 7→9, pandas 2→3. Sem venv no setup do README. `pandas` está nas deps mas não é usado. Adicionar upper bounds + venv + remover pandas.
+- **TD-18** — `_SPLIT_RANK` (`chemistry_roster_source.py`) assume calendário Winter→Spring→Summer; sem teste pro fallback. `SqlAlchemyChemistryRosterSource` sem teste pra propagação de `IncompleteRoster`.
+- **TD-19** — ~6254 warnings de `pytest_asyncio` DeprecationWarning na suíte (plugin global instalado, não usado pelo projeto). Ruído no output.
+
+---
+
+## Resolvidos
+
+_(nenhum ainda — mova itens pra cá com o commit que resolveu)_
