@@ -6,7 +6,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.competition.domain.entities import Game, Match
+from src.competition.domain.entities import Game, Match, MatchStage
 from src.roster.domain.entities import Season, TeamSeason
 from src.simulation.application.ports import TeamStrengthSource
 from src.simulation.domain.entities import SimulatedMatch
@@ -17,7 +17,13 @@ class SqlAlchemySimulatedMatchWriter:
         self._session = session
         self._strength = strength
 
-    def persist(self, sim: SimulatedMatch) -> int:
+    def persist(
+        self,
+        sim: SimulatedMatch,
+        *,
+        stage: str | None = None,
+        round: int | None = None,
+    ) -> int:
         sid_a = self._strength.season_id(sim.team_season_a_id)
         sid_b = self._strength.season_id(sim.team_season_b_id)
         match_season_id = sid_a if sid_a == sid_b else None
@@ -32,6 +38,8 @@ class SqlAlchemySimulatedMatchWriter:
             winner_team_season_id=(a if sim.winner_is_a else b),
             is_simulated=True,
             narrative_log=list(sim.narrative_log),
+            stage=(MatchStage(stage) if stage is not None else None),
+            round=round,
         )
         self._session.add(match)
         self._session.flush()

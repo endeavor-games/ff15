@@ -128,3 +128,26 @@ def test_cross_season_persists_null_season_id(db_session):
     match_id = writer.persist(_sim(ts_ids[0], ts_ids[1], [True, True], winner_is_a=True))
     db_session.flush()
     assert db_session.get(Match, match_id).season_id is None
+
+
+def test_persists_stage_and_round(db_session, two_team_seasons_same_season):
+    ctx = two_team_seasons_same_season
+    strength = _FakeStrength({ctx["a"]: ctx["season_id"], ctx["b"]: ctx["season_id"]})
+    writer = SqlAlchemySimulatedMatchWriter(db_session, strength)
+    match_id = writer.persist(
+        _sim(ctx["a"], ctx["b"], [True, True], winner_is_a=True),
+        stage="GROUP", round=0,
+    )
+    db_session.flush()
+    match = db_session.get(Match, match_id)
+    assert match.stage.value == "GROUP"
+    assert match.round == 0
+
+
+def test_stage_defaults_to_null(db_session, two_team_seasons_same_season):
+    ctx = two_team_seasons_same_season
+    strength = _FakeStrength({ctx["a"]: ctx["season_id"], ctx["b"]: ctx["season_id"]})
+    writer = SqlAlchemySimulatedMatchWriter(db_session, strength)
+    match_id = writer.persist(_sim(ctx["a"], ctx["b"], [True, True], winner_is_a=True))
+    db_session.flush()
+    assert db_session.get(Match, match_id).stage is None
