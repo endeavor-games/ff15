@@ -12,6 +12,7 @@ cd backend
 pip install -e ".[dev]"
 alembic upgrade head                                 # aplica migrations
 python -m scripts.seed                               # popula dataset sintético
+python -m scripts.recompute_ratings                  # recomputa/cacheia overall dos times (team_season_overall)
 pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo
@@ -19,7 +20,7 @@ pytest tests/rating/test_overall_calculator.py::test_shrinkage_pulls_small_cohor
 uvicorn interfaces.api.main:app --reload
 ```
 
-Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed`.
+Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings`.
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
 
@@ -42,7 +43,7 @@ Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrast
 
 - **`roster`** — estrutura competitiva. Chave de modelagem: o jogador se liga a um `TeamSeason` (participação de um time numa season), nunca direto ao `Team` — resolve transferências. `Player.home_region_id` (região de origem) é distinto de onde compete e alimenta o cálculo de entrosamento (identifica imports).
 - **`performance`** — perfil PRO (`PlayerSeasonProfile`, granularidade por split) e perfil SOLO QUEUE (`SoloQSnapshot`, snapshot datado) são sinais **separados e distintos** do mesmo jogador, não fundíveis. `PlayerSeasonProfile.as_metrics_dict()` produz o formato que o `OverallCalculator` consome.
-- **`rating`** — `OverallCalculator.compute()`: z-score da métrica dentro do cohort (role + season + região) → shrinkage para a `GLOBAL_BASELINE` quando o cohort é pequeno (`weight_local = n / (n + shrinkage_k)`, `shrinkage_k=15`) → soma ponderada por `ROLE_WEIGHTS[role]` (cada coluna soma 1.0) → `norm.cdf` → escala 0-100. `Overall` valida o intervalo [0,100].
+- **`rating`** — `OverallCalculator.compute()` (`domain/services.py`): z-score da métrica dentro do cohort (role + season + região) → shrinkage para a `GLOBAL_BASELINE` quando o cohort é pequeno (`weight_local = n / (n + shrinkage_k)`, `shrinkage_k=15`) → soma ponderada por `ROLE_WEIGHTS[role]` → `norm.cdf` → escala 0-100. `RatingService` (`application/`) monta o cohort do banco via `PlayerSeasonRepository`, pega os titulares (`select_starters`: maior `games_played` por role), computa os 5 overalls + o geral (`TeamOverall`), e cacheia em `team_season_overall` com read-through (stale se `source_watermark < MAX(player_seasons.created_at)` da season). `POST /rating/recompute` / `python -m scripts.recompute_ratings` forçam o recompute.
 - **`simulation`** — motor de partida em 3 fases (`LANING` → `OBJECTIVES` → `TEAMFIGHT`):
   - `PhaseScorer.score()` agrega os 5 overalls de role num score de fase via `PHASE_WEIGHTS[phase]`.
   - `CarryOverEngine.simulate_phases()` encadeia as fases por um `state` acumulado (tipo Elo/bola de neve): `effective_diff = raw_margin + state`, prob logística com constante `k`, depois `state = decay*state + gain*raw_margin`. É o cerne validado — a vantagem construída em laning/objetivos pode inverter o favorito no teamfight.
@@ -62,7 +63,7 @@ Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrast
 
 ### Schema
 
-`docs/reference/ff15_schema_v1.sql` é referência histórica; a fonte de verdade agora são os models em `backend/src/` + migrations em `backend/alembic/versions/`. Decisões de design documentadas no topo do arquivo de schema: `seasons` como entidade forte com faixa de patch; `games` separado de `matches` (patch muda dentro de torneio); `overall_cache` é derivado e sempre recalculável, nunca fonte de verdade; timeline snapshots + `game_objectives` existem para reconstruir a curva (não só total final) que o carry-over real vai usar.
+`docs/reference/ff15_schema_v1.sql` é referência histórica; a fonte de verdade agora são os models em `backend/src/` + migrations em `backend/alembic/versions/`. Decisões de design documentadas no topo do arquivo de schema: `seasons` como entidade forte com faixa de patch; `games` separado de `matches` (patch muda dentro de torneio); o overall do time é cache derivado (tabela `team_season_overall`, contexto `rating`), sempre recalculável, nunca fonte de verdade; timeline snapshots + `game_objectives` existem para reconstruir a curva (não só total final) que o carry-over real vai usar.
 
 ## Fontes de dados
 
