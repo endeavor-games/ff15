@@ -16,7 +16,7 @@ técnica:
 
 - **`roster`** — estrutura competitiva: jogadores, times, ligas, temporadas
 - **`performance`** — estatísticas brutas/agregadas (perfil pro + solo queue) e ETL
-- **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos
+- **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos, e a **liga**: `LeagueOrchestrator` simula uma season inteira (grupos snake + playoff cruzado) e serve `POST /leagues/{season_id}/simulate`, `GET /leagues/{season_id}/standings` e `GET /leagues/{season_id}/bracket`
 - **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos) — `RatingService` liga a fórmula aos dados persistidos e serve `GET /rating/team-seasons/{id}` com cache read-through (`team_season_overall`).
 - **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry) — `MatchSimulator` orquestra a partida completa (série BoN, chemistry, narrative log) e serve `POST /simulation/matches`, persistindo em `matches`/`games`.
 
@@ -47,7 +47,7 @@ frontend/                 # Next.js + TypeScript + Tailwind
 docker compose up -d db            # PostgreSQL 16
 cd backend
 pip install -e ".[dev]"
-alembic upgrade head               # cria schema (17 tabelas, 6 enums)
+alembic upgrade head               # cria schema (18 tabelas, 7 enums)
 python -m scripts.seed             # popula dataset sintético (~600 player_seasons)
 python -m scripts.recompute_ratings   # popula o cache de overall (team_season_overall)
 pytest                             # suíte completa (precisa do Postgres pros testes @pytest.mark.db)

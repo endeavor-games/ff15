@@ -35,3 +35,27 @@ def test_game_player_stats_side_enum():
 
 def test_match_format_enum_name():
     assert e.Match.__table__.c.format.type.name == "match_format"
+
+
+def test_match_stage_enum_name_and_column():
+    assert e.match_stage_enum.name == "match_stage"
+    assert e.Match.__table__.c.stage.type.name == "match_stage"
+    assert e.Match.__table__.c.stage.nullable is True
+    assert e.Match.__table__.c.round.nullable is True
+
+
+def test_match_stage_enum_values():
+    assert {m.value for m in e.MatchStage} == {"GROUP", "PLAYOFF"}
+
+
+def test_league_run_table_registered():
+    assert "league_runs" in set(Base.metadata.tables)
+    t = e.LeagueRun.__table__
+    uniques = {tuple(sorted(c.name for c in con.columns))
+               for con in t.constraints if con.__class__.__name__ == "UniqueConstraint"}
+    assert ("season_id",) in uniques
+
+
+def test_matches_league_index_is_partial():
+    idx = {i.name: i for i in e.Match.__table__.indexes}
+    assert "idx_matches_league" in idx

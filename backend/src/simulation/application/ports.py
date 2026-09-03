@@ -23,4 +23,6 @@ class ChemistryRosterSource(Protocol):
 
 @runtime_checkable
 class SimulatedMatchWriter(Protocol):
-    def persist(self, sim: SimulatedMatch) -> int: ...   # -> match_id; não commita
+    def persist(
+        self, sim: SimulatedMatch, *, stage: str | None = None, round: int | None = None
+    ) -> int: ...   # -> match_id; não commita

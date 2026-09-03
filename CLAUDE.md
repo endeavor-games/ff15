@@ -22,6 +22,8 @@ uvicorn interfaces.api.main:app --reload
 
 Simular uma partida: `POST /simulation/matches` com `{team_season_a_id, team_season_b_id, match_format: "BO1"|"BO3"|"BO5", seed?}` → série + narrative log; persiste em `matches`/`games`.
 
+Simular uma liga inteira: `POST /leagues/{season_id}/simulate` com `{seed?}` (query `force=true` re-simula) → fase de grupos BO3 (2 grupos snake por rating) + playoff cruzado (QF/SF BO3, Final BO5); persiste em `matches` (`stage` GROUP/PLAYOFF, `round`), grava `team_seasons.final_standing` e uma linha em `league_runs`. Leitura: `GET /leagues/{season_id}/standings` e `GET /leagues/{season_id}/bracket`.
+
 Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. `pytest` esvazia o banco via o fixture de sessão (`_db_baseline` faz `TRUNCATE ... CASCADE`) — re-rode `python -m scripts.seed && python -m scripts.recompute_ratings` antes de usar a API localmente. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings`.
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
@@ -52,7 +54,7 @@ Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrast
   - `ChemistryCalculator.team_modifier()` — modificador ±5% inspirado no chemistry do FIFA (splits juntos, mesma nacionalidade, mesma região).
   - `MatchSimulator` (`application/`) orquestra a partida: pega os overalls por role via C (`TeamStrengthSource` → `RatingService.get`), aplica o chemistry escalando os overalls (`adj = overall * (1 + modifier)`), roda as 3 fases, decide o vencedor de cada game por Bernoulli no `win_probability_a` do teamfight, encadeia a série BoN, e gera o narrative log (`domain/narrative.py`, uma linha por game + resumo). `SqlAlchemySimulatedMatchWriter` persiste em `matches` (`is_simulated=true`, `narrative_log` JSONB) + `games`. `matches.season_id` é nullable — partida cross-era (Time Machine) grava `NULL`. `splits_together` do chemistry vem de query real sobre `player_seasons` (sufixo contíguo no calendário do time).
 
-- **`competition`** — séries, jogos, stats por jogador/jogo, timeline de gold, eventos de objetivo (tabelas `matches`/`games`/...).
+- **`competition`** — séries, jogos, e a **liga**: `LeagueOrchestrator` (`application/`) simula uma season inteira — `GroupStage` (split snake por rating + round-robin BO3 de grupo), `StandingsCalculator` (wins → head-to-head → game diff → sorteio semeado), `PlayoffBracket` (cruzado, QF/SF BO3, Final BO5), `assign_final_standings`. Reusa `MatchSimulator` (contexto `simulation`) por partida e persiste via `SqlAlchemySimulatedMatchWriter` com `matches.stage`/`matches.round`. `league_runs` guarda o root seed por season (UNIQUE) pra reproduzir tie-breakers na leitura. `matches.stage IS NULL` = partida exhibition (`POST /simulation/matches`).
 
 - **`shared_kernel`** — enums `Role`, `Phase`, `DataSource`, espelhados nos ENUMs do schema.
 
