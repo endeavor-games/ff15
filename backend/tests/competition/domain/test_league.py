@@ -9,8 +9,11 @@ from src.competition.domain.league import (
     InvalidLeagueSize,
     PlayoffBracket,
     PlayoffTie,
+    ResolvedTie,
     SeriesResult,
     StandingsCalculator,
+    assign_final_standings,
+    split_groups_from_pairs,
 )
 
 
@@ -159,3 +162,55 @@ def test_bracket_formats():
     assert fmt == {"QF1": "BO3", "QF2": "BO3", "SF1": "BO3", "SF2": "BO3", "F": "BO5"}
     rounds = {t.slot: t.round for t in plan.ties}
     assert rounds == {"QF1": 1, "QF2": 1, "SF1": 2, "SF2": 2, "F": 3}
+
+
+def _standing(tid, rank, gd):
+    return GroupStanding(team_season_id=tid, wins=0, losses=0,
+                         games_won=max(gd, 0), games_lost=max(-gd, 0), rank=rank)
+
+
+def _full_standings():
+    return {
+        "A": [_standing(1, 1, 5), _standing(2, 2, 3), _standing(3, 3, 1),
+              _standing(4, 4, -2), _standing(5, 5, -4)],
+        "B": [_standing(6, 1, 5), _standing(7, 2, 3), _standing(8, 3, 1),
+              _standing(9, 4, -2), _standing(10, 5, -4)],
+    }
+
+
+def _resolved(champion, runner, sf_losers, qf_losers):
+    # QF1: 2 vs 8, QF2: 7 vs 3 ; SF1: 1 vs w(QF2), SF2: 6 vs w(QF1)
+    return [
+        ResolvedTie("QF1", 1, 2, 8, 2 if 8 in qf_losers else 8),
+        ResolvedTie("QF2", 1, 7, 3, 7 if 3 in qf_losers else 3),
+        ResolvedTie("SF1", 2, 1, 3, 1 if 3 in sf_losers else 3),
+        ResolvedTie("SF2", 2, 6, 2, 6 if 2 in sf_losers else 2),
+        ResolvedTie("F", 3, 1, 6, champion),
+    ]
+
+
+def test_final_standings_is_bijection_1_to_n():
+    standings = _full_standings()
+    resolved = _resolved(champion=1, runner=6, sf_losers={3, 2}, qf_losers={8, 7})
+    out = assign_final_standings(list(range(1, 11)), standings, resolved)
+    assert sorted(out.values()) == list(range(1, 11))
+    assert out[1] == 1
+    assert out[6] == 2
+    assert {out[3], out[2]} == {3, 4}     # SF losers
+    assert {out[8], out[7]} == {5, 6}     # QF losers
+    assert {out[4], out[9], out[5], out[10]} == {7, 8, 9, 10}
+
+
+def test_final_standings_non_qualified_ordered_by_group_rank():
+    standings = _full_standings()
+    resolved = _resolved(champion=1, runner=6, sf_losers={3, 2}, qf_losers={8, 7})
+    out = assign_final_standings(list(range(1, 11)), standings, resolved)
+    # rank 4 de cada grupo (4 e 9) vêm antes do rank 5 (5 e 10)
+    assert max(out[4], out[9]) < min(out[5], out[10])
+
+
+def test_split_groups_from_pairs():
+    pairs = [(1, 4), (1, 5), (4, 5), (2, 3), (2, 6), (3, 6)]
+    groups = split_groups_from_pairs(pairs)
+    assert groups["A"] == [1, 4, 5]
+    assert groups["B"] == [2, 3, 6]
