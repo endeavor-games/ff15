@@ -31,3 +31,7 @@ def test_objective_type_enum_name():
 
 def test_game_player_stats_side_enum():
     assert e.GamePlayerStats.__table__.c.side.type.name == "side_type"
+
+
+def test_match_format_enum_name():
+    assert e.Match.__table__.c.format.type.name == "match_format"

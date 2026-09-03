@@ -52,3 +52,9 @@ def test_champion_pool_pro_unique():
 
 def test_champion_pool_entry_removed():
     assert not hasattr(e, "ChampionPoolEntry")
+
+
+def test_enum_columns_use_shared_pg_enum_names():
+    assert e.PlayerSeasonProfile.__table__.c.source.type.name == "data_source"
+    assert e.SoloQSnapshot.__table__.c.source.type.name == "data_source"
+    assert e.Champion.__table__.c.primary_class.type.name == "champion_class"

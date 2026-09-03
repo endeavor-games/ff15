@@ -148,6 +148,17 @@ Cada dataclass de entidade vira `class X(Base)` com `Mapped[...]` /
   deste sub-projeto os percorrem (Season→League→Region, TeamSeason→Team,
   TeamSeason→player_seasons, PlayerSeason→Player). Demais FKs ficam como coluna
   escalar até um sub-projeto precisar navegá-las.
+
+> **Nota de implementação (deliberada, decidida no planejamento):** os
+> relacionamentos `TeamSeason→player_seasons` e `PlayerSeason→Player` acima
+> **não foram implementados**. As Global Constraints do plano
+> (`2026-09-02-persistencia-seed-sintetico.md`) sobrescreveram esta seção com
+> "Sem relacionamentos ORM entre bounded contexts": `player_seasons` vive em
+> `performance` e `players` em `roster`, então os repositórios usam joins
+> explícitos por coluna de FK em vez de `relationship(...)` cross-context. Os
+> únicos `relationship(...)` que shipparam são intra-`roster`
+> (Season→League→Region, Team/Season em TeamSeason). Foi essa a abordagem
+> baseada em join que shipou.
 - `overall_cache` / `overall_cache_updated_at` em `team_seasons`: colunas
   presentes no model, população fica para C.
 

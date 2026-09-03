@@ -16,6 +16,7 @@ técnica:
 
 - **`roster`** — estrutura competitiva: jogadores, times, ligas, temporadas
 - **`performance`** — estatísticas brutas/agregadas (perfil pro + solo queue) e ETL
+- **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos
 - **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos)
 - **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry)
 
@@ -31,8 +32,11 @@ opera sobre dicts e permanece desacoplada do ORM.
 backend/
 ├── src/{roster,performance,rating,simulation,competition,shared_kernel}/
 ├── interfaces/api/       # routers FastAPI, um por bounded context
-├── tests/                # testes de regressão da validação de design
-└── docs/reference/       # referências (schema SQL histórico)
+└── tests/                # testes de regressão da validação de design
+
+docs/
+├── reference/            # referências (schema SQL histórico)
+└── superpowers/          # specs e planos
 
 frontend/                 # Next.js + TypeScript + Tailwind
 ```
