@@ -9,6 +9,7 @@ EXPECTED_TABLES = {
     "player_champion_pool_pro", "player_champion_pool_soloq",
     "matches", "games", "game_player_stats",
     "game_player_timeline_snapshots", "game_objectives",
+    "team_season_overall",
 }
 
 
@@ -31,3 +32,11 @@ def test_expected_enums_exist():
         "role_type", "data_source", "match_format",
         "side_type", "champion_class", "objective_type",
     } <= names
+
+
+def test_team_seasons_overall_cache_columns_dropped():
+    from src.shared_kernel.database import engine
+
+    cols = {c["name"] for c in inspect(engine).get_columns("team_seasons")}
+    assert "overall_cache" not in cols
+    assert "overall_cache_updated_at" not in cols

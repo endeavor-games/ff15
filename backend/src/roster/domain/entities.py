@@ -12,7 +12,6 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
-    Numeric,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -99,12 +98,6 @@ class TeamSeason(Base):
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
     season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"))
     final_standing: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
-    overall_cache: Mapped[float | None] = mapped_column(
-        Numeric(6, 2, asdecimal=False), nullable=True
-    )
-    overall_cache_updated_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -17,7 +17,7 @@ técnica:
 - **`roster`** — estrutura competitiva: jogadores, times, ligas, temporadas
 - **`performance`** — estatísticas brutas/agregadas (perfil pro + solo queue) e ETL
 - **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos
-- **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos)
+- **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos) — `RatingService` liga a fórmula aos dados persistidos e serve `GET /rating/team-seasons/{id}` com cache read-through (`team_season_overall`).
 - **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry)
 
 Cada contexto segue `domain/` → `application/` → `infrastructure/`. O
@@ -47,10 +47,13 @@ frontend/                 # Next.js + TypeScript + Tailwind
 docker compose up -d db            # PostgreSQL 16
 cd backend
 pip install -e ".[dev]"
-alembic upgrade head               # cria schema (16 tabelas, 6 enums)
+alembic upgrade head               # cria schema (17 tabelas, 6 enums)
 python -m scripts.seed             # popula dataset sintético (~600 player_seasons)
+python -m scripts.recompute_ratings   # popula o cache de overall (team_season_overall)
 pytest                             # suíte completa (precisa do Postgres pros testes @pytest.mark.db)
 pytest -m "not db"                 # só os testes que não tocam banco
+# `pytest` esvazia o banco via o fixture de sessão — re-rode `scripts.seed` +
+# `scripts.recompute_ratings` antes de usar a API localmente.
 uvicorn interfaces.api.main:app --reload
 ```
 

@@ -384,9 +384,12 @@ python -m scripts.recompute_ratings        # "recomputed: 120"
 pytest                                     # verde
 pytest -m "not db"                         # verde (inclui os testes puros de rating)
 alembic check                              # limpo
+python -m scripts.seed                     # o _db_baseline (fixture de sessão) faz
+python -m scripts.recompute_ratings        # TRUNCATE ... CASCADE — re-semear após pytest
 uvicorn interfaces.api.main:app --reload
-curl localhost:8000/rating/team-seasons/1  # {geral, role_overalls: {...}, from_cache: false}
-curl localhost:8000/rating/team-seasons/1  # from_cache: true
+curl localhost:8000/rating/team-seasons/1  # {geral, role_overalls: {...}}; from_cache: true
+                                           # (recompute_ratings já populou); rode contra
+                                           # um team_season não-recomputado p/ ver false
 ```
 
 ## Riscos e mitigações
