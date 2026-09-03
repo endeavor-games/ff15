@@ -128,3 +128,41 @@ class StandingsCalculator:
             )
             for i, t in enumerate(final)
         ]
+
+
+@dataclass(frozen=True)
+class FeedRef:
+    from_slot: str
+    kind: str = "winner"
+
+
+TieSlot = int | FeedRef
+
+
+@dataclass(frozen=True)
+class PlayoffTie:
+    round: int
+    slot: str
+    fmt: str
+    a: TieSlot
+    b: TieSlot
+
+
+@dataclass(frozen=True)
+class BracketPlan:
+    ties: list[PlayoffTie]
+
+
+class PlayoffBracket:
+    @staticmethod
+    def build(qualified: dict[str, list[int]]) -> BracketPlan:
+        a1, a2, a3 = qualified["A"]
+        b1, b2, b3 = qualified["B"]
+        return BracketPlan(ties=[
+            PlayoffTie(round=1, slot="QF1", fmt="BO3", a=a2, b=b3),
+            PlayoffTie(round=1, slot="QF2", fmt="BO3", a=b2, b=a3),
+            PlayoffTie(round=2, slot="SF1", fmt="BO3", a=a1, b=FeedRef("QF2")),
+            PlayoffTie(round=2, slot="SF2", fmt="BO3", a=b1, b=FeedRef("QF1")),
+            PlayoffTie(round=3, slot="F", fmt="BO5",
+                       a=FeedRef("SF1"), b=FeedRef("SF2")),
+        ])

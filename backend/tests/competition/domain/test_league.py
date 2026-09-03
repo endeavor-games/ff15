@@ -1,10 +1,14 @@
 import pytest
 
 from src.competition.domain.league import (
+    BracketPlan,
+    FeedRef,
     GroupMatchup,
     GroupStage,
     GroupStanding,
     InvalidLeagueSize,
+    PlayoffBracket,
+    PlayoffTie,
     SeriesResult,
     StandingsCalculator,
 )
@@ -135,3 +139,23 @@ def test_standings_seeded_shuffle_is_deterministic_and_seed_sensitive():
     seeds = {tuple(s.team_season_id for s in StandingsCalculator.rank(ids, results, seed=k))
              for k in range(20)}
     assert len(seeds) > 1  # a seed muda a ordem em algum caso
+
+
+def test_bracket_structure():
+    q = {"A": [1, 2, 3], "B": [4, 5, 6]}
+    plan = PlayoffBracket.build(q)
+    by_slot = {t.slot: t for t in plan.ties}
+    assert [t.slot for t in plan.ties] == ["QF1", "QF2", "SF1", "SF2", "F"]
+    assert (by_slot["QF1"].a, by_slot["QF1"].b) == (2, 6)   # A2 vs B3
+    assert (by_slot["QF2"].a, by_slot["QF2"].b) == (5, 3)   # B2 vs A3
+    assert by_slot["SF1"].a == 1 and by_slot["SF1"].b == FeedRef("QF2")
+    assert by_slot["SF2"].a == 4 and by_slot["SF2"].b == FeedRef("QF1")
+    assert by_slot["F"].a == FeedRef("SF1") and by_slot["F"].b == FeedRef("SF2")
+
+
+def test_bracket_formats():
+    plan = PlayoffBracket.build({"A": [1, 2, 3], "B": [4, 5, 6]})
+    fmt = {t.slot: t.fmt for t in plan.ties}
+    assert fmt == {"QF1": "BO3", "QF2": "BO3", "SF1": "BO3", "SF2": "BO3", "F": "BO5"}
+    rounds = {t.slot: t.round for t in plan.ties}
+    assert rounds == {"QF1": 1, "QF2": 1, "SF1": 2, "SF2": 2, "F": 3}
