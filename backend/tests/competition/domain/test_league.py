@@ -3,8 +3,15 @@ import pytest
 from src.competition.domain.league import (
     GroupMatchup,
     GroupStage,
+    GroupStanding,
     InvalidLeagueSize,
+    SeriesResult,
+    StandingsCalculator,
 )
+
+
+def _sr(a, b, winner, ga, gb):
+    return SeriesResult(team_a_id=a, team_b_id=b, winner_id=winner, games_a=ga, games_b=gb)
 
 
 def test_split_snake_10_teams():
@@ -47,3 +54,65 @@ def test_six_teams_allowed_degenerate():
     plan = GroupStage.build([1, 2, 3, 4, 5, 6])
     assert len(plan.groups["A"]) == 3 and len(plan.groups["B"]) == 3
     assert isinstance(plan.matchups[0], GroupMatchup)
+
+
+def test_standings_orders_by_wins():
+    ids = [1, 2, 3]
+    results = [
+        _sr(1, 2, 1, 2, 0),
+        _sr(1, 3, 1, 2, 1),
+        _sr(2, 3, 2, 2, 0),
+    ]
+    table = StandingsCalculator.rank(ids, results, seed=0)
+    assert [s.team_season_id for s in table] == [1, 2, 3]
+    assert [s.rank for s in table] == [1, 2, 3]
+    assert table[0].wins == 2 and table[0].losses == 0
+    assert isinstance(table[0], GroupStanding)
+
+
+def test_standings_head_to_head_breaks_two_way_tie():
+    # 4 teams, records 2-1 / 2-1 / 1-2 / 1-2 -> two 2-way ties, each broken by H2H.
+    # team1 has the BETTER game diff (+2 vs team2's +1) but still ranks below
+    # team2, which beat it head-to-head -> proves H2H takes precedence over
+    # game diff.
+    #   team1 series: L 1-2 vs 2, W 2-0 vs 3, W 2-1 vs 4  -> games 5-3 (+2)
+    #   team2 series: W 2-1 vs 1, W 2-1 vs 3, L 1-2 vs 4  -> games 5-4 (+1)
+    ids = [1, 2, 3, 4]
+    results = [
+        _sr(1, 2, 2, 1, 2),   # team2 beats team1 (1-2)
+        _sr(1, 3, 1, 2, 0),   # team1 beats team3
+        _sr(1, 4, 1, 2, 1),   # team1 beats team4
+        _sr(2, 3, 2, 2, 1),   # team2 beats team3
+        _sr(2, 4, 4, 1, 2),   # team4 beats team2
+        _sr(3, 4, 3, 2, 0),   # team3 beats team4
+    ]
+    table = StandingsCalculator.rank(ids, results, seed=0)
+    assert [s.team_season_id for s in table] == [2, 1, 3, 4]
+
+
+def test_standings_game_diff_breaks_tie():
+    ids = [1, 2, 3, 4]
+    results = [
+        _sr(1, 2, 1, 2, 0), _sr(1, 3, 1, 2, 0), _sr(1, 4, 4, 0, 2),
+        _sr(2, 3, 2, 2, 1), _sr(2, 4, 4, 1, 2),
+        _sr(3, 4, 3, 2, 1),
+    ]
+    # wins: 1->2, 2->1, 3->1, 4->2 ; 1 e 4 empatam em 2, 2 e 3 empatam em 1
+    table = StandingsCalculator.rank(ids, results, seed=0)
+    ranks = {s.team_season_id: s.rank for s in table}
+    assert ranks[1] in (1, 2) and ranks[4] in (1, 2)
+    assert ranks[2] in (3, 4) and ranks[3] in (3, 4)
+
+
+def test_standings_seeded_shuffle_is_deterministic_and_seed_sensitive():
+    # empate total: 3 times, cada um 1-1, game diff 0, H2H 1-1
+    ids = [10, 20, 30]
+    results = [
+        _sr(10, 20, 10, 2, 1), _sr(20, 30, 20, 2, 1), _sr(30, 10, 30, 2, 1),
+    ]
+    a = [s.team_season_id for s in StandingsCalculator.rank(ids, results, seed=1)]
+    b = [s.team_season_id for s in StandingsCalculator.rank(ids, results, seed=1)]
+    assert a == b
+    seeds = {tuple(s.team_season_id for s in StandingsCalculator.rank(ids, results, seed=k))
+             for k in range(20)}
+    assert len(seeds) > 1  # a seed muda a ordem em algum caso

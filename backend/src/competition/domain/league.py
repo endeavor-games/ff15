@@ -9,6 +9,8 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass
 
+import numpy as np
+
 
 class InvalidLeagueSize(Exception):
     def __init__(self, n_teams: int, reason: str) -> None:
@@ -51,3 +53,78 @@ class GroupStage:
             for a, b in itertools.combinations(ids, 2):
                 matchups.append(GroupMatchup(group=g, team_a_id=a, team_b_id=b))
         return GroupStagePlan(groups=groups, matchups=matchups)
+
+
+@dataclass(frozen=True)
+class SeriesResult:
+    team_a_id: int
+    team_b_id: int
+    winner_id: int
+    games_a: int
+    games_b: int
+
+
+@dataclass(frozen=True)
+class GroupStanding:
+    team_season_id: int
+    wins: int
+    losses: int
+    games_won: int
+    games_lost: int
+    rank: int
+
+
+class StandingsCalculator:
+    @staticmethod
+    def rank(
+        group_team_ids: list[int],
+        results: list[SeriesResult],
+        seed: int,
+    ) -> list[GroupStanding]:
+        wins = {t: 0 for t in group_team_ids}
+        losses = {t: 0 for t in group_team_ids}
+        gw = {t: 0 for t in group_team_ids}
+        gl = {t: 0 for t in group_team_ids}
+        for r in results:
+            loser = r.team_b_id if r.winner_id == r.team_a_id else r.team_a_id
+            wins[r.winner_id] += 1
+            losses[loser] += 1
+            gw[r.team_a_id] += r.games_a
+            gl[r.team_a_id] += r.games_b
+            gw[r.team_b_id] += r.games_b
+            gl[r.team_b_id] += r.games_a
+
+        def h2h(subset: list[int]) -> dict[int, int]:
+            sub = {t: 0 for t in subset}
+            members = set(subset)
+            for r in results:
+                if r.team_a_id in members and r.team_b_id in members:
+                    sub[r.winner_id] += 1
+            return sub
+
+        rng = np.random.default_rng(seed)
+        shuffled = list(rng.permutation(sorted(group_team_ids)))
+        shuffle_key = {int(t): i for i, t in enumerate(shuffled)}
+
+        ordered = sorted(group_team_ids, key=lambda t: -wins[t])
+        final: list[int] = []
+        for _, block_iter in itertools.groupby(ordered, key=lambda t: wins[t]):
+            block = list(block_iter)
+            if len(block) > 1:
+                hh = h2h(block)
+                block.sort(
+                    key=lambda t: (-hh[t], -(gw[t] - gl[t]), shuffle_key[t])
+                )
+            final.extend(block)
+
+        return [
+            GroupStanding(
+                team_season_id=t,
+                wins=wins[t],
+                losses=losses[t],
+                games_won=gw[t],
+                games_lost=gl[t],
+                rank=i + 1,
+            )
+            for i, t in enumerate(final)
+        ]
