@@ -282,7 +282,6 @@ def upgrade() -> None:
     sa.UniqueConstraint('game_id', 'player_id', 'minute_mark', name=op.f('uq_game_player_timeline_snapshots_game_id'))
     )
     op.create_index('idx_timeline_snapshots_game_player', 'game_player_timeline_snapshots', ['game_id', 'player_id'], unique=False)
-    # ### end Alembic commands ###
 
 
 def downgrade() -> None:

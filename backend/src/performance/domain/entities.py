@@ -87,6 +87,13 @@ class SoloQSnapshot(Base):
 
     __tablename__ = "player_soloq_snapshots"
     __table_args__ = (
+        # Índice (player_id, snapshot_date DESC). Mantido como expressão
+        # (text) de propósito: a forma column + postgresql_ops={"snapshot_date":
+        # "DESC"} gera DDL idêntica, mas `alembic check` (autogenerate) 1.19.1
+        # descarta o qualificador DESC do lado do model ao comparar índices de
+        # coluna, produzindo um falso positivo permanente contra o índice DESC
+        # já materializado no banco. Índices baseados em expressão são pulados
+        # pelo autogenerate, então esta forma mantém o `alembic check` limpo.
         Index(
             "idx_soloq_snapshots_player_date",
             text("player_id"),
