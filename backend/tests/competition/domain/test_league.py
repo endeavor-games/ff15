@@ -196,7 +196,7 @@ def test_final_standings_is_bijection_1_to_n():
     # Exact bijection with spec ordering (rank, game_diff, team_id)
     # Champion 1, runner-up 6; SF losers 2,3 ordered by (rank2,gd3) < (rank3,gd1) → 2(pos3), 3(pos4);
     # QF losers 7,8 ordered by (rank2,gd3) < (rank3,gd1) → 7(pos5), 8(pos6);
-    # non-qualified [4,5,9,10] ordered by (rank4,-gd10) < (rank4,-gd2) < (rank5,-gd4) →
+    # non-qualified [4,5,9,10] ordered by (rank4,gd-2) < (rank4,gd-2) [by id] < (rank5,gd-4) →
     # 4(pos7), 9(pos8), 5(pos9), 10(pos10)
     assert out == {1: 1, 6: 2, 2: 3, 3: 4, 7: 5, 8: 6, 4: 7, 9: 8, 5: 9, 10: 10}
     # Verify it's still a bijection 1..N
@@ -212,20 +212,21 @@ def test_final_standings_non_qualified_ordered_by_group_rank():
 
 
 def test_final_standings_game_diff_ordering_in_non_qualified():
-    # Two non-qualified teams with same rank but different game diffs should order by game_diff desc
+    # Two non-qualified teams with same rank but different game diffs should order by game_diff desc.
+    # Key property: higher-gd team must have HIGHER team_id so that -gd term is strictly necessary.
     standings = {
         "A": [_standing(1, 1, 5), _standing(2, 2, 3), _standing(3, 3, 1),
-              _standing(4, 4, 10), _standing(5, 4, -5)],  # Teams 4 & 5 both rank 4, gd differs
+              _standing(4, 4, -5), _standing(5, 4, 10)],  # Teams 4 & 5 both rank 4: 5 has higher gd
         "B": [_standing(6, 1, 5), _standing(7, 2, 3), _standing(8, 3, 1),
               _standing(9, 4, -2), _standing(10, 5, -4)],
     }
     resolved = _resolved(champion=1, runner=6, sf_losers={3, 2}, qf_losers={8, 7})
     out = assign_final_standings(list(range(1, 11)), standings, resolved)
-    # Teams 4 (gd=10) and 5 (gd=-5) both have rank 4, but 4's higher gd should rank it better.
+    # Teams 4 (rank4,gd=-5) and 5 (rank4,gd=+10) both have rank 4, but 5's higher gd trumps higher id.
     # non-qualified after removals: [4, 5, 9, 10]
-    # Ordered: 4(rank4,gd10), 9(rank4,gd-2), 5(rank4,gd-5), 10(rank5,gd-4)
-    # Positions: 4→7, 9→8, 5→9, 10→10
-    assert out[4] < out[5]  # Team 4 (higher gd) ranks better than team 5
+    # With key (rank, -gd, id): 5(4,-10,5) < 4(4,5,4) < 9(4,2,9) < 10(5,4,10)
+    # Positions: 5→7, 4→8, 9→9, 10→10
+    assert out[5] < out[4]  # Team 5 (higher gd) ranks better than team 4 despite higher id
 
 
 def test_split_groups_from_pairs():
