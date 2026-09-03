@@ -2,7 +2,7 @@
 em interfaces/api/ — o domínio (src/) não conhece FastAPI diretamente."""
 from fastapi import FastAPI
 
-from interfaces.api.routers import roster
+from interfaces.api.routers import rating, roster
 
 app = FastAPI(
     title="FF15 API",
@@ -17,3 +17,4 @@ def health_check() -> dict[str, str]:
 
 
 app.include_router(roster.router)
+app.include_router(rating.router)
