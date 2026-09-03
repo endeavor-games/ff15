@@ -9,7 +9,7 @@ EXPECTED_TABLES = {
     "player_champion_pool_pro", "player_champion_pool_soloq",
     "matches", "games", "game_player_stats",
     "game_player_timeline_snapshots", "game_objectives",
-    "team_season_overall",
+    "team_season_overall", "league_runs",
 }
 
 
@@ -30,7 +30,7 @@ def test_expected_enums_exist():
         names = {r[0] for r in rows}
     assert {
         "role_type", "data_source", "match_format",
-        "side_type", "champion_class", "objective_type",
+        "side_type", "champion_class", "objective_type", "match_stage",
     } <= names
 
 
@@ -48,3 +48,11 @@ def test_matches_supports_simulacao():
     cols = {c["name"]: c for c in inspect(engine).get_columns("matches")}
     assert "narrative_log" in cols
     assert cols["season_id"]["nullable"] is True
+
+
+def test_matches_has_stage_round():
+    from src.shared_kernel.database import engine
+
+    cols = {c["name"]: c for c in inspect(engine).get_columns("matches")}
+    assert "stage" in cols and cols["stage"]["nullable"] is True
+    assert "round" in cols and cols["round"]["nullable"] is True

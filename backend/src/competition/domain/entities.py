@@ -10,6 +10,7 @@ from datetime import date, datetime
 from enum import Enum
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -44,6 +45,15 @@ class ObjectiveType(str, Enum):
 objective_type_enum = SAEnum(ObjectiveType, name="objective_type", metadata=Base.metadata)
 
 
+class MatchStage(str, Enum):
+    """Fase da partida numa liga. NULL = exhibition (POST /simulation/matches)."""
+    GROUP = "GROUP"
+    PLAYOFF = "PLAYOFF"
+
+
+match_stage_enum = SAEnum(MatchStage, name="match_stage", metadata=Base.metadata)
+
+
 class Match(Base):
     __tablename__ = "matches"
     __table_args__ = (
@@ -51,6 +61,10 @@ class Match(Base):
             "team_season_home_id <> team_season_away_id", name="teams_differ"
         ),
         Index("idx_matches_season", "season_id"),
+        Index(
+            "idx_matches_league", "season_id", "stage", "round",
+            postgresql_where=text("stage IS NOT NULL"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -70,6 +84,8 @@ class Match(Base):
     narrative_log: Mapped[list] = mapped_column(
         JSONB, server_default=text("'[]'::jsonb")
     )
+    stage: Mapped[MatchStage | None] = mapped_column(match_stage_enum, nullable=True)
+    round: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -146,3 +162,23 @@ class GameObjective(Base):
     team_season_id: Mapped[int] = mapped_column(ForeignKey("team_seasons.id"))
     game_time_seconds: Mapped[int] = mapped_column(Integer)
     side_at_time: Mapped[Side] = mapped_column(side_enum)
+
+
+class LeagueRun(Base):
+    """Um run de simulação de liga por season (UNIQUE season_id). Guarda o root
+    seed para reproduzir tie-breakers na leitura dos standings."""
+
+    __tablename__ = "league_runs"
+    __table_args__ = (
+        UniqueConstraint("season_id", name="uq_league_runs_season_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"))
+    seed: Mapped[int] = mapped_column(BigInteger)
+    champion_team_season_id: Mapped[int] = mapped_column(
+        ForeignKey("team_seasons.id")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
