@@ -18,7 +18,7 @@ técnica:
 - **`performance`** — estatísticas brutas/agregadas (perfil pro + solo queue) e ETL
 - **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos
 - **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos) — `RatingService` liga a fórmula aos dados persistidos e serve `GET /rating/team-seasons/{id}` com cache read-through (`team_season_overall`).
-- **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry)
+- **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry) — `MatchSimulator` orquestra a partida completa (série BoN, chemistry, narrative log) e serve `POST /simulation/matches`, persistindo em `matches`/`games`.
 
 Cada contexto segue `domain/` → `application/` → `infrastructure/`. O
 domínio não conhece FastAPI. Os models SQLAlchemy 2.0 *são* as entidades de
@@ -76,7 +76,4 @@ League of Legends e Riot Games são marcas registradas da Riot Games, Inc.
 
 ## Status
 
-Projeto em fase de design/prototipagem. A fórmula de overall, a agregação
-por fase, o carry-over de estado e o sistema de entrosamento já foram
-validados com dados sintéticos (ver `backend/tests/`) — o ETL de ingestão
-real ainda não foi implementado.
+MVP do motor de simulação foi fechado: dataset → overall → simulação → resultado + narrative log. A fórmula de overall, a agregação por fase, o carry-over de estado e o sistema de entrosamento foram validados com dados sintéticos (ver `backend/tests/`). O ETL de ingestão de dados reais (Leaguepedia, Riot API, Oracle's Elixir) segue como trabalho futuro.
