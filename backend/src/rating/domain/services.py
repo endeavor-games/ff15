@@ -9,6 +9,7 @@ de design do FF15.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 import numpy as np
 from scipy.stats import norm
@@ -85,3 +86,34 @@ class OverallCalculator:
 
         overall_value = float(norm.cdf(weighted_z) * 100)
         return Overall(round(overall_value, 1))
+
+
+ROLES: tuple[Role, ...] = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
+
+
+class IncompleteRoster(Exception):
+    """Um team_season não tem player_season para alguma das 5 roles."""
+
+    def __init__(self, missing_roles: list[Role]) -> None:
+        self.missing_roles = missing_roles
+        super().__init__(
+            f"roster incompleto, faltam roles: {[r.value for r in missing_roles]}"
+        )
+
+
+class _StarterRow(Protocol):
+    id: int
+    role: Role
+    games_played: int
+
+
+def select_starters(rows: list[_StarterRow]) -> dict[Role, _StarterRow]:
+    """Por role, o titular = maior games_played (empate -> menor id).
+    Levanta IncompleteRoster(missing) se faltar alguma das 5 roles de ROLES."""
+    by_role: dict[Role, _StarterRow] = {}
+    for row in sorted(rows, key=lambda r: (-r.games_played, r.id)):
+        by_role.setdefault(row.role, row)
+    missing = [r for r in ROLES if r not in by_role]
+    if missing:
+        raise IncompleteRoster(missing)
+    return {r: by_role[r] for r in ROLES}

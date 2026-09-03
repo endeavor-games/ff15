@@ -1,5 +1,9 @@
 """Value objects do bounded context 'rating'."""
+from __future__ import annotations
+
 from dataclasses import dataclass
+
+from src.shared_kernel.value_objects import Role
 
 
 @dataclass(frozen=True)
@@ -22,3 +26,21 @@ class CohortStats:
     std: float
     cohort_size: int
     local_weight: float  # peso que o cohort local teve no shrinkage (0-1)
+
+
+@dataclass(frozen=True)
+class TeamOverall:
+    """Overall de um team_season: os 5 overalls de role + a média simples."""
+
+    team_season_id: int
+    role_overalls: dict[Role, Overall]
+    geral: Overall
+
+    @classmethod
+    def from_role_overalls(
+        cls, team_season_id: int, role_overalls: dict[Role, Overall]
+    ) -> TeamOverall:
+        mean_value = round(
+            sum(o.value for o in role_overalls.values()) / len(role_overalls), 1
+        )
+        return cls(team_season_id, dict(role_overalls), Overall(mean_value))
