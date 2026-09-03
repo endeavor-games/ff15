@@ -22,7 +22,9 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.shared_kernel.database import Base
@@ -52,7 +54,9 @@ class Match(Base):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"))
+    season_id: Mapped[int | None] = mapped_column(
+        ForeignKey("seasons.id"), nullable=True
+    )
     team_season_home_id: Mapped[int] = mapped_column(ForeignKey("team_seasons.id"))
     team_season_away_id: Mapped[int] = mapped_column(ForeignKey("team_seasons.id"))
     match_date: Mapped[date] = mapped_column(Date)
@@ -63,6 +67,9 @@ class Match(Base):
         ForeignKey("team_seasons.id"), nullable=True
     )
     is_simulated: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    narrative_log: Mapped[list] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

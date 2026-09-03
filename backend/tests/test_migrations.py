@@ -40,3 +40,11 @@ def test_team_seasons_overall_cache_columns_dropped():
     cols = {c["name"] for c in inspect(engine).get_columns("team_seasons")}
     assert "overall_cache" not in cols
     assert "overall_cache_updated_at" not in cols
+
+
+def test_matches_supports_simulacao():
+    from src.shared_kernel.database import engine
+
+    cols = {c["name"]: c for c in inspect(engine).get_columns("matches")}
+    assert "narrative_log" in cols
+    assert cols["season_id"]["nullable"] is True
