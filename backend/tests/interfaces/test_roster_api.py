@@ -7,7 +7,10 @@ from interfaces.api.deps import get_session
 from interfaces.api.main import app
 from src.roster.domain.entities import League, Region, Season
 
-pytestmark = pytest.mark.db
+
+def test_health_still_ok():
+    """/health não toca o banco — roda sob `pytest -m "not db"`."""
+    assert TestClient(app).get("/health").json() == {"status": "ok"}
 
 
 @pytest.fixture
@@ -17,6 +20,7 @@ def client(db_session):
     app.dependency_overrides.clear()
 
 
+@pytest.mark.db
 def test_seasons_endpoint_returns_seed_rows(client, db_session):
     region = Region(name="Korea", code="KR")
     db_session.add(region)
@@ -42,7 +46,3 @@ def test_seasons_endpoint_returns_seed_rows(client, db_session):
     assert row["split_name"] == "Spring"
     assert row["league"] == "LCK"
     assert row["region"] == "KR"
-
-
-def test_health_still_ok(client):
-    assert client.get("/health").json() == {"status": "ok"}
