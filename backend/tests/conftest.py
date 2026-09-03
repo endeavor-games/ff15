@@ -31,6 +31,7 @@ _SKIP_REASON = (
 # documentada `python -m scripts.seed` -> `pytest` deixaria linhas commitadas
 # que colidiriam com os ids explícitos de load().
 _ALL_TABLES = (
+    "team_season_overall",
     "player_champion_pool_soloq", "player_champion_pool_pro",
     "player_soloq_snapshots", "player_seasons",
     "game_objectives", "game_player_timeline_snapshots", "game_player_stats",
