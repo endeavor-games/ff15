@@ -2,6 +2,8 @@
 em interfaces/api/ — o domínio (src/) não conhece FastAPI diretamente."""
 from fastapi import FastAPI
 
+from interfaces.api.routers import roster
+
 app = FastAPI(
     title="FF15 API",
     description="Simulador de elencos e temporadas de League of Legends",
@@ -13,8 +15,5 @@ app = FastAPI(
 def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
-# TODO: incluir routers por bounded context conforme forem implementados
-# app.include_router(roster_router.router, prefix="/roster", tags=["roster"])
-# app.include_router(performance_router.router, prefix="/performance", tags=["performance"])
-# app.include_router(rating_router.router, prefix="/rating", tags=["rating"])
-# app.include_router(simulation_router.router, prefix="/simulation", tags=["simulation"])
+
+app.include_router(roster.router)

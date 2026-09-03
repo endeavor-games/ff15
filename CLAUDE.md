@@ -7,13 +7,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Backend (rodar de dentro de `backend/`):
 
 ```bash
+docker compose up -d db                              # PostgreSQL (necessário pros testes @pytest.mark.db)
+cd backend
 pip install -e ".[dev]"
-pytest tests/ -v                                    # suíte completa (9 testes de regressão de design)
-pytest tests/simulation/test_chemistry.py -v        # um arquivo
+alembic upgrade head                                 # aplica migrations
+python -m scripts.seed                               # popula dataset sintético
+pytest                                               # suíte completa
+pytest -m "not db"                                   # pula testes que precisam de Postgres
+pytest tests/scripts/test_generate.py -v             # um arquivo
 pytest tests/rating/test_overall_calculator.py::test_shrinkage_pulls_small_cohort_toward_global_baseline
-pytest --cov=src tests/                             # com cobertura
-uvicorn interfaces.api.main:app --reload            # API em http://localhost:8000
+uvicorn interfaces.api.main:app --reload
 ```
+
+Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed`.
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
 
@@ -32,7 +38,7 @@ Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.0 + numpy/scipy) e `fr
 
 ### Backend: organizado por bounded context, não por camada
 
-Quatro contextos em `src/`, cada um com `domain/` → `application/` → `infrastructure/`. Só `domain/` tem código hoje. Regra dura: **o domínio não importa SQLAlchemy nem FastAPI**. Repositórios são interfaces abstratas em `domain/`, implementadas em `infrastructure/sqlalchemy/`. Routers FastAPI ficam fora de `src/`, em `interfaces/api/` (um por contexto — nenhum registrado ainda além de `/health`).
+Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrastructure/`. Regra dura: **o domínio não importa FastAPI**; os models SQLAlchemy 2.0 são as próprias entidades (`domain/entities.py`), a matemática de `domain/services.py` opera sobre dicts e fica desacoplada do ORM. Repositórios são `Protocol` em `application/ports.py`, implementadas em `infrastructure/sqlalchemy/`. Routers FastAPI ficam fora de `src/`, em `interfaces/api/` (um por contexto — nenhum registrado ainda além de `/health`).
 
 - **`roster`** — estrutura competitiva. Chave de modelagem: o jogador se liga a um `TeamSeason` (participação de um time numa season), nunca direto ao `Team` — resolve transferências. `Player.home_region_id` (região de origem) é distinto de onde compete e alimenta o cálculo de entrosamento (identifica imports).
 - **`performance`** — perfil PRO (`PlayerSeasonProfile`, granularidade por split) e perfil SOLO QUEUE (`SoloQSnapshot`, snapshot datado) são sinais **separados e distintos** do mesmo jogador, não fundíveis. `PlayerSeasonProfile.as_metrics_dict()` produz o formato que o `OverallCalculator` consome.
@@ -41,6 +47,8 @@ Quatro contextos em `src/`, cada um com `domain/` → `application/` → `infras
   - `PhaseScorer.score()` agrega os 5 overalls de role num score de fase via `PHASE_WEIGHTS[phase]`.
   - `CarryOverEngine.simulate_phases()` encadeia as fases por um `state` acumulado (tipo Elo/bola de neve): `effective_diff = raw_margin + state`, prob logística com constante `k`, depois `state = decay*state + gain*raw_margin`. É o cerne validado — a vantagem construída em laning/objetivos pode inverter o favorito no teamfight.
   - `ChemistryCalculator.team_modifier()` — modificador ±5% inspirado no chemistry do FIFA, vínculos par-a-par (splits juntos, mesma nacionalidade, mesma região).
+
+- **`competition`** — séries, jogos, stats por jogador/jogo, timeline de gold, eventos de objetivo (tabelas `matches`/`games`/...).
 
 - **`shared_kernel`** — enums `Role`, `Phase`, `DataSource`, espelhados nos ENUMs do schema.
 
@@ -54,7 +62,7 @@ Quatro contextos em `src/`, cada um com `domain/` → `application/` → `infras
 
 ### Schema
 
-`backend/schema/ff15_schema_v1.sql` é a referência de dados (não há migrations Alembic ainda). Decisões de design documentadas no topo do arquivo: `seasons` como entidade forte com faixa de patch; `games` separado de `matches` (patch muda dentro de torneio); `overall_cache` é derivado e sempre recalculável, nunca fonte de verdade; timeline snapshots + `game_objectives` existem para reconstruir a curva (não só total final) que o carry-over real vai usar.
+`docs/reference/ff15_schema_v1.sql` é referência histórica; a fonte de verdade agora são os models em `backend/src/` + migrations em `backend/alembic/versions/`. Decisões de design documentadas no topo do arquivo de schema: `seasons` como entidade forte com faixa de patch; `games` separado de `matches` (patch muda dentro de torneio); `overall_cache` é derivado e sempre recalculável, nunca fonte de verdade; timeline snapshots + `game_objectives` existem para reconstruir a curva (não só total final) que o carry-over real vai usar.
 
 ## Fontes de dados
 

@@ -1,3 +1,6 @@
+-- NOTA: este arquivo é REFERÊNCIA HISTÓRICA. A fonte de verdade do schema
+-- agora são os models SQLAlchemy em backend/src/**/domain/entities.py,
+-- materializados via backend/alembic/versions/.
 -- =============================================================================
 -- FF15 — Schema PostgreSQL v1
 -- Simulador de elencos e temporadas de League of Legends

@@ -16,19 +16,27 @@ técnica:
 
 - **`roster`** — estrutura competitiva: jogadores, times, ligas, temporadas
 - **`performance`** — estatísticas brutas/agregadas (perfil pro + solo queue) e ETL
+- **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos
 - **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos)
 - **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry)
 
 Cada contexto segue `domain/` → `application/` → `infrastructure/`. O
-domínio não conhece SQLAlchemy nem FastAPI diretamente — os repositórios são
-interfaces abstratas implementadas em `infrastructure/`.
+domínio não conhece FastAPI. Os models SQLAlchemy 2.0 *são* as entidades de
+domínio (`domain/entities.py`) — decisão pragmática para um projeto de
+portfólio, ver `docs/superpowers/specs/2026-09-02-persistencia-seed-sintetico-design.md`.
+Os repositórios são `Protocol` em `application/ports.py`, implementados em
+`infrastructure/sqlalchemy/`. A matemática de rating/simulação (`domain/services.py`)
+opera sobre dicts e permanece desacoplada do ORM.
 
 ```
 backend/
-├── src/{roster,performance,rating,simulation,shared_kernel}/
+├── src/{roster,performance,rating,simulation,competition,shared_kernel}/
 ├── interfaces/api/       # routers FastAPI, um por bounded context
-├── tests/                # testes de regressão da validação de design
-└── schema/               # schema PostgreSQL
+└── tests/                # testes de regressão da validação de design
+
+docs/
+├── reference/            # referências (schema SQL histórico)
+└── superpowers/          # specs e planos
 
 frontend/                 # Next.js + TypeScript + Tailwind
 ```
@@ -36,9 +44,13 @@ frontend/                 # Next.js + TypeScript + Tailwind
 ## Rodando o backend
 
 ```bash
+docker compose up -d db            # PostgreSQL 16
 cd backend
 pip install -e ".[dev]"
-pytest tests/ -v          # 9 testes de regressão da validação de design
+alembic upgrade head               # cria schema (16 tabelas, 6 enums)
+python -m scripts.seed             # popula dataset sintético (~600 player_seasons)
+pytest                             # suíte completa (precisa do Postgres pros testes @pytest.mark.db)
+pytest -m "not db"                 # só os testes que não tocam banco
 uvicorn interfaces.api.main:app --reload
 ```
 

@@ -1,67 +1,135 @@
-"""Entidades do bounded context 'roster' — estrutura competitiva: quem joga
-onde e quando. Espelha regions/leagues/seasons/teams/team_seasons/players do
-schema PostgreSQL, mas como entidades de domínio puras (sem ORM)."""
+"""Entidades do bounded context 'roster' — estrutura competitiva.
+
+As classes aqui são simultaneamente entidades de domínio e models
+SQLAlchemy. Schema original comentado em docs/reference/ff15_schema_v1.sql.
+"""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
+from sqlalchemy import (
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    SmallInteger,
+    String,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from src.shared_kernel.database import Base
+from src.shared_kernel.sql_types import role_enum
 from src.shared_kernel.value_objects import Role
 
 
-@dataclass(frozen=True)
-class Region:
-    id: int
-    name: str
-    code: str
+class Region(Base):
+    __tablename__ = "regions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    code: Mapped[str] = mapped_column(String(8), unique=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
-@dataclass(frozen=True)
-class League:
-    id: int
-    region_id: int
-    name: str
-    tier: int = 1
+class League(Base):
+    __tablename__ = "leagues"
+    __table_args__ = (UniqueConstraint("region_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    region_id: Mapped[int] = mapped_column(ForeignKey("regions.id"))
+    name: Mapped[str] = mapped_column(String(64))
+    tier: Mapped[int] = mapped_column(SmallInteger, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    region: Mapped[Region] = relationship()
 
 
-@dataclass(frozen=True)
-class Season:
-    id: int
-    league_id: int
-    year: int
-    split_name: str
-    patch_start: str
-    patch_end: str
-    start_date: date
-    end_date: date | None = None
+class Season(Base):
+    __tablename__ = "seasons"
+    __table_args__ = (UniqueConstraint("league_id", "year", "split_name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"))
+    year: Mapped[int] = mapped_column(SmallInteger)
+    split_name: Mapped[str] = mapped_column(String(32))
+    patch_start: Mapped[str] = mapped_column(String(16))
+    patch_end: Mapped[str] = mapped_column(String(16))
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    league: Mapped[League] = relationship()
 
 
-@dataclass(frozen=True)
-class Team:
-    id: int
-    name: str
-    short_code: str
-    region_id: int
-    founded_year: int | None = None
+class Team(Base):
+    __tablename__ = "teams"
+    __table_args__ = (UniqueConstraint("short_code", "region_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(128))
+    short_code: Mapped[str] = mapped_column(String(16))
+    region_id: Mapped[int] = mapped_column(ForeignKey("regions.id"))
+    founded_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    region: Mapped[Region] = relationship()
 
 
-@dataclass(frozen=True)
-class TeamSeason:
-    """Âncora do roster — participação de um time numa season específica.
-    Resolve transferências: o jogador se liga ao TeamSeason, não ao Team."""
-    id: int
-    team_id: int
-    season_id: int
-    final_standing: int | None = None
+class TeamSeason(Base):
+    """Âncora do roster — participação de um time numa season específica."""
+
+    __tablename__ = "team_seasons"
+    __table_args__ = (
+        UniqueConstraint("team_id", "season_id"),
+        Index("idx_team_seasons_season", "season_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"))
+    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"))
+    final_standing: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    overall_cache: Mapped[float | None] = mapped_column(
+        Numeric(6, 2, asdecimal=False), nullable=True
+    )
+    overall_cache_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    team: Mapped[Team] = relationship()
+    season: Mapped[Season] = relationship()
 
 
-@dataclass(frozen=True)
-class Player:
-    id: int
-    handle: str
-    country: str | None
-    home_region_id: int | None  # região de origem/treino — distinta de onde compete
-    primary_role: Role | None = None
-    real_name: str | None = None
-    birth_year: int | None = None
-    debut_year: int | None = None
+class Player(Base):
+    __tablename__ = "players"
+    __table_args__ = (
+        UniqueConstraint("handle"),
+        Index("idx_players_home_region", "home_region_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    handle: Mapped[str] = mapped_column(String(64))
+    real_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    home_region_id: Mapped[int | None] = mapped_column(
+        ForeignKey("regions.id"), nullable=True
+    )
+    birth_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    primary_role: Mapped[Role | None] = mapped_column(role_enum, nullable=True)
+    debut_year: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
