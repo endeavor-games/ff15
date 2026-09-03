@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Body, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -49,7 +49,10 @@ router = APIRouter(prefix="/leagues", tags=["competition"])
 
 
 class SimulateIn(BaseModel):
-    seed: int | None = None
+    # spec §9: o root pode vir do usuário (qualquer int ≥ 0). Limite superior =
+    # league_runs.seed é BIGINT; ≥ 2^63 estoura. Fora do range → 422 (Pydantic),
+    # consistente com os outros contratos de erro.
+    seed: int | None = Field(default=None, ge=0, lt=2**63)
 
 
 class StandingOut(BaseModel):
@@ -144,11 +147,28 @@ def simulate_league(
             detail={"n_teams": exc.n_teams, "reason": exc.reason},
         )
     session.commit()
+    # Relabela os grupos da RESPOSTA pela mesma regra que GET /standings usa
+    # (split_groups_from_pairs: o grupo com o menor team_season_id é "A"), pra
+    # que a letra bata entre POST e GET. O bracket já foi montado dentro do
+    # orquestrador a partir das chaves internas — mexer só no dict de resposta
+    # não altera simulação, playoff nem final_standings.
+    smallest = min(
+        s.team_season_id for rows in result.groups.values() for s in rows
+    )
+    a_key = next(
+        g for g, rows in result.groups.items()
+        if any(s.team_season_id == smallest for s in rows)
+    )
+    resp_groups = (
+        result.groups
+        if a_key == "A"
+        else {"A": result.groups["B"], "B": result.groups["A"]}
+    )
     return LeagueResultOut(
         season_id=result.season_id,
         seed=result.seed,
         champion_team_season_id=result.champion_team_season_id,
-        groups={g: _standings_out(rows) for g, rows in result.groups.items()},
+        groups={g: _standings_out(rows) for g, rows in resp_groups.items()},
         playoff=[
             TieOut(
                 slot=t.slot, round=t.round, team_a_id=t.team_a_id,

@@ -9,7 +9,6 @@ import numpy as np
 from src.competition.application.ports import LeagueRepository
 from src.competition.domain.league import (
     BracketPlan,
-    FeedRef,
     GroupStage,
     GroupStanding,
     PlayoffBracket,

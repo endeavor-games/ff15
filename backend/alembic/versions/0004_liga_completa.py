@@ -24,7 +24,9 @@ down_revision: Union[str, Sequence[str], None] = '0003'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-match_stage = postgresql.ENUM('GROUP', 'PLAYOFF', name='match_stage')
+match_stage = postgresql.ENUM(
+    'GROUP', 'PLAYOFF', name='match_stage', create_type=False,
+)
 
 
 def upgrade() -> None:

@@ -1,14 +1,12 @@
 import pytest
 
 from src.competition.domain.league import (
-    BracketPlan,
     FeedRef,
     GroupMatchup,
     GroupStage,
     GroupStanding,
     InvalidLeagueSize,
     PlayoffBracket,
-    PlayoffTie,
     ResolvedTie,
     SeriesResult,
     StandingsCalculator,
@@ -37,6 +35,26 @@ def test_split_odd_group_a_gets_extra():
     plan = GroupStage.build(list(range(1, 10)))  # 9 teams
     assert len(plan.groups["A"]) == 5
     assert len(plan.groups["B"]) == 4
+    # n=7: o snake sozinho daria A=3/B=4 — rebalanceado pra A levar o extra.
+    p7 = GroupStage.build(list(range(1, 8)))
+    assert len(p7.groups["A"]) == 4
+    assert len(p7.groups["B"]) == 3
+
+
+def test_split_odd_n11_group_a_gets_extra():
+    # (n-1)/2 = 5 é ímpar → o snake A/B/B/A daria o extra ao grupo B (A=5, B=6).
+    # O rebalanceamento (spec §2.1) devolve o extra pro A.
+    plan = GroupStage.build(list(range(1, 12)))  # 11 teams
+    assert len(plan.groups["A"]) == 6 and len(plan.groups["B"]) == 5
+    # partição exaustiva e disjunta
+    assert sorted(plan.groups["A"] + plan.groups["B"]) == list(range(1, 12))
+    # schedule ainda é round-robin intra-grupo: C(6,2) + C(5,2) = 15 + 10
+    per_group = {"A": 0, "B": 0}
+    for m in plan.matchups:
+        per_group[m.group] += 1
+        assert m.team_a_id in plan.groups[m.group]
+        assert m.team_b_id in plan.groups[m.group]
+    assert per_group == {"A": 15, "B": 10}
 
 
 def test_round_robin_schedule_is_complete_and_intra_group():

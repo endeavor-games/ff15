@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from scripts.seed.generate import generate
@@ -9,7 +11,6 @@ from src.competition.application.league_orchestrator import (
     LeagueOrchestrator,
     _derive,
 )
-from src.competition.application.ports import LeagueRunView
 from src.competition.domain.entities import Match, MatchStage
 from src.competition.infrastructure.sqlalchemy.league_repository import (
     SqlAlchemyLeagueRepository,
@@ -21,6 +22,7 @@ from src.rating.infrastructure.sqlalchemy.overall_cache_repo import (
 from src.rating.infrastructure.sqlalchemy.team_season_directory import (
     SqlAlchemyTeamSeasonDirectory,
 )
+from src.performance.domain.entities import PlayerSeasonProfile
 from src.performance.infrastructure.sqlalchemy.player_season_repository import (
     SqlAlchemyPlayerSeasonRepository,
 )
@@ -116,6 +118,34 @@ def test_idempotency_without_force(db_session, seeded):
         _orchestrator(db_session).simulate(sid, seed=1)
 
 
+def test_league_not_ready_when_roster_incomplete(db_session, seeded):
+    sid = seeded["season_id"]
+    victim_ts = db_session.scalars(
+        select(TeamSeason.id)
+        .where(TeamSeason.season_id == sid)
+        .order_by(TeamSeason.id)
+    ).first()
+    profs = db_session.scalars(
+        select(PlayerSeasonProfile)
+        .where(PlayerSeasonProfile.team_season_id == victim_ts)
+        .order_by(PlayerSeasonProfile.role)
+    ).all()
+    # colide a role de um titular com a de outro → uma das 5 roles fica sem
+    # ninguém → IncompleteRoster (sem mexer nas FKs de player_champion_pool_pro).
+    profs[0].role = profs[1].role
+    db_session.flush()
+
+    orch = _orchestrator(db_session)
+    with pytest.raises(LeagueNotReady) as ei:
+        orch.simulate(sid, seed=1)
+
+    assert isinstance(ei.value.skipped, list)
+    assert all(isinstance(t, tuple) and len(t) == 2 for t in ei.value.skipped)
+    assert victim_ts in [tid for tid, _ in ei.value.skipped]
+    # nada persistido: nenhuma linha em league_runs
+    assert SqlAlchemyLeagueRepository(db_session).run_exists(sid) is False
+
+
 def test_force_preserves_exhibition(db_session, seeded):
     sid = seeded["season_id"]
     orch = _orchestrator(db_session)
@@ -126,7 +156,7 @@ def test_force_preserves_exhibition(db_session, seeded):
         select(TeamSeason.id).where(TeamSeason.season_id == sid).order_by(TeamSeason.id)
     ))
     exhib = Match(season_id=sid, team_season_home_id=ts_ids[0],
-                  team_season_away_id=ts_ids[1], match_date=__import__("datetime").date.today(),
+                  team_season_away_id=ts_ids[1], match_date=date.today(),
                   winner_team_season_id=ts_ids[0], is_simulated=True)
     db_session.add(exhib)
     db_session.flush()

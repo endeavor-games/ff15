@@ -29,6 +29,14 @@ def season_id(db_session):
     return db_session.scalar(select(TeamSeason.season_id).limit(1))
 
 
+@pytest.fixture
+def small_season_id(db_session):
+    load(db_session, generate(SeedConfig(regions=("LCK",), seasons_per_league=1,
+                                         teams_per_season=5, import_rate=0.0)))
+    db_session.flush()
+    return db_session.scalar(select(TeamSeason.season_id).limit(1))
+
+
 def test_simulate_then_read(client, season_id):
     r = client.post(f"/leagues/{season_id}/simulate", json={"seed": 42})
     assert r.status_code == 200, r.text
@@ -40,6 +48,12 @@ def test_simulate_then_read(client, season_id):
     r2 = client.get(f"/leagues/{season_id}/standings")
     assert r2.status_code == 200
     assert len(r2.json()["groups"]["A"]) == 5
+
+    # finding 3: a letra do grupo bate entre POST e GET (mesma regra de rótulo).
+    def _ids(rows):
+        return {s["team_season_id"] for s in rows}
+    for g in ("A", "B"):
+        assert _ids(body["groups"][g]) == _ids(r2.json()["groups"][g])
 
     r3 = client.get(f"/leagues/{season_id}/bracket")
     assert r3.status_code == 200
@@ -61,3 +75,20 @@ def test_standings_404_before_run(client, season_id):
 
 def test_simulate_unknown_season_404(client):
     assert client.post("/leagues/999999/simulate", json={"seed": 1}).status_code == 404
+
+
+def test_simulate_negative_seed_422(client, season_id):
+    # spec §9: seed inválida → 422 (Pydantic), não 500 de np.random.default_rng.
+    r = client.post(f"/leagues/{season_id}/simulate", json={"seed": -1})
+    assert r.status_code == 422
+    r2 = client.post(f"/leagues/{season_id}/simulate", json={"seed": 2**63})
+    assert r2.status_code == 422
+
+
+def test_simulate_invalid_league_size_422(client, small_season_id):
+    # 5 team_seasons → InvalidLeagueSize → 422 com body {n_teams, reason}.
+    r = client.post(f"/leagues/{small_season_id}/simulate", json={"seed": 1})
+    assert r.status_code == 422, r.text
+    detail = r.json()["detail"]
+    assert detail["n_teams"] == 5
+    assert isinstance(detail["reason"], str) and detail["reason"]

@@ -46,6 +46,10 @@ class GroupStage:
             else:
                 g = "B" if pair % 2 == 0 else "A"
             groups[g].append(tid)
+        # Spec §2.1: com número ímpar de times o grupo A leva o extra. O snake
+        # A/B/B/A dá o extra ao grupo B quando (n-1)/2 é ímpar (n=7, 11, 15…).
+        if len(groups["A"]) < len(groups["B"]):
+            groups["A"].append(groups["B"].pop())
         if len(groups["A"]) < 3 or len(groups["B"]) < 3:
             raise InvalidLeagueSize(n, "cada grupo precisa de ao menos 3 times")
         matchups: list[GroupMatchup] = []

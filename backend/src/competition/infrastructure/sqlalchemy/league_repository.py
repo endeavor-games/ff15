@@ -5,7 +5,6 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from src.competition.application.ports import (
-    LeagueRepository,
     LeagueRunView,
     PersistedSeries,
 )
@@ -14,7 +13,7 @@ from src.rating.domain.entities import TeamSeasonOverall
 from src.roster.domain.entities import TeamSeason
 
 
-class SqlAlchemyLeagueRepository(LeagueRepository):
+class SqlAlchemyLeagueRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
