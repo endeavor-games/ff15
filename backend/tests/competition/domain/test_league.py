@@ -90,18 +90,37 @@ def test_standings_head_to_head_breaks_two_way_tie():
     assert [s.team_season_id for s in table] == [2, 1, 3, 4]
 
 
-def test_standings_game_diff_breaks_tie():
+def test_standings_stacked_two_way_head_to_head():
+    # wins: 1->2, 2->1, 3->1, 4->2 -> dois blocos de empate de 2, cada um
+    # resolvido pelo confronto direto (4 bateu 1; 2 bateu 3).
     ids = [1, 2, 3, 4]
     results = [
         _sr(1, 2, 1, 2, 0), _sr(1, 3, 1, 2, 0), _sr(1, 4, 4, 0, 2),
         _sr(2, 3, 2, 2, 1), _sr(2, 4, 4, 1, 2),
         _sr(3, 4, 3, 2, 1),
     ]
-    # wins: 1->2, 2->1, 3->1, 4->2 ; 1 e 4 empatam em 2, 2 e 3 empatam em 1
     table = StandingsCalculator.rank(ids, results, seed=0)
-    ranks = {s.team_season_id: s.rank for s in table}
-    assert ranks[1] in (1, 2) and ranks[4] in (1, 2)
-    assert ranks[2] in (3, 4) and ranks[3] in (3, 4)
+    assert [s.team_season_id for s in table] == [4, 1, 2, 3]
+
+
+def test_standings_game_diff_breaks_three_way_cycle():
+    # empate de vitorias (todos 1-1) + ciclo perfeito de H2H -> game diff e o
+    # unico criterio de desempate. Diffs distintos -> ordem deterministica,
+    # independente da seed.
+    #   A bate B 2-0 ; B bate C 2-0 ; C bate A 2-1
+    #   game diff: A = +1 (gw3/gl2), B = 0 (gw2/gl2), C = -1 (gw2/gl3)
+    ids = [100, 200, 300]
+    results = [
+        _sr(100, 200, 100, 2, 0),
+        _sr(200, 300, 200, 2, 0),
+        _sr(300, 100, 300, 2, 1),
+    ]
+    table = StandingsCalculator.rank(ids, results, seed=0)
+    assert [s.team_season_id for s in table] == [100, 200, 300]
+    assert (table[0].games_won, table[0].games_lost) == (3, 2)
+    # troca de seed nao muda nada: game diff decide sozinho
+    other = StandingsCalculator.rank(ids, results, seed=7)
+    assert [s.team_season_id for s in other] == [100, 200, 300]
 
 
 def test_standings_seeded_shuffle_is_deterministic_and_seed_sensitive():
