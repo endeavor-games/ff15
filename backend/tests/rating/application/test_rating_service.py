@@ -5,6 +5,7 @@ import pytest
 
 from src.rating.application.ports import TeamSeasonRef
 from src.rating.application.rating_service import (
+    EmptyCohort,
     RatingService,
     SeasonHasNoData,
     TeamSeasonNotFound,
@@ -145,6 +146,49 @@ def test_recompute_skips_incomplete_roster_without_aborting():
     assert report.recomputed == 1
     assert [s.team_season_id for s in report.skipped] == [2]
     assert "roster incompleto" in report.skipped[0].reason
+
+
+def test_compute_raises_empty_cohort():
+    spy, directory, cache = _one_team_setup()
+    spy._by_cohort[(Role.MID, 10, 5)] = []
+    with pytest.raises(EmptyCohort) as exc:
+        RatingService(spy, directory, cache).compute(1)
+    assert exc.value.role == Role.MID
+    assert exc.value.team_season_id == 1
+
+
+def test_recompute_skips_empty_cohort_without_aborting():
+    spy, directory, cache = _one_team_setup()
+    # time 2 em outra season/região; cohort vazio só na role MID
+    directory._refs[2] = TeamSeasonRef(season_id=11, region_id=6)
+    directory._watermarks[11] = _T0
+    directory._ids[None] = [1, 2]
+    directory._ids[10] = [1]
+    spy._by_team[2] = [_profile(300 + i, role, offset=1.0) for i, role in enumerate(_ROLES)]
+    for role in _ROLES:
+        spy._by_cohort[(role, 11, 6)] = [
+            _profile(400 + j, role, offset=o) for j, o in enumerate((1.0, 0.0, -1.0))
+        ]
+    spy._by_cohort[(Role.MID, 11, 6)] = []
+    report = RatingService(spy, directory, cache).recompute(None)
+    assert report.recomputed >= 1
+    skipped = {s.team_season_id: s.reason for s in report.skipped}
+    assert 2 in skipped
+    assert "cohort vazio" in skipped[2]
+    assert 1 not in skipped
+
+
+def test_recompute_skips_season_without_data():
+    spy, directory, cache = _one_team_setup()
+    directory._refs[2] = TeamSeasonRef(season_id=12, region_id=7)
+    directory._watermarks[12] = None
+    directory._ids[None] = [1, 2]
+    directory._ids[10] = [1]
+    report = RatingService(spy, directory, cache).recompute(None)
+    assert report.recomputed >= 1
+    skipped = {s.team_season_id: s.reason for s in report.skipped}
+    assert 2 in skipped
+    assert "season sem player_seasons" in skipped[2]
 
 
 def test_recompute_by_season_vs_all():

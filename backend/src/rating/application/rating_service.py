@@ -31,6 +31,23 @@ class SeasonHasNoData(Exception):
         super().__init__(f"season {season_id} não tem player_seasons")
 
 
+class EmptyCohort(Exception):
+    """Nenhum player_season no cohort (role + season + região) do titular.
+
+    Acontece com dado real quando a região do time difere da região da liga
+    (FKs distintas): `list_for_cohort` volta `[]`, o shrinkage cai 100% na
+    GLOBAL_BASELINE e o overall resultante não tem base local nenhuma. Melhor
+    falhar do que cachear um número plausível-mas-sem-base."""
+
+    def __init__(self, role: Role, team_season_id: int) -> None:
+        self.role = role
+        self.team_season_id = team_season_id
+        super().__init__(
+            f"cohort vazio para role {role.value} "
+            f"(team_season {team_season_id}) — região do time ≠ região da liga?"
+        )
+
+
 @dataclass(frozen=True)
 class RatedTeam:
     overall: TeamOverall
@@ -72,6 +89,8 @@ class RatingService:
             cohort = self._player_seasons.list_for_cohort(
                 role, ref.season_id, ref.region_id
             )
+            if not cohort:
+                raise EmptyCohort(role, team_season_id)
             cohort_metrics = {
                 m: [c.as_metrics_dict()[m] for c in cohort] for m in METRICS
             }
@@ -88,6 +107,14 @@ class RatingService:
         if watermark is None:
             raise SeasonHasNoData(ref.season_id)
         cached = self._cache.get(team_season_id)
+        # Buracos conhecidos do watermark (MAX(player_seasons.created_at) da
+        # season) — aceitáveis pro modelo atual, mas não redescubra:
+        #   (a) edição in-place de player_seasons não é pega (não há updated_at);
+        #   (b) DELETE de player_seasons baixa o MAX vivo, então cached >=
+        #       watermark continua e serve número de linhas que não existem mais;
+        #   (c) created_at usa now() do Postgres = início da transação, então um
+        #       ingest longo pode gravar linhas com timestamp anterior a um
+        #       watermark já cacheado.
         if cached is not None and cached.source_watermark >= watermark:
             return RatedTeam(_from_cache(cached), from_cache=True)
         result = self.compute(team_season_id)
@@ -119,6 +146,13 @@ class RatingService:
                     SkippedTeamSeason(
                         team_season_id,
                         f"roster incompleto: {[r.value for r in e.missing_roles]}",
+                    )
+                )
+                continue
+            except EmptyCohort as e:
+                report.skipped.append(
+                    SkippedTeamSeason(
+                        team_season_id, f"cohort vazio para role {e.role.value}"
                     )
                 )
                 continue

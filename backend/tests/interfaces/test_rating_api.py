@@ -118,6 +118,29 @@ def test_get_incomplete_roster_422(client, db_session, season_with_two_teams):
     assert r.json()["detail"] == {"missing_roles": ["SUPPORT"]}
 
 
+def test_get_empty_cohort_422(client, db_session, season_with_two_teams):
+    # move os dois Teams da season pra uma região B, deixando a liga/season na
+    # região A (KR). resolve() devolve o region_id da liga (A), mas nenhum
+    # player_season da role está num Team da região A -> cohort vazio -> 422.
+    region_b = Region(name="Brazil", code="BR")
+    db_session.add(region_b)
+    db_session.flush()
+    for key in ("ts_a", "ts_b"):
+        ts_row = db_session.get(TeamSeason, season_with_two_teams[key])
+        db_session.get(Team, ts_row.team_id).region_id = region_b.id
+    db_session.flush()
+
+    r = client.get(f"/rating/team-seasons/{season_with_two_teams['ts_a']}")
+    assert r.status_code == 422
+    assert r.json()["detail"] == {"empty_cohort_role": "TOP"}
+
+
+def test_recompute_no_body_defaults_to_all(client, season_with_two_teams):
+    r = client.post("/rating/recompute")
+    assert r.status_code == 200
+    assert r.json()["recomputed"] >= 2
+
+
 def test_recompute_by_season(client, season_with_two_teams):
     r = client.post("/rating/recompute", json={"season_id": season_with_two_teams["season_id"]})
     assert r.status_code == 200

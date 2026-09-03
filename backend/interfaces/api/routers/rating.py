@@ -1,7 +1,7 @@
 """Router do bounded context 'rating'."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,7 @@ from src.performance.infrastructure.sqlalchemy.player_season_repository import (
     SqlAlchemyPlayerSeasonRepository,
 )
 from src.rating.application.rating_service import (
+    EmptyCohort,
     RatingService,
     SeasonHasNoData,
     TeamSeasonNotFound,
@@ -70,6 +71,10 @@ def get_team_season_overall(
         raise HTTPException(
             status_code=422, detail={"missing_roles": [r.value for r in e.missing_roles]}
         )
+    except EmptyCohort as e:
+        raise HTTPException(
+            status_code=422, detail={"empty_cohort_role": e.role.value}
+        )
     session.commit()
     return TeamOverallOut(
         team_season_id=rated.overall.team_season_id,
@@ -81,7 +86,8 @@ def get_team_season_overall(
 
 @router.post("/recompute", response_model=RecomputeOut)
 def recompute(
-    body: RecomputeIn, session: Session = Depends(get_session)
+    body: RecomputeIn = Body(default_factory=RecomputeIn),
+    session: Session = Depends(get_session),
 ) -> RecomputeOut:
     report = _service(session).recompute(body.season_id)
     session.commit()
