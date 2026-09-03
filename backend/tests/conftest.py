@@ -24,7 +24,7 @@ _SKIP_REASON = (
     "&& (cd backend && python -m alembic upgrade head)"
 )
 
-# Todas as 16 tabelas do schema. O fixture de sessão as esvazia uma vez
+# Todas as 17 tabelas do schema. O fixture de sessão as esvazia uma vez
 # (TRUNCATE ... RESTART IDENTITY CASCADE) e COMMITa antes de qualquer teste db,
 # dando a cada teste um baseline vazio já commitado sobre o qual a própria
 # transação do db_session faz rollback no teardown. Sem isso, a ordem

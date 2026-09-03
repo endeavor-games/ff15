@@ -13,7 +13,7 @@ class Row:
     games_played: int
 
 
-def _full(**overrides):
+def _full():
     rows = [
         Row(id=1, role=Role.TOP, games_played=18),
         Row(id=2, role=Role.JUNGLE, games_played=18),
