@@ -58,8 +58,6 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Fix:** `try: yield / except: session.rollback(); raise / finally: session.close()`.
 - **Origem:** pré-existente, notado nos reviews de C e B.
 
----
-
 ### TD-20 — `wipe_league` deleta `games` sem apagar os filhos de `games.id`
 - **Onde:** `competition/infrastructure/sqlalchemy/league_repository.py::wipe_league` — `delete(Game).where(Game.match_id.in_(match_ids))` sem antes apagar `game_player_stats` / `game_player_timeline_snapshots` / `game_objectives` (todos FK `games.id`).
 - **Impacto:** inofensivo hoje — o writer de simulação nunca popula essas tabelas pra games simulados. Vira violação de FK dura no instante em que algo popular.
@@ -101,6 +99,7 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **TD-17** — `pyproject.toml` usa specifiers `>=` frouxos; `pip install -e` puxou pytest 7→9, pandas 2→3. Sem venv no setup do README. `pandas` está nas deps mas não é usado. Adicionar upper bounds + venv + remover pandas.
 - **TD-18** — `_SPLIT_RANK` (`chemistry_roster_source.py`) assume calendário Winter→Spring→Summer; sem teste pro fallback. `SqlAlchemyChemistryRosterSource` sem teste pra propagação de `IncompleteRoster`.
 - **TD-19** — ~6254 warnings de `pytest_asyncio` DeprecationWarning na suíte (plugin global instalado, não usado pelo projeto). Ruído no output.
+- **TD-23** — `POST /leagues/{id}/simulate`: a resposta relabela `groups` por menor `team_season_id` (pra bater com `GET /standings`), mas os nomes de `slot` em `playoff` ("QF1"=A2vB3 etc.) ainda refletem os grupos A/B internos (snake por rating). `slot` é string opaca e os endpoints GET não são afetados, mas a letra em `groups` e a implícita em `slot` podem divergir na mesma resposta. **Fix:** derivar `slot` do label relabelado, ou documentar `slot` como opaco. **Origem:** sub-projeto D, re-review do fix wave.
 - **TD-22** — `scripts.seed.generate()` levanta (`rng.choice([])`) pra um `SeedConfig` de região única no `import_rate=0.15` default — não consegue sortear região de origem distinta pro import. Duas fixtures de teste do sub-projeto D contornam com `import_rate=0.0`. **Onde:** `scripts/seed/generate.py::_make_player`. **Impacto:** limitação pré-existente do gerador, agora load-bearing pros testes. **Fix:** `_make_player` cair pra `home = region_id` quando não há outra região, em vez de sortear sobre lista vazia. **Origem:** sub-projeto D, review final.
 
 ---
