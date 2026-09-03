@@ -20,7 +20,7 @@ pytest tests/rating/test_overall_calculator.py::test_shrinkage_pulls_small_cohor
 uvicorn interfaces.api.main:app --reload
 ```
 
-Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings`.
+Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. `pytest` esvazia o banco via o fixture de sessão (`_db_baseline` faz `TRUNCATE ... CASCADE`) — re-rode `python -m scripts.seed && python -m scripts.recompute_ratings` antes de usar a API localmente. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings`.
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
 
