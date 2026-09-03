@@ -69,12 +69,16 @@ def _make_player(ids, rng, code, region_id, region_ids, role, import_rate) -> di
     if is_import:
         others = [rid for rid in region_ids.values() if rid != region_id]
         home = int(rng.choice(others))
+    # country derivado da região de origem (home) — para imports E não-imports.
+    # Antes todo import recebia "XX", criando falsos vínculos de mesma
+    # nacionalidade no ChemistryCalculator. Determinístico: só depende de home.
+    code_by_region_id = {rid: c for c, rid in region_ids.items()}
     pid = ids.next("players")
     return {
         "id": pid,
         "handle": f"{code}-{role.value}-{pid}",
         "real_name": None,
-        "country": "XX" if is_import else code,
+        "country": code_by_region_id[home],
         "home_region_id": home,
         "birth_year": int(rng.integers(1998, 2006)),
         "primary_role": role,
@@ -138,7 +142,11 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                 roster[tid][role] = player["id"]
 
         for s_idx in range(config.seasons_per_league):
-            year = YEARS[s_idx % len(YEARS)]
+            # anos consecutivos a partir de YEARS[0]; split_name é constante,
+            # então reciclar anos (s_idx % len(YEARS)) violaria
+            # uq_seasons_league_id (league_id, year, split_name) quando
+            # seasons_per_league > 3.
+            year = YEARS[0] + s_idx
             season_id = ids.next("seasons")
             data.seasons.append({
                 "id": season_id, "league_id": league_id, "year": year,
@@ -157,8 +165,11 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                             data.players.append(player)
                             roster[tid][role] = player["id"]
 
+            # ruído sorteado ANTES do sort — consumir o RNG dentro da key do
+            # sorted() é determinístico só por acidente de implementação.
+            standings_noise = {t: float(rng.normal(0, 0.2)) for t in team_ids}
             standings = sorted(
-                team_ids, key=lambda x: -(team_strength[x] + float(rng.normal(0, 0.2)))
+                team_ids, key=lambda x: -(team_strength[x] + standings_noise[x])
             )
 
             for tid in team_ids:

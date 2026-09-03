@@ -34,10 +34,18 @@ def test_every_cohort_has_teams_per_season_players():
 
 
 def test_deterministic():
-    a = generate(SeedConfig(rng_seed=99))
-    b = generate(SeedConfig(rng_seed=99))
-    assert a.player_seasons == b.player_seasons
-    assert a.players == b.players
+    cfg = SeedConfig(rng_seed=99)
+    # igualdade de dataclass cobre todas as listas do SeedData
+    assert generate(cfg) == generate(cfg)
+
+
+def test_seasons_per_league_above_years_has_no_unique_collision():
+    cfg = SeedConfig(regions=("KR", "EU"), seasons_per_league=5, teams_per_season=3,
+                     champions=6, pro_pool_size=3, rng_seed=3)
+    data = generate(cfg)
+    keys = [(s["league_id"], s["year"], s["split_name"]) for s in data.seasons]
+    assert len(keys) == len(set(keys))
+    assert len(data.seasons) == len(cfg.regions) * cfg.seasons_per_league
 
 
 def test_different_seed_changes_data():
