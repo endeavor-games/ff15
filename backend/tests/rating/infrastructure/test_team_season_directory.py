@@ -79,3 +79,32 @@ def test_source_watermark_is_max_created_at(db_session, scenario):
 
 def test_source_watermark_none_for_season_without_player_seasons(db_session, scenario):
     assert SqlAlchemyTeamSeasonDirectory(db_session).source_watermark(scenario["s2"]) is None
+
+
+def test_resolve_region_comes_from_team_not_league(db_session):
+    """região da liga != região do time -> resolve deve devolver a do time"""
+    r_league = Region(name="EMEA", code="EU")
+    r_team = Region(name="Korea", code="KR")
+    db_session.add_all([r_league, r_team])
+    db_session.flush()
+
+    league = League(region_id=r_league.id, name="LEC", tier=1)
+    db_session.add(league)
+    db_session.flush()
+    season = Season(
+        league_id=league.id, year=2024, split_name="Spring",
+        patch_start="14.01", patch_end="14.06",
+        start_date=dt.date(2024, 1, 15),
+        end_date=dt.date(2024, 4, 15),
+    )
+    team = Team(name="Import Org", short_code="IMP", region_id=r_team.id)
+    db_session.add_all([season, team])
+    db_session.flush()
+    ts = TeamSeason(team_id=team.id, season_id=season.id)
+    db_session.add(ts)
+    db_session.flush()
+
+    ref = SqlAlchemyTeamSeasonDirectory(db_session).resolve(ts.id)
+    assert ref is not None
+    assert ref.season_id == season.id
+    assert ref.region_id == r_team.id  # Team, não League
