@@ -31,7 +31,7 @@ export function NavBar() {
       try {
         const res = await api.getHealth();
         if (isMounted) {
-          if (res?.status === "ok" || res?.status === "healthy" || res?.status !== undefined) {
+          if (res?.status === "ok" || res?.status === "healthy") {
             setApiStatus("online");
           } else {
             setApiStatus("offline");
@@ -139,6 +139,8 @@ export function NavBar() {
           <div className="flex items-center space-x-3">
             {/* Live Backend Status Indicator */}
             <div
+              role="status"
+              aria-live="polite"
               className={`flex items-center space-x-2 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
                 apiStatus === "online"
                   ? "bg-emerald-950/50 border-emerald-500/30 text-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.15)]"
@@ -217,7 +219,10 @@ export function NavBar() {
 
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden px-4 pt-2 pb-3 space-y-1 border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-md">
+        <nav
+          aria-label="Menu mobile"
+          className="md:hidden px-4 pt-2 pb-3 space-y-1 border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-md"
+        >
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             return (
@@ -246,7 +251,7 @@ export function NavBar() {
               </Link>
             );
           })}
-        </div>
+        </nav>
       )}
     </header>
   );
