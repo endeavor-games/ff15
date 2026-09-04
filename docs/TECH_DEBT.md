@@ -151,6 +151,12 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 ### TD-19 — warnings de `pytest_asyncio` DeprecationWarning — RESOLVIDO em M1
 `filterwarnings = ["ignore::DeprecationWarning:pytest_asyncio.*"]` em `backend/pyproject.toml` (10218 → 0).
 
-### TD-M3 — Frontend e Mecânica de Draft por Rodadas — RESOLVIDO em M3
+### TD-M3-FE — Frontend, Mecânica de Draft por Rodadas e UI Runeterra — RESOLVIDO
 - **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/` + `interfaces/api/`.
-- **Implementado:** Mecânica pura de 5 rodadas com 5 cartas por rodada e re-roll global determinístico (`draft_round_hand`), orquestrado por `RunService` e exposto em `POST /runs/{id}/pick` e `POST /runs/{id}/reroll`. Frontend completo com Summoner's Rift (`RiftBoard`), cards (`PlayerCard`), gaveta de rodada (`DraftHand`), fechamento de elenco com química (`RosterLockedView`), hub de simulação (`MatchViewer`) e explorador de ligas (`Standings` e `Bracket`).
+- **Implementado:** Mecânica de 5 rodadas com 5 cartas por rodada e re-roll global determinístico (`draft_round_hand`), orquestrado por `RunService` e exposto em `POST /runs/{id}/pick` e `POST /runs/{id}/reroll`. Frontend completo com Summoner's Rift tático (`RiftBoard`), cards (`PlayerCard`), gaveta de rodada (`DraftHand`), fechamento de elenco com química (`RosterLockedView`), hub de simulação (`MatchViewer`) e explorador de ligas (`Standings` e `Bracket`).
+- **Eliminação de Seeds no Frontend:** Removida qualquer exibição ou solicitação de seeds na interface (em `MatchViewer`, `simulation/page.tsx` e `manager/page.tsx`). O usuário agora experiencia aleatoriedade total automática, sem atrito de configuração técnica.
+
+### M3 — Torneio e Competição da Run até a Grande Final — EM PROGRESSO
+- **Objetivo:** Permitir que o time montado no Modo Manager dispute as fases competitivas (ex: Quartas de Final, Semifinal e Grande Final) contra equipes reais (ex: T1, Gen.G, G2, LOUD, paiN, etc.), acompanhando as séries Bo3/Bo5 até a consagração do campeão.
+- **Status:** Planejamento e especificação em andamento. Integração da simulação de partidas com o elenco de cartas do Manager.
+

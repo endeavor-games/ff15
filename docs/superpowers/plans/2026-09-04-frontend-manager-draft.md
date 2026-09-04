@@ -18,7 +18,7 @@
 - Modify: `backend/src/manager/domain/draft.py`
 - Test: `backend/tests/manager/domain/test_draft.py`
 
-- [ ] **Step 1: Escrever testes unitários para `draft_round_hand`**
+- [x] **Step 1: Escrever testes unitários para `draft_round_hand`**
 
 Atualizar `backend/tests/manager/domain/test_draft.py` com os testes para a nova função de rodada:
 
@@ -86,12 +86,12 @@ def test_draft_round_hand_respects_already_picked_players():
     assert all(c.player_id != 1 for c in hand)
 ```
 
-- [ ] **Step 2: Rodar o teste para verificar falha**
+- [x] **Step 2: Rodar o teste para verificar falha**
 
 Run: `rtk pytest tests/manager/domain/test_draft.py`
 Expected: FAIL com `ImportError: cannot import name 'draft_round_hand'`
 
-- [ ] **Step 3: Implementar `draft_round_hand` em `src/manager/domain/draft.py`**
+- [x] **Step 3: Implementar `draft_round_hand` em `src/manager/domain/draft.py`**
 
 Em `backend/src/manager/domain/draft.py`:
 
@@ -178,12 +178,12 @@ def draft_round_hand(
     return hand
 ```
 
-- [ ] **Step 4: Rodar os testes para verificar aprovação**
+- [x] **Step 4: Rodar os testes para verificar aprovação**
 
 Run: `rtk pytest tests/manager/domain/test_draft.py`
 Expected: PASS (todos os testes de `test_draft.py` passando).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/src/manager/domain/draft.py backend/tests/manager/domain/test_draft.py
@@ -200,12 +200,12 @@ rtk git commit -m "feat(manager): draft_round_hand puro para draft por rodadas"
 - Modify: `backend/src/manager/infrastructure/sqlalchemy/card_pool_repo.py`
 - Test: `backend/tests/manager/application/test_run_service.py`
 
-- [ ] **Step 1: Atualizar `CardPoolRepo` para incluir `role` em `PoolCard`**
+- [x] **Step 1: Atualizar `CardPoolRepo` para incluir `role` em `PoolCard`**
 
 Em `backend/src/manager/infrastructure/sqlalchemy/card_pool_repo.py`, certificar que `PoolCard` tem `role=role`.
 Verificar `backend/src/manager/application/ports.py` para compatibilidade com `draft_round_hand`.
 
-- [ ] **Step 2: Atualizar testes em `tests/manager/application/test_run_service.py`**
+- [x] **Step 2: Atualizar testes em `tests/manager/application/test_run_service.py`**
 
 Ajustar `test_run_service.py` para testar:
 - `start_run` retorna `round=1`, `rerolls_remaining=3`, 5 slots vazios, e `hand` com 5 cartas.
@@ -215,7 +215,7 @@ Ajustar `test_run_service.py` para testar:
 - `reroll` quando `rerolls_remaining == 0` levanta `NoRerollsLeft`.
 - `pick` com carta fora da mão levanta `CardNotInPack`.
 
-- [ ] **Step 3: Implementar alterações em `RunService`**
+- [x] **Step 3: Implementar alterações em `RunService`**
 
 Atualizar `RunService`:
 - `SlotView(role: Role, picked: Card | None)` (remover `pack`).
@@ -226,12 +226,12 @@ Atualizar `RunService`:
 - Implementar `rerolls_used = 3 - run.rerolls_remaining`.
 - Montar `pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}`.
 
-- [ ] **Step 4: Rodar os testes de `run_service`**
+- [x] **Step 4: Rodar os testes de `run_service`**
 
 Run: `rtk pytest tests/manager/application/test_run_service.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/src/manager/application/ backend/src/manager/infrastructure/ backend/tests/manager/application/
@@ -247,7 +247,7 @@ rtk git commit -m "feat(manager): RunService adaptado para rodadas e reroll glob
 - Modify: `backend/interfaces/api/main.py`
 - Test: `backend/tests/interfaces/test_manager_api.py`
 
-- [ ] **Step 1: Atualizar schemas e endpoints em `interfaces/api/routers/manager.py`**
+- [x] **Step 1: Atualizar schemas e endpoints em `interfaces/api/routers/manager.py`**
 
 - Alterar `SlotOut`: `role: str`, `picked: CardOut | None`.
 - Alterar `RunOut`: `id: int`, `seed: int`, `status: str`, `round: int`, `rerolls_remaining: int`, `slots: list[SlotOut]`, `hand: list[CardOut] | None`.
@@ -258,7 +258,7 @@ rtk git commit -m "feat(manager): RunService adaptado para rodadas e reroll glob
   - Sem `role` no path! `POST /runs/{run_id}/reroll`.
   - Handler: `_service(session).reroll(run_id)`.
 
-- [ ] **Step 2: Adicionar `CORSMiddleware` em `interfaces/api/main.py`**
+- [x] **Step 2: Adicionar `CORSMiddleware` em `interfaces/api/main.py`**
 
 Em `backend/interfaces/api/main.py`:
 ```python
@@ -273,20 +273,20 @@ app.add_middleware(
 )
 ```
 
-- [ ] **Step 3: Atualizar testes em `tests/interfaces/test_manager_api.py`**
+- [x] **Step 3: Atualizar testes em `tests/interfaces/test_manager_api.py`**
 
 Ajustar testes da API para refletir:
 - `client.post(f"/runs/{run_id}/pick", json={"player_season_id": pid})`.
 - `client.post(f"/runs/{run_id}/reroll")`.
 - Validar `data["round"]`, `data["hand"]` e transição para `ROSTER_LOCKED`.
 
-- [ ] **Step 4: Rodar suíte de testes de manager e inteira**
+- [x] **Step 4: Rodar suíte de testes de manager e inteira**
 
 Run: `rtk pytest tests/interfaces/test_manager_api.py`
 Run: `rtk pytest -m "not db"`
 Expected: PASS (todos passam sem erros).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/interfaces/api/ backend/tests/interfaces/test_manager_api.py
@@ -301,7 +301,7 @@ rtk git commit -m "feat(api): endpoints /runs/pick e /runs/reroll globais e CORS
 - Create: `frontend/lib/types.ts`
 - Create: `frontend/lib/api.ts`
 
-- [ ] **Step 1: Criar interfaces TypeScript em `frontend/lib/types.ts`**
+- [x] **Step 1: Criar interfaces TypeScript em `frontend/lib/types.ts`**
 
 Modelar `Card`, `Slot`, `Run`, `RunSummary`, `SimulatedMatch`, `LeagueStandings`:
 
@@ -364,17 +364,17 @@ export interface SimulatedMatch {
 }
 ```
 
-- [ ] **Step 2: Implementar cliente HTTP em `frontend/lib/api.ts`**
+- [x] **Step 2: Implementar cliente HTTP em `frontend/lib/api.ts`**
 
 Implementar funções utilitárias assíncronas consumindo `process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"`.
 Incluir tratamento de erro com mensagem amigável.
 
-- [ ] **Step 3: Validar TypeScript**
+- [x] **Step 3: Validar TypeScript**
 
 Run (de dentro de `frontend/`): `npm run lint` ou `npx tsc --noEmit`
 Expected: Sem erros de tipagem.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 rtk git add frontend/lib/
@@ -390,11 +390,11 @@ rtk git commit -m "feat(frontend): client de api e tipagens de domínio"
 - Modify: `frontend/app/layout.tsx`
 - Create: `frontend/components/NavBar.tsx`
 
-- [ ] **Step 1: Atualizar tema Hextech/Dark em `globals.css`**
+- [x] **Step 1: Atualizar tema Hextech/Dark em `globals.css`**
 
 Configurar cores base, fontes sans, scrollbars customizados e animações de glow.
 
-- [ ] **Step 2: Implementar `NavBar.tsx`**
+- [x] **Step 2: Implementar `NavBar.tsx`**
 
 Header com logo FF15, links para:
 - `/manager` (Modo Manager)
@@ -402,11 +402,11 @@ Header com logo FF15, links para:
 - `/leagues` (Ligas & Tabelas)
 Status indicator com polling em `/health`.
 
-- [ ] **Step 3: Atualizar `layout.tsx`**
+- [x] **Step 3: Atualizar `layout.tsx`**
 
 Integrar `NavBar` no topo e wrapper com `min-h-screen bg-slate-950 text-slate-100`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 rtk git add frontend/app/globals.css frontend/app/layout.tsx frontend/components/NavBar.tsx
@@ -421,7 +421,7 @@ rtk git commit -m "feat(frontend): layout global e barra de navegação"
 - Create: `frontend/components/manager/PlayerCard.tsx`
 - Create: `frontend/components/manager/RiftBoard.tsx`
 
-- [ ] **Step 1: Criar `PlayerCard.tsx`**
+- [x] **Step 1: Criar `PlayerCard.tsx`**
 
 Card visual detalhado com:
 - Cor de borda por tier (Dourado $\ge 85$, Azul $75-84$, Prata $< 75$).
@@ -430,7 +430,7 @@ Card visual detalhado com:
 - Handle, time, split e região.
 - Botão "Escolher (Pick)" quando em modo selecionável.
 
-- [ ] **Step 2: Criar `RiftBoard.tsx`**
+- [x] **Step 2: Criar `RiftBoard.tsx`**
 
 Renderizar o mapa de Summoner's Rift:
 - SVG com as rotas (Top, Mid, Bot) e rio cruzado.
@@ -439,7 +439,7 @@ Renderizar o mapa de Summoner's Rift:
 - Exibir slot pontilhado pulsante quando estiver vago.
 - Suporte a `highlightRole` (acender o pedestal correspondente quando o mouse estiver sobre um card daquela role).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 rtk git add frontend/components/manager/
@@ -456,14 +456,14 @@ rtk git commit -m "feat(frontend): componentes RiftBoard e PlayerCard"
 - Modify: `frontend/app/manager/page.tsx`
 - Modify: `frontend/app/page.tsx` (redirecionar para `/manager`)
 
-- [ ] **Step 1: Criar `DraftHand.tsx`**
+- [x] **Step 1: Criar `DraftHand.tsx`**
 
 Barra inferior da rodada:
 - Exibir as 5 cartas da mão atual lado a lado usando `PlayerCard`.
 - Eventos `onHover` para iluminar o pedestal correspondente no `RiftBoard`.
 - Botão de ação "Pick" chamando a mutation de pick.
 
-- [ ] **Step 2: Criar `RosterLockedView.tsx`**
+- [x] **Step 2: Criar `RosterLockedView.tsx`**
 
 Painel do elenco completo:
 - Exibir média de Overall dos 5 titulares.
@@ -471,14 +471,14 @@ Painel do elenco completo:
 - Botão "Simular Partida Teste" que carrega modal ou navega para `/simulation` com o time configurado.
 - Botão "Iniciar Nova Run".
 
-- [ ] **Step 3: Montar `manager/page.tsx`**
+- [x] **Step 3: Montar `manager/page.tsx`**
 
 Orquestrar o ciclo de vida completo:
 - Carregar run ativa (ou exibir tela de Lobby para criar nova).
 - Quando `DRAFTING`: exibir header com Stepper de Rodada (1 a 5), contador de Re-rolls, botão de Re-roll global, `RiftBoard` central e `DraftHand` inferior.
 - Quando `ROSTER_LOCKED`: exibir `RiftBoard` com os 5 titulares e o painel `RosterLockedView`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 rtk git add frontend/components/manager/ frontend/app/
@@ -494,7 +494,7 @@ rtk git commit -m "feat(frontend): tela completa do Modo Manager com draft no Ri
 - Create: `frontend/app/simulation/page.tsx`
 - Create: `frontend/app/leagues/page.tsx`
 
-- [ ] **Step 1: Criar `MatchViewer.tsx`**
+- [x] **Step 1: Criar `MatchViewer.tsx`**
 
 Visualizador interativo de partida:
 - Placar da série (BO1 / BO3 / BO5).
@@ -502,20 +502,20 @@ Visualizador interativo de partida:
 - Barra de probabilidade de vitória refletindo a vantagem acumulada.
 - Feed narrativo formatado (narrative log).
 
-- [ ] **Step 2: Criar `app/simulation/page.tsx`**
+- [x] **Step 2: Criar `app/simulation/page.tsx`**
 
 Página de simulação rápida:
 - Seletor de Time A e Time B (carregando times da API ou o time da run).
 - Seletor de formato BO1/BO3/BO5.
 - Botão "Simular Partida" chamando `POST /simulation/matches` e renderizando `MatchViewer`.
 
-- [ ] **Step 3: Criar `app/leagues/page.tsx`**
+- [x] **Step 3: Criar `app/leagues/page.tsx`**
 
 Visualizador de ligas:
 - Seletor de temporadas cadastradas.
 - Tabela de classificação (`standings`) e chaveamento de playoffs (`bracket`).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 rtk git add frontend/components/simulation/ frontend/app/simulation/ frontend/app/leagues/
@@ -530,21 +530,21 @@ rtk git commit -m "feat(frontend): hub de simulação de partidas e visualizador
 - Modify: `CLAUDE.md`
 - Modify: `docs/TECH_DEBT.md`
 
-- [ ] **Step 1: Executar validações de backend**
+- [x] **Step 1: Executar validações de backend**
 
 Run: `rtk pytest` (todas as suítes passando, zero regressões).
 
-- [ ] **Step 2: Executar validações de frontend**
+- [x] **Step 2: Executar validações de frontend**
 
 Run (em `frontend/`): `npm run lint` e `npm run build`.
 Garantir zero erros de compilação ou linter.
 
-- [ ] **Step 3: Atualizar documentações**
+- [x] **Step 3: Atualizar documentações**
 
 Atualizar `CLAUDE.md` com os endpoints e instruções de rodar o frontend (`npm run dev`).
 Atualizar `docs/TECH_DEBT.md`.
 
-- [ ] **Step 4: Commit final da funcionalidade**
+- [x] **Step 4: Commit final da funcionalidade**
 
 ```bash
 rtk git add CLAUDE.md docs/TECH_DEBT.md

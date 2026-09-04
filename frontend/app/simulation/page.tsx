@@ -13,7 +13,6 @@ function SimulationContent() {
   const [teamAId, setTeamAId] = useState<number | null>(null);
   const [teamBId, setTeamBId] = useState<number | null>(null);
   const [matchFormat, setMatchFormat] = useState<MatchFormat>("BO3");
-  const [seed, setSeed] = useState<string>("");
   const [simulatedMatch, setSimulatedMatch] = useState<SimulatedMatch | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [simulating, setSimulating] = useState<boolean>(false);
@@ -76,14 +75,10 @@ function SimulationContent() {
     setSimulating(true);
 
     try {
-      const parsedSeed =
-        seed.trim() !== "" && !isNaN(Number(seed)) ? parseInt(seed, 10) : null;
-
       const result = await api.simulateMatch({
         team_season_a_id: teamAId,
         team_season_b_id: teamBId,
         match_format: matchFormat,
-        seed: parsedSeed,
       });
 
       setSimulatedMatch(result);
@@ -256,10 +251,10 @@ function SimulationContent() {
             </div>
           </div>
 
-          {/* Configuration Controls: Format & Seed */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-800">
+          {/* Configuration Controls: Format */}
+          <div className="pt-4 border-t border-slate-800">
             {/* Format Selector */}
-            <div className="space-y-2">
+            <div className="space-y-2 max-w-md">
               <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
                 Formato da Série
               </label>
@@ -285,32 +280,6 @@ function SimulationContent() {
                   : matchFormat === "BO3"
                   ? "Melhor de 3 jogos (primeiro a vencer 2)."
                   : "Melhor de 5 jogos (primeiro a vencer 3)."}
-              </p>
-            </div>
-
-            {/* Seed Input */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Seed Aleatória (Opcional)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setSeed(String(Math.floor(Math.random() * 1000000)))}
-                  className="text-[11px] text-cyan-400 hover:text-cyan-300 font-mono underline"
-                >
-                  Gerar Aleatório
-                </button>
-              </div>
-              <input
-                type="number"
-                placeholder="Ex: 42 (deixe vazio para aleatório)"
-                value={seed}
-                onChange={(e) => setSeed(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-700 text-slate-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 font-mono transition-colors"
-              />
-              <p className="text-[11px] text-slate-500">
-                Fixar a seed permite reproduzir o mesmo resultado de simulação.
               </p>
             </div>
           </div>

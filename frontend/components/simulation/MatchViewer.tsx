@@ -74,8 +74,6 @@ export function MatchViewer({
           {/* Format Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono font-bold tracking-widest uppercase">
             <span>Série {formatLabel}</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <span>Seed: {match.seed}</span>
           </div>
 
           {/* Winner Trophy Banner */}
