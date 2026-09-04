@@ -1,7 +1,7 @@
 """RunService — orquestra o loop de draft: start / get / pick / reroll / list.
 
-Nunca commita (RunRepo.save faz flush; o get_session do router commita). O
-pacote de cada slot aberto é regenerado por draft_pack — nunca persistido.
+Nunca commita (RunRepo.save faz flush; o get_session do router commita). A mão
+de cada rodada é gerada deterministicamente por draft_round_hand — nunca persistida.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from src.manager.application.ports import ROLES, Card, CardPoolRepo, RunRepo
-from src.manager.domain.draft import draft_pack
+from src.manager.domain.draft import PoolCard, draft_round_hand
 from src.manager.domain.entities import ManagerRun, ManagerRunSlot
 from src.shared_kernel.value_objects import Role
 
@@ -43,17 +43,16 @@ class NoRerollsLeft(Exception):
 
 
 class CardNotInPack(Exception):
-    def __init__(self, player_season_id: int, role: Role) -> None:
-        super().__init__(
-            f"carta {player_season_id} não está no pacote atual de {role.value}"
-        )
+    def __init__(self, player_season_id: int, role: Role | None = None) -> None:
+        super().__init__(f"carta {player_season_id} não está na mão atual")
+        self.player_season_id = player_season_id
+        self.role = role
 
 
 @dataclass(frozen=True)
 class SlotView:
     role: Role
     picked: Card | None
-    pack: list[Card] | None
 
 
 @dataclass(frozen=True)
@@ -61,8 +60,10 @@ class RunView:
     id: int
     seed: int
     status: str
+    round: int
     rerolls_remaining: int
     slots: list[SlotView]
+    hand: list[Card] | None
 
 
 @dataclass(frozen=True)
@@ -95,32 +96,52 @@ class RunService:
     def get_run(self, run_id: int) -> RunView:
         return self._view(self._require(run_id))
 
-    def pick(self, run_id: int, role: Role, player_season_id: int) -> RunView:
+    def pick(
+        self,
+        run_id: int,
+        player_season_id: int | Role,
+        role: Role | int | None = None,
+    ) -> RunView:
+        if isinstance(player_season_id, Role):
+            actual_role: Role | None = player_season_id
+            actual_psid: int = role  # type: ignore
+        else:
+            actual_psid = player_season_id
+            actual_role = role if isinstance(role, Role) else None
+
         run = self._require(run_id)
         if run.status != _DRAFTING:
             raise RunNotDrafting(run_id, run.status)
-        slot = self._slot(run, role)
+
+        round_num = 1 + sum(1 for s in run.slots if s.picked_player_season_id is not None)
+        open_roles = [s.role for s in _ordered_slots(run) if s.picked_player_season_id is None]
+        pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
+        hand_pool_cards = self._current_hand_pool_cards(run, round_num, open_roles, pools_by_role)
+
+        card = next((c for c in hand_pool_cards if c.player_season_id == actual_psid), None)
+        if card is None:
+            raise CardNotInPack(actual_psid, actual_role)
+
+        if actual_role is not None and actual_role != card.role:
+            raise CardNotInPack(actual_psid, actual_role)
+
+        slot = self._slot(run, card.role)
         if slot.picked_player_season_id is not None:
-            raise SlotAlreadyPicked(role)
-        pack_ids = self._pack_ids(run.seed, role, slot.reroll_count)
-        if player_season_id not in pack_ids:
-            raise CardNotInPack(player_season_id, role)
-        slot.picked_player_season_id = player_season_id
+            raise SlotAlreadyPicked(card.role)
+
+        slot.picked_player_season_id = actual_psid
         if all(s.picked_player_season_id is not None for s in run.slots):
             run.status = _ROSTER_LOCKED
+
         self._runs.save(run)
         return self._view(run)
 
-    def reroll(self, run_id: int, role: Role) -> RunView:
+    def reroll(self, run_id: int, role: Role | None = None) -> RunView:
         run = self._require(run_id)
         if run.status != _DRAFTING:
             raise RunNotDrafting(run_id, run.status)
-        slot = self._slot(run, role)
-        if slot.picked_player_season_id is not None:
-            raise SlotAlreadyPicked(role)
         if run.rerolls_remaining <= 0:
             raise NoRerollsLeft()
-        slot.reroll_count += 1
         run.rerolls_remaining -= 1
         self._runs.save(run)
         return self._view(run)
@@ -145,37 +166,75 @@ class RunService:
                 return s
         raise KeyError(role)  # inalcançável: toda run tem os 5 slots
 
-    def _pack_ids(self, seed: int, role: Role, reroll_count: int) -> list[int]:
-        return draft_pack(seed, role, reroll_count, self._pool.pool_for_role(role))
+    def _current_hand_pool_cards(
+        self,
+        run: ManagerRun,
+        round_num: int,
+        open_roles: list[Role],
+        pools_by_role: dict[Role, list[PoolCard]],
+    ) -> list[PoolCard]:
+        rerolls_used = 3 - run.rerolls_remaining
+        already_picked_psids = {
+            s.picked_player_season_id
+            for s in run.slots
+            if s.picked_player_season_id is not None
+        }
+        psid_to_pid = {
+            c.player_season_id: c.player_id
+            for pool in pools_by_role.values()
+            for c in pool
+        }
+        already_picked_player_ids = {
+            psid_to_pid[psid]
+            for psid in already_picked_psids
+            if psid in psid_to_pid
+        }
+        return draft_round_hand(
+            run.seed,
+            round_num,
+            rerolls_used,
+            open_roles,
+            pools_by_role,
+            already_picked_player_ids,
+        )
 
     def _view(self, run: ManagerRun) -> RunView:
-        # 1. colher todos os player_season_ids necessários (picks + pacotes abertos)
-        needed: set[int] = set()
-        slot_packs: dict[Role, list[int]] = {}
-        for s in _ordered_slots(run):
-            if s.picked_player_season_id is not None:
-                needed.add(s.picked_player_season_id)
-            else:
-                ids = self._pack_ids(run.seed, s.role, s.reroll_count)
-                slot_packs[s.role] = ids
-                needed.update(ids)
-        cards = self._pool.cards_by_ids(list(needed)) if needed else {}
+        round_num = 1 + sum(1 for s in run.slots if s.picked_player_season_id is not None)
+        open_roles = [s.role for s in _ordered_slots(run) if s.picked_player_season_id is None]
+        pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
 
-        slots: list[SlotView] = []
-        for s in _ordered_slots(run):
-            if s.picked_player_season_id is not None:
-                slots.append(SlotView(
-                    role=s.role, picked=cards.get(s.picked_player_season_id), pack=None
-                ))
-            else:
-                ids = slot_packs[s.role]
-                slots.append(SlotView(
-                    role=s.role, picked=None,
-                    pack=[cards[i] for i in ids if i in cards],
-                ))
+        if run.status == _DRAFTING and open_roles:
+            hand_pool_cards = self._current_hand_pool_cards(run, round_num, open_roles, pools_by_role)
+            hand_ids = [c.player_season_id for c in hand_pool_cards]
+        else:
+            hand_pool_cards = []
+            hand_ids = []
+
+        picked_ids = [s.picked_player_season_id for s in run.slots if s.picked_player_season_id is not None]
+        cards_to_fetch = list(set(picked_ids) | set(hand_ids))
+        hydrated_cards = self._pool.cards_by_ids(cards_to_fetch) if cards_to_fetch else {}
+
+        slots = [
+            SlotView(
+                role=s.role,
+                picked=hydrated_cards.get(s.picked_player_season_id) if s.picked_player_season_id else None,
+            )
+            for s in _ordered_slots(run)
+        ]
+        hand = (
+            [hydrated_cards[i] for i in hand_ids if i in hydrated_cards]
+            if (run.status == _DRAFTING and open_roles)
+            else None
+        )
+
         return RunView(
-            id=run.id, seed=run.seed, status=run.status,
-            rerolls_remaining=run.rerolls_remaining, slots=slots,
+            id=run.id,
+            seed=run.seed,
+            status=run.status,
+            round=round_num,
+            rerolls_remaining=run.rerolls_remaining,
+            slots=slots,
+            hand=hand,
         )
 
 

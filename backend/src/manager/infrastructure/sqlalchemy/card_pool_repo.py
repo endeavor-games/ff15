@@ -31,7 +31,7 @@ class SqlAlchemyCardPoolRepo:
             .order_by(PlayerSeasonProfile.id)
         )
         return [
-            PoolCard(player_season_id=r[0], player_id=r[1], overall=float(r[2]))
+            PoolCard(player_season_id=r[0], player_id=r[1], overall=float(r[2]), role=role)
             for r in self._session.execute(stmt)
         ]
 
