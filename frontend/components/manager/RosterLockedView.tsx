@@ -9,6 +9,8 @@ export interface RosterLockedViewProps {
   run: Run;
   onNewRun: () => void;
   onSimulateMatch?: () => void;
+  onStartTournament?: () => void;
+  startingTournament?: boolean;
 }
 
 const ORDERED_ROLES: Role[] = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
@@ -17,6 +19,8 @@ export function RosterLockedView({
   run,
   onNewRun,
   onSimulateMatch,
+  onStartTournament,
+  startingTournament = false,
 }: RosterLockedViewProps) {
   const router = useRouter();
 
@@ -298,14 +302,14 @@ export function RosterLockedView({
         <button
           type="button"
           onClick={onNewRun}
-          className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-cinzel font-bold text-sm tracking-widest uppercase lol-btn-gold active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer shadow-[0_0_20px_rgba(200,170,110,0.4)]"
+          className="w-full sm:w-auto px-6 py-3.5 rounded-xl font-cinzel font-bold text-xs tracking-wider uppercase text-slate-300 hover:text-white bg-lol-stone-800/80 hover:bg-lol-stone-700/80 border border-lol-stone-600 transition-colors active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
         >
           <svg
-            className="w-4 h-4 text-lol-stone-950"
+            className="w-4 h-4 text-slate-400"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2.5"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
@@ -315,6 +319,29 @@ export function RosterLockedView({
           </svg>
           <span>Iniciar Novo Draft</span>
         </button>
+
+        {/* Start Tournament CTA */}
+        {onStartTournament && (
+          <button
+            type="button"
+            disabled={startingTournament}
+            onClick={onStartTournament}
+            className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-cinzel font-black text-sm tracking-widest uppercase lol-btn-gold active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer shadow-[0_0_25px_rgba(200,170,110,0.6)] animate-pulse hover:animate-none"
+          >
+            <svg
+              className="w-5 h-5 text-lol-stone-950"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M12 2l2.4 7.2h7.6l-6.1 4.5 2.3 7.3-6.2-4.6-6.2 4.6 2.3-7.3-6.1-4.5h7.6z" />
+            </svg>
+            <span>
+              {startingTournament
+                ? "Preparando Torneio..."
+                : "Iniciar Mundial dos Campeões 🏆"}
+            </span>
+          </button>
+        )}
       </div>
     </div>
   );

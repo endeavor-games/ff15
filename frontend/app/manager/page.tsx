@@ -2,15 +2,18 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { api, ApiError } from "@/lib/api";
-import { Run, RunSummary, Role } from "@/lib/types";
+import { Run, RunSummary, Role, Tournament } from "@/lib/types";
 import { RiftBoard } from "@/components/manager/RiftBoard";
 import { DraftHand } from "@/components/manager/DraftHand";
 import { RosterLockedView } from "@/components/manager/RosterLockedView";
+import { TournamentDashboard } from "@/components/manager/tournament/TournamentDashboard";
 
 export default function ManagerPage() {
   const [run, setRun] = useState<Run | null>(null);
+  const [tournament, setTournament] = useState<Tournament | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
+  const [startingTournament, setStartingTournament] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [highlightRole, setHighlightRole] = useState<Role | null>(null);
   const [recentRuns, setRecentRuns] = useState<RunSummary[]>([]);
@@ -23,13 +26,33 @@ export default function ManagerPage() {
       const runsList = await api.listRuns();
       setRecentRuns(runsList);
 
-      // Check if there is an active DRAFTING run
-      const activeDraft = runsList.find((r) => r.status === "DRAFTING");
-      if (activeDraft) {
-        const fullRun = await api.getRun(activeDraft.id);
+      // Check if there is an active DRAFTING or TOURNAMENT run
+      const activeRun = runsList.find(
+        (r) =>
+          r.status === "DRAFTING" ||
+          r.status === "TOURNAMENT_GROUPS" ||
+          r.status === "TOURNAMENT_PLAYOFFS"
+      );
+      if (activeRun) {
+        const fullRun = await api.getRun(activeRun.id);
         setRun(fullRun);
+        if (
+          fullRun.status === "TOURNAMENT_GROUPS" ||
+          fullRun.status === "TOURNAMENT_PLAYOFFS" ||
+          fullRun.status === "COMPLETED"
+        ) {
+          try {
+            const t = await api.getTournament(fullRun.id);
+            setTournament(t);
+          } catch {
+            setTournament(null);
+          }
+        } else {
+          setTournament(null);
+        }
       } else {
         setRun(null);
+        setTournament(null);
       }
     } catch (err: unknown) {
       const message =
@@ -66,6 +89,7 @@ export default function ManagerPage() {
       // No seed passed -> generates total cryptographic randomness in backend
       const newRun = await api.startRun();
       setRun(newRun);
+      setTournament(null);
       refreshRunsList();
     } catch (err: unknown) {
       const message =
@@ -149,6 +173,20 @@ export default function ManagerPage() {
     try {
       const fullRun = await api.getRun(runId);
       setRun(fullRun);
+      if (
+        fullRun.status === "TOURNAMENT_GROUPS" ||
+        fullRun.status === "TOURNAMENT_PLAYOFFS" ||
+        fullRun.status === "COMPLETED"
+      ) {
+        try {
+          const t = await api.getTournament(fullRun.id);
+          setTournament(t);
+        } catch {
+          setTournament(null);
+        }
+      } else {
+        setTournament(null);
+      }
     } catch (err: unknown) {
       const message =
         err instanceof ApiError
@@ -159,6 +197,30 @@ export default function ManagerPage() {
       setError(message);
     } finally {
       setActionLoading(false);
+    }
+  };
+
+  // Start tournament for locked roster
+  const handleStartTournament = async () => {
+    if (!run) return;
+    setStartingTournament(true);
+    setError(null);
+    try {
+      const t = await api.startTournament(run.id);
+      setTournament(t);
+      const updatedRun = await api.getRun(run.id);
+      setRun(updatedRun);
+      refreshRunsList();
+    } catch (err: unknown) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : "Erro ao iniciar o Mundial dos Campeões.";
+      setError(message);
+    } finally {
+      setStartingTournament(false);
     }
   };
 
@@ -375,6 +437,12 @@ export default function ManagerPage() {
                                 ? "bg-lol-cyan-900/80 text-lol-cyan-200 border-lol-cyan-400/50"
                                 : r.status === "ROSTER_LOCKED"
                                 ? "bg-lol-gold-600/50 text-lol-gold-100 border-lol-gold-400/60"
+                                : r.status === "TOURNAMENT_GROUPS"
+                                ? "bg-amber-900/80 text-amber-200 border-amber-400/50"
+                                : r.status === "TOURNAMENT_PLAYOFFS"
+                                ? "bg-purple-900/80 text-purple-200 border-purple-400/50"
+                                : r.status === "COMPLETED"
+                                ? "bg-emerald-900/80 text-emerald-200 border-emerald-400/50"
                                 : "bg-lol-stone-800 text-lol-gold-300/60 border-lol-stone-700"
                             }`}
                           >
@@ -382,6 +450,12 @@ export default function ManagerPage() {
                               ? "Em Andamento"
                               : r.status === "ROSTER_LOCKED"
                               ? "Elenco Fechado"
+                              : r.status === "TOURNAMENT_GROUPS"
+                              ? "Fase de Grupos"
+                              : r.status === "TOURNAMENT_PLAYOFFS"
+                              ? "Playoffs"
+                              : r.status === "COMPLETED"
+                              ? "Mundial Concluído"
                               : r.status}
                           </span>
                         </div>
@@ -651,9 +725,33 @@ export default function ManagerPage() {
               setRun(null);
               refreshRunsList();
             }}
+            onStartTournament={handleStartTournament}
+            startingTournament={startingTournament}
           />
         </div>
       )}
+
+      {/* VIEW 4: TOURNAMENT RUN */}
+      {run &&
+        (run.status === "TOURNAMENT_GROUPS" ||
+          run.status === "TOURNAMENT_PLAYOFFS" ||
+          run.status === "COMPLETED") &&
+        tournament && (
+          <TournamentDashboard
+            run={run}
+            initialTournament={tournament}
+            onNewRun={handleStartRun}
+            onBackToLobby={() => {
+              setRun(null);
+              setTournament(null);
+              refreshRunsList();
+            }}
+            onRunUpdated={(updated) => {
+              setRun(updated);
+              refreshRunsList();
+            }}
+          />
+        )}
     </div>
   );
 }
