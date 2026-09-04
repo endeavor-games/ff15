@@ -33,6 +33,7 @@ _SKIP_REASON = (
 _ALL_TABLES = (
     "manager_run_slots",
     "manager_runs",
+    "manager_run_tournaments",
     "player_season_overall",
     "external_identity",
     "league_runs",

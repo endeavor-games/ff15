@@ -7,10 +7,12 @@ from sqlalchemy import (
     BigInteger,
     DateTime,
     ForeignKey,
+    Integer,
     SmallInteger,
     String,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.shared_kernel.database import Base
@@ -34,6 +36,12 @@ class ManagerRun(Base):
         cascade="all, delete-orphan",
         order_by="ManagerRunSlot.role",
     )
+    tournament: Mapped[ManagerRunTournament | None] = relationship(
+        "ManagerRunTournament",
+        back_populates="run",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
 
 class ManagerRunSlot(Base):
@@ -49,3 +57,29 @@ class ManagerRunSlot(Base):
     )
 
     run: Mapped[ManagerRun] = relationship(back_populates="slots")
+
+
+class ManagerRunTournament(Base):
+    __tablename__ = "manager_run_tournaments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("manager_runs.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+    )
+    current_phase: Mapped[str] = mapped_column(String(32), nullable=False, default="GROUPS")
+    current_round: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1)
+    state_data: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    run: Mapped[ManagerRun] = relationship("ManagerRun", back_populates="tournament")
