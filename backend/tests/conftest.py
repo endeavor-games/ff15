@@ -24,13 +24,15 @@ _SKIP_REASON = (
     "&& (cd backend && python -m alembic upgrade head)"
 )
 
-# Todas as 20 tabelas do schema. O fixture de sessão as esvazia uma vez
+# Todas as 22 tabelas do schema. O fixture de sessão as esvazia uma vez
 # (TRUNCATE ... RESTART IDENTITY CASCADE) e COMMITa antes de qualquer teste db,
 # dando a cada teste um baseline vazio já commitado sobre o qual a própria
 # transação do db_session faz rollback no teardown. Sem isso, a ordem
 # documentada `python -m scripts.seed` -> `pytest` deixaria linhas commitadas
 # que colidiriam com os ids explícitos de load().
 _ALL_TABLES = (
+    "manager_run_slots",
+    "manager_runs",
     "player_season_overall",
     "external_identity",
     "league_runs",
