@@ -284,7 +284,7 @@ rtk git commit -m "feat(manager): TournamentService orquestrando fases de grupos
 - Modify: `backend/interfaces/api/routers/manager.py`
 - Test: `backend/tests/interfaces/test_manager_tournament_api.py`
 
-- [ ] **Step 1: Escrever testes de API em `test_manager_tournament_api.py`**
+- [x] **Step 1: Escrever testes de API em `test_manager_tournament_api.py`**
 
 Testar:
 - `POST /runs/{run_id}/tournament/start`: retorna 200 com grupos e 8 times.
@@ -292,24 +292,24 @@ Testar:
 - `GET /runs/{run_id}/tournament`: retorna 200 com estado completo.
 - Erros: 404 se run não existe, 409 se tentar iniciar torneio em run com draft incompleto.
 
-- [ ] **Step 2: Rodar o teste para verificar falha**
+- [x] **Step 2: Rodar o teste para verificar falha**
 
 Run: `rtk python -m pytest tests/interfaces/test_manager_tournament_api.py`
 Expected: FAIL com 404/405 nos novos endpoints.
 
-- [ ] **Step 3: Implementar endpoints em `interfaces/api/routers/manager.py`**
+- [x] **Step 3: Implementar endpoints em `interfaces/api/routers/manager.py`**
 
 Adicionar schemas `TournamentOut`, `RoundPlayOut` e endpoints:
 - `@router.post("/{run_id}/tournament/start", response_model=TournamentOut)`
 - `@router.post("/{run_id}/tournament/play-round", response_model=RoundPlayOut)`
 - `@router.get("/{run_id}/tournament", response_model=TournamentOut)`
 
-- [ ] **Step 4: Rodar suíte completa de testes do backend**
+- [x] **Step 4: Rodar suíte completa de testes do backend**
 
 Run: `rtk python -m pytest tests/`
 Expected: PASS (todos os testes passando).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/interfaces/api/routers/manager.py backend/tests/interfaces/test_manager_tournament_api.py
