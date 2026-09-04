@@ -317,8 +317,16 @@ export function RiftBoard({
         return (
           <div
             key={role}
+            role="button"
+            tabIndex={0}
             onClick={() => onSlotClick?.(role)}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-300 ${
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSlotClick?.(role);
+              }
+            }}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-xl ${
               config.className
             } ${onSlotClick ? "cursor-pointer" : ""}`}
             title={`Posição ${config.label}: ${
