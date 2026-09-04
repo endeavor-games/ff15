@@ -202,30 +202,30 @@ rtk git commit -m "feat(manager): regras de domínio puro do torneio (grupos, st
 - Create: `backend/src/manager/application/tournament_simulator.py`
 - Test: `backend/tests/manager/application/test_tournament_simulator.py`
 
-- [ ] **Step 1: Escrever testes unitários em `tests/manager/application/test_tournament_simulator.py`**
+- [x] **Step 1: Escrever testes unitários em `tests/manager/application/test_tournament_simulator.py`**
 
 Testar:
 - `ManagerTeamStrengthAdapter`: retorna os 5 overalls de role das cartas do jogador para `team_id == 0`, e delega para o repository para `team_id > 0`.
 - `ManagerChemistryAdapter`: calcula entrosamento real das 5 cartas para `team_id == 0`, e delega para `ChemistryRosterSource` para `team_id > 0`.
 - Simulação de partida (BO1, BO3, BO5) entre Time do Usuário e Time Real gerando `SimulatedMatch` com vencedor e log narrativo.
 
-- [ ] **Step 2: Rodar o teste para verificar falha**
+- [x] **Step 2: Rodar o teste para verificar falha**
 
 Run: `rtk python -m pytest tests/manager/application/test_tournament_simulator.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implementar `backend/src/manager/application/tournament_simulator.py`**
+- [x] **Step 3: Implementar `backend/src/manager/application/tournament_simulator.py`**
 
 Conectar com `src.simulation.application.match_simulator.MatchSimulator`:
 - Unificar o resolvedor de força e entrosamento.
 - Produzir série simulada determinística sem necessidade de seed manual.
 
-- [ ] **Step 4: Rodar os testes**
+- [x] **Step 4: Rodar os testes**
 
 Run: `rtk python -m pytest tests/manager/application/test_tournament_simulator.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/src/manager/application/tournament_simulator.py backend/tests/manager/application/test_tournament_simulator.py
