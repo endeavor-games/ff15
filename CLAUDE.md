@@ -19,7 +19,7 @@ pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo
 pytest tests/rating/test_overall_calculator.py::test_shrinkage_pulls_small_cohort_toward_global_baseline
-uvicorn interfaces.api.main:app --reload
+python -m uvicorn interfaces.api.main:app --reload
 ```
 
 Simular uma partida: `POST /simulation/matches` com `{team_season_a_id, team_season_b_id, match_format: "BO1"|"BO3"|"BO5", seed?}` → série + narrative log; persiste em `matches`/`games`.
