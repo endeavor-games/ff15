@@ -362,19 +362,19 @@ rtk git commit -m "feat(frontend): tipos e métodos de cliente HTTP para o torne
 - Create: `frontend/components/manager/tournament/TournamentBracketView.tsx`
 - Create: `frontend/components/manager/tournament/MatchResultModal.tsx`
 
-- [ ] **Step 1: Implementar `GroupStageView.tsx`**
+- [x] **Step 1: Implementar `GroupStageView.tsx`**
 
 - Renderizar Grupos A e B lado a lado com estilo de LoL Esports (dourado, obsidiana, filigrana).
 - Destacar o time do usuário com badge dourado `VOCÊ` e borda luminosa.
 - Exibir cards de confrontos da rodada (com status "Finalizado" ou "Próximo Jogo").
 
-- [ ] **Step 2: Implementar `TournamentBracketView.tsx`**
+- [x] **Step 2: Implementar `TournamentBracketView.tsx`**
 
 - Renderizar chaveamento de 3 fases: Quartas de Final (MD3) $\rightarrow$ Semifinais (MD3) $\rightarrow$ Grande Final (MD5).
 - Exibir cards dos confrontos com nomes, placares da série e destaque para o time do usuário.
 - Ícone de Taça de Campeão na Grande Final.
 
-- [ ] **Step 3: Implementar `MatchResultModal.tsx`**
+- [x] **Step 3: Implementar `MatchResultModal.tsx`**
 
 - Modal com banner épico de Vitória ou Derrota.
 - Placar da série (1-0 na MD1, 2-1 na MD3, 3-2 na MD5).
@@ -382,12 +382,12 @@ rtk git commit -m "feat(frontend): tipos e métodos de cliente HTTP para o torne
 - Narrative log com feed de eventos.
 - Botão "Continuar Torneio".
 
-- [ ] **Step 4: Validar TypeScript**
+- [x] **Step 4: Validar TypeScript**
 
 Run: `rtk proxy npx tsc --noEmit`
 Expected: PASS com 0 erros.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add frontend/components/manager/tournament/
