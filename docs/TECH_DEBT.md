@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-04 (após review final de M2).
+Última atualização: 2026-09-04 (após conclusão do Frontend Next.js M3 e Draft por Rodadas).
 
 ---
 
@@ -150,3 +150,7 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ### TD-19 — warnings de `pytest_asyncio` DeprecationWarning — RESOLVIDO em M1
 `filterwarnings = ["ignore::DeprecationWarning:pytest_asyncio.*"]` em `backend/pyproject.toml` (10218 → 0).
+
+### TD-M3 — Frontend e Mecânica de Draft por Rodadas — RESOLVIDO em M3
+- **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/` + `interfaces/api/`.
+- **Implementado:** Mecânica pura de 5 rodadas com 5 cartas por rodada e re-roll global determinístico (`draft_round_hand`), orquestrado por `RunService` e exposto em `POST /runs/{id}/pick` e `POST /runs/{id}/reroll`. Frontend completo com Summoner's Rift (`RiftBoard`), cards (`PlayerCard`), gaveta de rodada (`DraftHand`), fechamento de elenco com química (`RosterLockedView`), hub de simulação (`MatchViewer`) e explorador de ligas (`Standings` e `Bracket`).

@@ -26,6 +26,8 @@ Simular uma partida: `POST /simulation/matches` com `{team_season_a_id, team_sea
 
 Simular uma liga inteira: `POST /leagues/{season_id}/simulate` com `{seed?}` (query `force=true` re-simula) → fase de grupos BO3 (2 grupos snake por rating) + playoff cruzado (QF/SF BO3, Final BO5); persiste em `matches` (`stage` GROUP/PLAYOFF, `round`), grava `team_seasons.final_standing` e uma linha em `league_runs`. Leitura: `GET /leagues/{season_id}/standings` e `GET /leagues/{season_id}/bracket`.
 
+Modo Manager (Draft no Rift por Rodadas): `POST /runs` inicia uma run (`round=1`, `rerolls_remaining=3`, `hand` com 5 cartas); `POST /runs/{run_id}/pick` escolhe uma carta da mão (`{player_season_id}`) preenchendo o slot correspondente e avançando de rodada (fecha em `ROSTER_LOCKED` no 5º pick com `hand=None`); `POST /runs/{run_id}/reroll` queima 1 re-roll do orçamento global (3) e sorteia nova mão de 5 cartas para as posições vagas; `GET /runs` lista o histórico e `GET /runs/{run_id}` hidrata o estado e a mão determinística sob demanda. `GET /roster/team-seasons` lista os times para simulações rápidas.
+
 Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. `pytest` esvazia o banco via o fixture de sessão (`_db_baseline` faz `TRUNCATE ... CASCADE`) — re-rode `python -m scripts.seed && python -m scripts.recompute_ratings && python -m scripts.recompute_card_overalls` antes de usar a API localmente. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings && python -m scripts.recompute_card_overalls`.
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
@@ -34,14 +36,20 @@ Frontend (rodar de dentro de `frontend/`):
 
 ```bash
 npm install
-npm run dev        # Next.js 15 (App Router), React 19
-npm run build
-npm run lint
+npm run dev        # Inicia o Next.js 15 na porta 3000 (http://localhost:3000)
+npm run build      # Build de produção
+npm run lint       # Linter Next.js/ESLint
 ```
+
+Rotas do Frontend:
+- `/` — Landing page com apresentação do FF15, cards de módulos e links diretos.
+- `/manager` — Modo Manager completo com tabuleiro tático de Summoner's Rift (`RiftBoard`), cards com tiers visuais (`PlayerCard`), draft por rodadas (`DraftHand`) e visualizador de elenco completo (`RosterLockedView`) com química de equipe.
+- `/simulation` — Hub de simulação rápida de partidas (Exhibition) nos formatos BO1/BO3/BO5, com seletores de time e visualizador de série com log narrativo (`MatchViewer`).
+- `/leagues` — Explorador de ligas com classificação por grupos (`Standings`) e chaveamento visual de playoffs (`Bracket`).
 
 ## Arquitetura
 
-Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.0 + numpy/scipy) e `frontend/` (Next.js). Frontend ainda é só placeholder; toda a lógica está no backend.
+Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.0 + numpy/scipy) e `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS, TypeScript).
 
 ### Backend: organizado por bounded context, não por camada
 
