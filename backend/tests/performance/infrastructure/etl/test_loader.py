@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import date
+from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from src.performance.domain.etl import aggregate
 from src.performance.domain.entities import (
@@ -16,7 +16,13 @@ from src.performance.infrastructure.etl.oracles_elixir.config import OEConfig
 from src.performance.infrastructure.etl.oracles_elixir.loader import OracleElixirLoader
 from src.performance.infrastructure.etl.oracles_elixir.reader import read
 from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
+from src.shared_kernel.identity import ExternalIdentity
 from src.shared_kernel.value_objects import DataSource, Role
+
+_ALL_MODELS = (
+    Region, League, Season, Team, TeamSeason, Player, Champion,
+    PlayerSeasonProfile, PlayerChampionPoolPro,
+)
 
 pytestmark = pytest.mark.db
 
@@ -24,8 +30,6 @@ FIXTURE_YEARS = (2024,)
 
 
 def _load_fixture(db_session, tmp_path, leagues=("LCK",)):
-    from pathlib import Path
-
     src = Path(__file__).parents[3] / "fixtures" / "oe_sample.csv"
     data_dir = tmp_path / "oe"
     data_dir.mkdir(exist_ok=True)
@@ -92,9 +96,25 @@ def test_load_is_idempotent(db_session, tmp_path):
     assert before == after  # zero linha nova
 
 
-def test_load_reflects_updated_metric(db_session, tmp_path):
-    from pathlib import Path
+def test_load_adopts_entities_when_external_identity_lost(db_session, tmp_path):
+    # simula `alembic downgrade 0004 && upgrade head`: external_identity some,
+    # mas players/teams/champions continuam. O 2º load tem que readotá-los por
+    # chave natural, não crashar num IntegrityError nem duplicar.
+    _load_fixture(db_session, tmp_path)
+    before = {m.__name__: _count(db_session, m) for m in _ALL_MODELS}
 
+    db_session.execute(delete(ExternalIdentity))
+    db_session.flush()
+
+    _load_fixture(db_session, tmp_path)
+    after = {m.__name__: _count(db_session, m) for m in _ALL_MODELS}
+
+    assert before == after
+    # e o mapeamento se auto-curou
+    assert _count(db_session, ExternalIdentity) == 9
+
+
+def test_load_reflects_updated_metric(db_session, tmp_path):
     _load_fixture(db_session, tmp_path)
 
     # muda a visionscore da 1ª linha da Faker no CSV e re-roda
@@ -105,10 +125,17 @@ def test_load_reflects_updated_metric(db_session, tmp_path):
     )
     path.write_text(text)
 
-    players_before = _count(db_session, Player)
+    before = {
+        m.__name__: _count(db_session, m)
+        for m in (Player, Team, Champion, PlayerSeasonProfile, PlayerChampionPoolPro)
+    }
     _load_fixture(db_session, tmp_path)
 
-    assert _count(db_session, Player) == players_before  # sem linha nova
+    after = {
+        m.__name__: _count(db_session, m)
+        for m in (Player, Team, Champion, PlayerSeasonProfile, PlayerChampionPoolPro)
+    }
+    assert before == after  # métrica reescrita in-place, 0 linha nova
     faker_ps = db_session.scalar(
         select(PlayerSeasonProfile)
         .join(Player, Player.id == PlayerSeasonProfile.player_id)

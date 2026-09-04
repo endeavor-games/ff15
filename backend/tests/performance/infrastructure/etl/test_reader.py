@@ -32,6 +32,7 @@ def test_read_filters_and_parses(tmp_path):
     assert len(res.rows) == 5
     assert res.dropped_completeness == 1        # G3 partial
     assert res.dropped_league == 1              # G4 LPL
+    assert res.dropped_incomplete == 1          # G6 'complete' com visionscore vazio
     players = {r.playername for r in res.rows}
     assert players == {"Faker", "Zeus", "Oner"}
     faker = next(r for r in res.rows if r.playername == "Faker" and r.champion == "Azir")

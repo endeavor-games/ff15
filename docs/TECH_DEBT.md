@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-03 (após spec/plano de E1).
+Última atualização: 2026-09-03 (após merge de E1).
 
 ---
 
@@ -92,7 +92,8 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 ### TD-27 — `teams.short_code` derivado por slug do `teamname`
 - **Onde:** `loader.py::_slug` — iniciais das palavras, fallback 4 chars; colisão resolve com sufixo numérico.
 - **Impacto:** `short_code` pode não bater com o acrônimo oficial do time (ex: "Dplus KIA" → "DK" ok, mas "Bilibili Gaming" → "BG" e não "BLG"). Só cosmético — nada faz lookup por `short_code`.
-- **Fix:** mapa curado `oe:team:... -> acrônimo` ou coluna `official_acronym` nullable.
+- **Correlato:** `loader.py::_get_team_id` nunca faz `UPDATE` em `teams.name` quando o time renomeia (diferente de `players.handle`, que é atualizado). Um org renomeado ("DWG KIA" → "Dplus KIA") mantém o `teams.name` antigo pra sempre. Spec §6.4 só exigiu o update do handle, então é conforme — mas a assimetria fica registrada aqui.
+- **Fix:** mapa curado `oe:team:... -> acrônimo` ou coluna `official_acronym` nullable; e/ou espelhar o update de nome que o player já faz.
 - **Origem:** sub-projeto E1.
 
 ### TD-28 — `external_identity.entity_id` sem FK (polimórfico)
@@ -101,14 +102,20 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Fix:** trigger de validação por `entity_type`, ou trocar por tabelas de mapeamento por tipo (`player_external_id` etc.) com FK real e `ON DELETE CASCADE`.
 - **Origem:** sub-projeto E1.
 
-## 🟢 Performance — ok em escala de portfólio, revisitar sob carga
-
 ### TD-29 — `GLOBAL_BASELINE` real: destravou mas exige ≥3 regiões
 - **Onde:** `rating/domain/services.py` — `GLOBAL_BASELINE` é placeholder `TODO(etl)`.
 - **Impacto:** com dado OE de uma liga só, um recompute enviesaria a baseline pra aquela região. Enquanto E1 não expandir, o placeholder é mais seguro.
 - **Fix:** `scripts/recompute_baseline` (mean/std de cada métrica sobre `player_seasons` com `source != MANUAL`) → tabela `metric_baseline` (uma linha por métrica), lida pelo `OverallCalculator` com o dict atual como fallback. Rodar só depois de ingerir ≥3 regiões.
 - **Destrava em:** E1 expandido (≥3 ligas ingeridas).
 - **Origem:** sub-projeto E1.
+
+### TD-30 — `LEAGUE_ALIASES` funde ligas pré-fusão distintas numa só season
+- **Onde:** `performance/infrastructure/etl/oracles_elixir/league_map.py` — `LEAGUE_ALIASES` colapsa `CBLOL` + `LLA` → `"LTA S"` e `PCS` + `LJL` → `"LCP"`.
+- **Impacto:** correto pra anos pós-fusão e pro escopo default (LCK). Em dado 2024 as ligas de origem coexistem como competições distintas — ingerir as duas gera uma única linha `(LTA S, 2024, Spring)` fundindo os times de dois campeonatos numa season só.
+- **Fix:** mapear alias → canônico condicionado ao ano, ou manter as ligas pré-fusão como canônicas próprias até o ano da fusão.
+- **Origem:** sub-projeto E1, review final.
+
+## 🟢 Performance — ok em escala de portfólio, revisitar sob carga
 
 ### TD-7 — `RatingService` re-instanciado por chamada; cohort re-computado por time
 - **Onde:** `simulation/infrastructure/.../team_strength_source.py` monta `RatingService` + 3 repos a cada `role_overalls` (2×/simulação). `RatingService.recompute` roda a query de cohort por time (~40× redundante pra 120 team_seasons — 15 cohorts distintos existem). `directory.resolve` chamado 2× (get/recompute + compute internamente).

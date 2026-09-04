@@ -4,6 +4,7 @@ que importa pandas.
 from __future__ import annotations
 
 import math
+import sys
 from dataclasses import dataclass
 from datetime import date
 
@@ -121,6 +122,16 @@ def read(config: OEConfig) -> ReadResult:
     dropped_league = int((~league_ok).sum())
     df = df[league_ok]
 
+    rows_after_league_filter = len(df)
+    surviving_leagues = set(df["_canonical"])
+    for lg in config.leagues:
+        if lg not in surviving_leagues:
+            print(
+                f"aviso: liga {lg} sem nenhuma linha nos anos "
+                f"{list(config.years)}",
+                file=sys.stderr,
+            )
+
     rows: list[GameRow] = []
     dropped_incomplete = 0
     for rec in df.to_dict("records"):
@@ -128,6 +139,13 @@ def read(config: OEConfig) -> ReadResult:
             rows.append(_to_gamerow(rec))
         except (ValueError, TypeError, KeyError):
             dropped_incomplete += 1
+
+    if dropped_incomplete / max(rows_after_league_filter, 1) > 0.05:
+        print(
+            f"aviso: {dropped_incomplete}/{rows_after_league_filter} linhas "
+            f"'complete' descartadas por numérico vazio/inválido (>5%)",
+            file=sys.stderr,
+        )
 
     return ReadResult(
         rows=rows,

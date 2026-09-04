@@ -19,7 +19,10 @@ from src.performance.domain.entities import (
 )
 from src.performance.domain.etl import AggregateResult, PlayerSeasonAgg, SeasonBounds
 from src.performance.infrastructure.etl.identity import ExternalIdentityResolver
-from src.performance.infrastructure.etl.oracles_elixir.champion_class import get_class
+from src.performance.infrastructure.etl.oracles_elixir.champion_class import (
+    CHAMPION_CLASS,
+    get_class,
+)
 from src.performance.infrastructure.etl.oracles_elixir.league_map import region_for
 from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
 from src.shared_kernel.value_objects import DataSource
@@ -30,9 +33,14 @@ _SOURCE = DataSource.ORACLES_ELIXIR
 @dataclass
 class LoadReport:
     inserted: dict[str, int] = field(default_factory=dict)
+    updated: dict[str, int] = field(default_factory=dict)
+    unmapped_champion_classes: set[str] = field(default_factory=set)
 
     def bump(self, table: str, n: int = 1) -> None:
         self.inserted[table] = self.inserted.get(table, 0) + n
+
+    def bump_updated(self, table: str, n: int = 1) -> None:
+        self.updated[table] = self.updated.get(table, 0) + n
 
 
 def _slug(teamname: str) -> str:
@@ -126,6 +134,13 @@ class OracleElixirLoader:
         region_id = self._get_region_id(league)
 
         def _create() -> int:
+            existing = self._s.scalar(
+                select(Team.id).where(
+                    Team.name == teamname, Team.region_id == region_id
+                )
+            )
+            if existing is not None:
+                return existing
             code = _slug(teamname)
             n = 2
             while self._s.scalar(
@@ -176,6 +191,11 @@ class OracleElixirLoader:
 
     def _get_player_id(self, agg: PlayerSeasonAgg, region_id: int) -> int:
         def _create() -> int:
+            existing = self._s.scalar(
+                select(Player.id).where(Player.handle == agg.playername)
+            )
+            if existing is not None:
+                return existing
             obj = Player(
                 handle=self._free_handle(agg.playername, None),
                 real_name=None, country=None, home_region_id=region_id,
@@ -193,7 +213,13 @@ class OracleElixirLoader:
         return pid
 
     def _get_champion_id(self, name: str) -> int:
+        if name not in CHAMPION_CLASS:
+            self._report.unmapped_champion_classes.add(name)
+
         def _create() -> int:
+            existing = self._s.scalar(select(Champion.id).where(Champion.name == name))
+            if existing is not None:
+                return existing
             obj = Champion(name=name, primary_class=get_class(name), release_year=None)
             self._s.add(obj)
             self._s.flush()
@@ -220,7 +246,8 @@ class OracleElixirLoader:
                 )
             )
         )
-        if old_ids:
+        rewrite = bool(old_ids)
+        if rewrite:
             self._s.execute(
                 delete(PlayerChampionPoolPro).where(
                     PlayerChampionPoolPro.player_season_id.in_(old_ids)
@@ -246,7 +273,7 @@ class OracleElixirLoader:
         )
         self._s.add(ps)
         self._s.flush()
-        self._report.bump("player_seasons")
+        (self._report.bump_updated if rewrite else self._report.bump)("player_seasons")
 
         for cp in agg.champ_pool:
             champion_id = self._get_champion_id(cp.champion)
@@ -260,7 +287,9 @@ class OracleElixirLoader:
                     patch_range=patch_range,
                 )
             )
-            self._report.bump("player_champion_pool_pro")
+            (self._report.bump_updated if rewrite else self._report.bump)(
+                "player_champion_pool_pro"
+            )
 
     def load(self, agg: AggregateResult) -> LoadReport:
         for sb in agg.seasons:

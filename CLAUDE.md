@@ -61,7 +61,7 @@ Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrast
 
 ### Constantes de tuning e o que ainda é placeholder
 
-`ROLE_WEIGHTS`, `PHASE_WEIGHTS`, `GLOBAL_BASELINE`, `SHRINKAGE_K`, e os params de `CarryOverEngine`/`ChemistryCalculator` são valores de design calibrados só com dados sintéticos. `GLOBAL_BASELINE` em `rating/domain/services.py` é explicitamente placeholder até o ETL rodar (ver `TODO(etl)`). O ETL de ingestão real (Leaguepedia/Cargo, Riot API, Oracle's Elixir) **não está implementado** — `performance/infrastructure/etl/` está vazio.
+`ROLE_WEIGHTS`, `PHASE_WEIGHTS`, `GLOBAL_BASELINE`, `SHRINKAGE_K`, e os params de `CarryOverEngine`/`ChemistryCalculator` são valores de design calibrados só com dados sintéticos. `GLOBAL_BASELINE` em `rating/domain/services.py` é explicitamente placeholder até o ETL rodar sobre um universo real (ver `TODO(etl)`). O ETL da Oracle's Elixir está implementado (`performance/infrastructure/etl/oracles_elixir/`, `python -m scripts.etl_oracles_elixir`); os ETLs de Riot API (E2) e Leaguepedia/Cargo (E3) ainda não.
 
 ### Testes
 

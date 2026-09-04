@@ -13,8 +13,12 @@ from pathlib import Path
 from src.performance.domain.etl import aggregate
 from src.performance.infrastructure.etl.identity import ExternalIdentityResolver
 from src.performance.infrastructure.etl.oracles_elixir.config import OEConfig
+from src.performance.infrastructure.etl.oracles_elixir.league_map import (
+    LEAGUE_ALIASES,
+    REGION_BY_LEAGUE,
+)
 from src.performance.infrastructure.etl.oracles_elixir.loader import OracleElixirLoader
-from src.performance.infrastructure.etl.oracles_elixir.reader import read
+from src.performance.infrastructure.etl.oracles_elixir.reader import OESchemaError, read
 from src.shared_kernel.database import SessionLocal
 
 
@@ -22,11 +26,21 @@ def build_config(args: argparse.Namespace) -> OEConfig:
     defaults = OEConfig()
     leagues = tuple(args.league) if args.league else defaults.leagues
     years = (
-        tuple(int(y) for y in args.years.split(","))
+        tuple(int(y.strip()) for y in args.years.split(","))
         if args.years
         else defaults.years
     )
     data_dir = Path(args.data_dir) if args.data_dir else defaults.data_dir
+
+    unknown = [lg for lg in leagues if lg not in REGION_BY_LEAGUE]
+    if unknown:
+        hints = {lg: LEAGUE_ALIASES[lg] for lg in unknown if lg in LEAGUE_ALIASES}
+        raise SystemExit(
+            f"liga(s) desconhecida(s): {unknown}. Use o nome canônico. "
+            f"Canônicos: {sorted(REGION_BY_LEAGUE)}."
+            + (f" Você quis dizer {hints}?" if hints else "")
+        )
+
     return OEConfig(data_dir=data_dir, leagues=leagues, years=years)
 
 
@@ -39,7 +53,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     config = build_config(args)
-    read_result = read(config)
+    try:
+        read_result = read(config)
+    except (FileNotFoundError, OESchemaError) as e:
+        raise SystemExit(f"erro: {e}")
     agg = aggregate(read_result.rows)
 
     session = SessionLocal()
@@ -71,6 +88,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     for table, n in sorted(report.inserted.items()):
         print(f"  + {table}: {n}")
+    for table, n in sorted(report.updated.items()):
+        print(f"  ~ {table}: {n}")
+    if report.unmapped_champion_classes:
+        names = sorted(report.unmapped_champion_classes)
+        print(f"  campeões sem classe curada ({len(names)}): {names}")
 
 
 if __name__ == "__main__":
