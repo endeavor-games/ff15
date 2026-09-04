@@ -324,7 +324,7 @@ rtk git commit -m "feat(api): endpoints de início, rodada e consulta do torneio
 - Modify: `frontend/lib/types.ts`
 - Modify: `frontend/lib/api.ts`
 
-- [ ] **Step 1: Atualizar `frontend/lib/types.ts`**
+- [x] **Step 1: Atualizar `frontend/lib/types.ts`**
 
 Adicionar interfaces:
 - `TournamentTeam`
@@ -334,19 +334,19 @@ Adicionar interfaces:
 - `TournamentState`
 - `RoundPlayResult`
 
-- [ ] **Step 2: Atualizar `frontend/lib/api.ts`**
+- [x] **Step 2: Atualizar `frontend/lib/api.ts`**
 
 Adicionar métodos:
 - `api.startTournament(runId: number): Promise<TournamentState>`
 - `api.playTournamentRound(runId: number): Promise<RoundPlayResult>`
 - `api.getTournament(runId: number): Promise<TournamentState>`
 
-- [ ] **Step 3: Validar TypeScript**
+- [x] **Step 3: Validar TypeScript**
 
 Run: `rtk proxy npx tsc --noEmit`
 Expected: PASS com 0 erros.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 rtk git add frontend/lib/types.ts frontend/lib/api.ts
