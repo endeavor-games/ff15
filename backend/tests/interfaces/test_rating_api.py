@@ -2,12 +2,20 @@ import datetime as dt
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 from interfaces.api.deps import get_session
 from interfaces.api.main import app
+from scripts.recompute_card_overalls.__main__ import run
+from scripts.seed.config import SeedConfig
+from scripts.seed.generate import generate
+from scripts.seed.load import load
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
 from src.shared_kernel.value_objects import Role
+
+SMALL = SeedConfig(regions=("KR", "EU"), seasons_per_league=2, teams_per_season=3,
+                   champions=6, pro_pool_size=3, rng_seed=7)
 
 pytestmark = pytest.mark.db
 
@@ -151,3 +159,35 @@ def test_recompute_all(client, season_with_two_teams):
     r = client.post("/rating/recompute", json={})
     assert r.status_code == 200
     assert r.json()["recomputed"] >= 2
+
+
+def test_get_card_overall_200(client, db_session):
+    load(db_session, generate(SMALL))
+    db_session.flush()
+    run(db_session, None)
+    ps = db_session.scalars(
+        select(PlayerSeasonProfile).order_by(PlayerSeasonProfile.id)
+    ).first()
+
+    r = client.get(f"/rating/cards/{ps.id}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["player_season_id"] == ps.id
+    assert 0.0 <= body["overall"] <= 100.0
+    assert body["role"] == ps.role.value
+    assert body["cohort_size"] > 0
+
+
+def test_get_card_overall_404_unknown(client):
+    assert client.get("/rating/cards/999999").status_code == 404
+
+
+def test_get_card_overall_409_unrated(client, db_session):
+    load(db_session, generate(SMALL))
+    db_session.flush()
+    ps = db_session.scalars(
+        select(PlayerSeasonProfile).order_by(PlayerSeasonProfile.id)
+    ).first()
+
+    r = client.get(f"/rating/cards/{ps.id}")
+    assert r.status_code == 409
