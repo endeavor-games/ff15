@@ -11,6 +11,13 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from scripts.seed.config import DEFAULT_CONFIG, SeedConfig
+from scripts.seed.real_data import (
+    REAL_CHAMPIONS,
+    REAL_FREE_AGENTS,
+    REAL_LEAGUES,
+    REAL_ROSTERS,
+    REAL_TEAMS,
+)
 from src.rating.domain.services import GLOBAL_BASELINE, METRICS
 from src.shared_kernel.value_objects import ChampionClass, DataSource, Role
 
@@ -63,27 +70,78 @@ class _Ids:
         return self._n[table]
 
 
-def _make_player(ids, rng, code, region_id, region_ids, role, import_rate) -> dict:
-    is_import = bool(rng.random() < import_rate)
-    home = region_id
-    if is_import:
-        others = [rid for rid in region_ids.values() if rid != region_id]
-        home = int(rng.choice(others))
-    # country derivado da região de origem (home) — para imports E não-imports.
-    # Antes todo import recebia "XX", criando falsos vínculos de mesma
-    # nacionalidade no ChemistryCalculator. Determinístico: só depende de home.
-    code_by_region_id = {rid: c for c, rid in region_ids.items()}
+def _country_to_home_region_id(
+    country: str | None, current_region_id: int, region_ids: dict[str, int]
+) -> int:
+    if not country:
+        return current_region_id
+    if country == "KR":
+        return region_ids.get("LCK", region_ids.get("KR", current_region_id))
+    if country == "CN":
+        return region_ids.get("LPL", region_ids.get("CN", current_region_id))
+    if country == "BR":
+        return region_ids.get("CBLOL", region_ids.get("BR", current_region_id))
+    if country in ("US", "CA"):
+        return region_ids.get(
+            "LTA-N", region_ids.get("LCS", region_ids.get("NA", current_region_id))
+        )
+    if country in (
+        "DE", "FR", "ES", "DK", "SE", "PL", "CZ", "SI", "BE", "GR", "RO", "NL", "BG", "HR", "TR"
+    ):
+        return region_ids.get("LEC", region_ids.get("EU", current_region_id))
+    return current_region_id
+
+
+def _make_player(
+    ids: _Ids,
+    rng: np.random.Generator,
+    code: str,
+    region_id: int,
+    region_ids: dict[str, int],
+    role: Role,
+    import_rate: float,
+    curated: dict | None = None,
+    used_handles: set[str] | None = None,
+) -> tuple[dict, str]:
     pid = ids.next("players")
-    return {
+    code_by_region_id = {rid: c for c, rid in region_ids.items()}
+
+    if curated and (used_handles is None or curated["handle"] not in used_handles):
+        handle = curated["handle"]
+        real_name = curated.get("real_name")
+        country = curated.get("country")
+        home = _country_to_home_region_id(country, region_id, region_ids)
+        birth_year = curated.get("birth_year", int(rng.integers(1998, 2006)))
+        debut_year = curated.get("debut_year", int(rng.integers(2016, 2023)))
+        archetype = curated.get("archetype", "mediano")
+    else:
+        is_import = bool(rng.random() < import_rate)
+        home = region_id
+        if is_import:
+            others = [rid for rid in region_ids.values() if rid != region_id]
+            if others:
+                home = int(rng.choice(others))
+        country = code_by_region_id.get(home, code[:2])
+        handle = f"{code}-{role.value}-{pid}"
+        real_name = None
+        birth_year = int(rng.integers(1998, 2006))
+        debut_year = int(rng.integers(2016, 2023))
+        archetype = str(rng.choice(ARCHETYPES, p=ARCHETYPE_P))
+
+    if used_handles is not None:
+        used_handles.add(handle)
+
+    player = {
         "id": pid,
-        "handle": f"{code}-{role.value}-{pid}",
-        "real_name": None,
-        "country": code_by_region_id[home],
+        "handle": handle,
+        "real_name": real_name,
+        "country": country,
         "home_region_id": home,
-        "birth_year": int(rng.integers(1998, 2006)),
+        "birth_year": birth_year,
         "primary_role": role,
-        "debut_year": int(rng.integers(2016, 2023)),
+        "debut_year": debut_year,
     }
+    return player, archetype
 
 
 def _metrics_row(rng, offset) -> dict[str, float]:
@@ -98,6 +156,11 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
     rng = np.random.default_rng(config.rng_seed)
     ids = _Ids()
     data = SeedData()
+    used_handles: set[str] = set()
+    player_archetypes: dict[int, str] = {}
+    free_agents_pool: dict[Role, list[dict]] = {
+        r: list(REAL_FREE_AGENTS.get(r, [])) for r in ROLES
+    }
 
     region_ids: dict[str, int] = {}
     for code in config.regions:
@@ -108,37 +171,69 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
     classes = list(ChampionClass)
     for c in range(config.champions):
         cid = ids.next("champions")
+        if c < len(REAL_CHAMPIONS):
+            c_name, c_class, c_year = REAL_CHAMPIONS[c]
+        else:
+            c_name = f"Champion{cid:02d}"
+            c_class = classes[c % len(classes)]
+            c_year = int(rng.integers(2009, 2024))
         data.champions.append({
             "id": cid,
-            "name": f"Champion{cid:02d}",
-            "primary_class": classes[c % len(classes)],
-            "release_year": int(rng.integers(2009, 2024)),
+            "name": c_name,
+            "primary_class": c_class,
+            "release_year": c_year,
         })
     champ_ids = [ch["id"] for ch in data.champions]
 
     for code in config.regions:
         region_id = region_ids[code]
         league_id = ids.next("leagues")
+        l_name = REAL_LEAGUES.get(code, f"{code} League")
         data.leagues.append({
-            "id": league_id, "region_id": region_id, "name": f"{code} League", "tier": 1,
+            "id": league_id, "region_id": region_id, "name": l_name, "tier": 1,
         })
 
         team_ids: list[int] = []
         team_strength: dict[int, float] = {}
         roster: dict[int, dict[Role, int]] = {}
+        curated_teams = REAL_TEAMS.get(code, [])
         for t in range(config.teams_per_season):
             tid = ids.next("teams")
             team_ids.append(tid)
-            team_strength[tid] = float(rng.normal(0.0, 0.6))
+            if t < len(curated_teams):
+                t_info = curated_teams[t]
+                t_name = t_info["name"]
+                t_short = t_info["short_code"]
+                t_founded = t_info["founded_year"]
+                base_str = t_info.get("strength", 0.0)
+            else:
+                t_name = f"{code} Team {t + 1}"
+                t_short = f"{code[:3]}{t + 1}"
+                t_founded = int(rng.integers(2012, 2021))
+                base_str = 0.0
+
+            team_strength[tid] = float(rng.normal(base_str, 0.3))
             data.teams.append({
-                "id": tid, "name": f"{code} Team {t + 1}",
-                "short_code": f"{code[:3]}{t + 1}", "region_id": region_id,
-                "founded_year": int(rng.integers(2012, 2021)),
+                "id": tid, "name": t_name,
+                "short_code": t_short, "region_id": region_id,
+                "founded_year": t_founded,
             })
             roster[tid] = {}
             for role in ROLES:
-                player = _make_player(ids, rng, code, region_id, region_ids, role, config.import_rate)
+                curated_p = REAL_ROSTERS.get(code, {}).get(t_short, {}).get(role)
+                player, arch = _make_player(
+                    ids,
+                    rng,
+                    code,
+                    region_id,
+                    region_ids,
+                    role,
+                    config.import_rate,
+                    curated=curated_p,
+                    used_handles=used_handles,
+                )
                 data.players.append(player)
+                player_archetypes[player["id"]] = arch
                 roster[tid][role] = player["id"]
 
         for s_idx in range(config.seasons_per_league):
@@ -159,10 +254,21 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                 for tid in team_ids:
                     for role in ROLES:
                         if rng.random() < config.roster_churn:
-                            player = _make_player(
-                                ids, rng, code, region_id, region_ids, role, config.import_rate
+                            fa_list = free_agents_pool.get(role, [])
+                            fa = fa_list.pop(0) if fa_list else None
+                            player, arch = _make_player(
+                                ids,
+                                rng,
+                                code,
+                                region_id,
+                                region_ids,
+                                role,
+                                config.import_rate,
+                                curated=fa,
+                                used_handles=used_handles,
                             )
                             data.players.append(player)
+                            player_archetypes[player["id"]] = arch
                             roster[tid][role] = player["id"]
 
             # ruído sorteado ANTES do sort — consumir o RNG dentro da key do
@@ -180,7 +286,9 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                 })
                 for role in ROLES:
                     player_id = roster[tid][role]
-                    archetype = str(rng.choice(ARCHETYPES, p=ARCHETYPE_P))
+                    archetype = player_archetypes.get(player_id) or str(
+                        rng.choice(ARCHETYPES, p=ARCHETYPE_P)
+                    )
                     offset = ARCHETYPE_OFFSET[archetype] + team_strength[tid]
                     games_played = int(rng.integers(14, 22))
 

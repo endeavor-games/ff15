@@ -103,7 +103,9 @@ def _run_out(v: RunView) -> RunOut:
 
 @router.post("", response_model=RunOut)
 def start_run(body: StartRunIn, session: Session = Depends(get_session)) -> RunOut:
-    return _run_out(_service(session).start_run(body.seed))
+    out = _run_out(_service(session).start_run(body.seed))
+    session.commit()
+    return out
 
 
 @router.get("", response_model=list[RunSummaryOut])
@@ -125,7 +127,9 @@ def get_run(run_id: int, session: Session = Depends(get_session)) -> RunOut:
 @router.post("/{run_id}/pick", response_model=RunOut)
 def pick(run_id: int, body: PickIn, session: Session = Depends(get_session)) -> RunOut:
     try:
-        return _run_out(_service(session).pick(run_id, body.player_season_id))
+        out = _run_out(_service(session).pick(run_id, body.player_season_id))
+        session.commit()
+        return out
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (RunNotDrafting, SlotAlreadyPicked) as e:
@@ -139,7 +143,9 @@ def pick_slot_deprecated(
     run_id: int, role: Role, body: PickIn, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        return _run_out(_service(session).pick(run_id, body.player_season_id, role))
+        out = _run_out(_service(session).pick(run_id, body.player_season_id, role))
+        session.commit()
+        return out
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (RunNotDrafting, SlotAlreadyPicked) as e:
@@ -151,7 +157,9 @@ def pick_slot_deprecated(
 @router.post("/{run_id}/reroll", response_model=RunOut)
 def reroll(run_id: int, session: Session = Depends(get_session)) -> RunOut:
     try:
-        return _run_out(_service(session).reroll(run_id))
+        out = _run_out(_service(session).reroll(run_id))
+        session.commit()
+        return out
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (RunNotDrafting, SlotAlreadyPicked, NoRerollsLeft) as e:
@@ -163,7 +171,9 @@ def reroll_slot_deprecated(
     run_id: int, role: Role, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        return _run_out(_service(session).reroll(run_id, role))
+        out = _run_out(_service(session).reroll(run_id, role))
+        session.commit()
+        return out
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (RunNotDrafting, SlotAlreadyPicked, NoRerollsLeft) as e:

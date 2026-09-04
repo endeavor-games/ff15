@@ -92,6 +92,14 @@ export default function ManagerPage() {
         refreshRunsList();
       }
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 404) {
+        setError(
+          "Esta sessão de draft não foi encontrada no servidor (o banco de dados foi atualizado). Inicie um novo draft abaixo."
+        );
+        setRun(null);
+        refreshRunsList();
+        return;
+      }
       const message =
         err instanceof ApiError
           ? err.message
@@ -114,6 +122,14 @@ export default function ManagerPage() {
       const updatedRun = await api.rerollHand(run.id);
       setRun(updatedRun);
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 404) {
+        setError(
+          "Esta sessão de draft não foi encontrada no servidor (o banco de dados foi atualizado). Inicie um novo draft abaixo."
+        );
+        setRun(null);
+        refreshRunsList();
+        return;
+      }
       const message =
         err instanceof ApiError
           ? err.message
@@ -134,6 +150,14 @@ export default function ManagerPage() {
       const loaded = await api.getRun(runId);
       setRun(loaded);
     } catch (err: unknown) {
+      if (err instanceof ApiError && err.status === 404) {
+        setError(
+          "Esta sessão de draft não foi encontrada no servidor (o banco de dados foi atualizado)."
+        );
+        setRun(null);
+        refreshRunsList();
+        return;
+      }
       const message =
         err instanceof ApiError
           ? err.message
@@ -379,147 +403,204 @@ export default function ManagerPage() {
       {/* VIEW 2: ACTIVE DRAFTING RUN */}
       {run && run.status === "DRAFTING" && (
         <div className="space-y-6">
-          {/* Top Stepper Bar */}
-          <div className="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            {/* Round indicator & visual dots */}
-            <div className="space-y-2">
-              <div className="flex items-center space-x-3">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/30">
-                  RUN #{run.id}
-                </span>
-                <h2 className="text-lg sm:text-xl font-black text-white">
-                  Rodada {run.round} de 5
-                </h2>
-              </div>
-
-              {/* Progress Steps / Dots */}
-              <div className="flex items-center space-x-2">
-                {[1, 2, 3, 4, 5].map((step) => {
-                  const isPast = step < run.round;
-                  const isCurrent = step === run.round;
-                  return (
-                    <div key={step} className="flex items-center">
-                      <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
-                          isPast
-                            ? "bg-amber-400 text-slate-950 font-black shadow-[0_0_8px_rgba(200,170,110,0.5)]"
-                            : isCurrent
-                            ? "bg-amber-950 text-amber-300 border-2 border-amber-400 ring-2 ring-amber-400/30 animate-pulse"
-                            : "bg-slate-800 text-slate-500 border border-slate-700"
-                        }`}
-                        title={`Rodada ${step}`}
-                      >
-                        {isPast ? "✓" : step}
-                      </div>
-                      {step < 5 && (
-                        <div
-                          className={`w-4 sm:w-6 h-0.5 mx-1 transition-colors ${
-                            isPast ? "bg-amber-400" : "bg-slate-800"
-                          }`}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+          {/* Top Compact Navigation & Status Header */}
+          <div className="bg-slate-900/80 backdrop-blur border border-slate-800 rounded-xl px-4 py-3 shadow-md flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/30">
+                RUN #{run.id}
+              </span>
+              <span className="text-sm text-slate-300 font-bold hidden sm:inline">
+                Draft no Summoner&apos;s Rift
+              </span>
+              <span className="text-xs text-slate-500 font-mono hidden md:inline">
+                Seed: {run.seed}
+              </span>
             </div>
 
-            {/* Re-rolls badge and actions */}
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Re-rolls badge */}
-              <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-950 border border-amber-500/30 shadow-inner">
-                <svg
-                  className="w-4 h-4 text-amber-400"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-                  <path d="M16 8h.01" />
-                  <path d="M8 8h.01" />
-                  <path d="M8 16h.01" />
-                  <path d="M16 16h.01" />
-                  <path d="M12 12h.01" />
-                </svg>
-                <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-bold text-slate-400">
-                    Re-rolls Restantes
+            <button
+              type="button"
+              onClick={() => {
+                setRun(null);
+                refreshRunsList();
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors border border-slate-700 cursor-pointer"
+            >
+              ← Voltar ao Lobby
+            </button>
+          </div>
+
+          {/* 2-Column Tactical Grid: Left = Tactical Rift Map & Lineup, Right = Reroll & Hand Pool */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column (Map & Roster Slots): lg:col-span-5 */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col items-center">
+                <div className="w-full flex items-center justify-between mb-3 px-1">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                    Summoner&apos;s Rift
+                  </h3>
+                  <span className="text-[11px] font-mono font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                    {run.slots.filter((s) => s.picked !== null).length}/5 Vagas
                   </span>
-                  <span className="text-sm font-black text-amber-300">
-                    {run.rerolls_remaining}
-                  </span>
+                </div>
+
+                <div className="w-full max-w-[440px] aspect-square">
+                  <RiftBoard
+                    slots={run.slots}
+                    highlightRole={highlightRole}
+                    onSlotClick={(role) => {
+                      setHighlightRole((prev) => (prev === role ? null : role));
+                    }}
+                  />
                 </div>
               </div>
 
-              {/* Global Reroll Button */}
-              <button
-                type="button"
-                onClick={handleReroll}
-                disabled={run.rerolls_remaining <= 0 || actionLoading}
-                className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-200 flex items-center space-x-2 shadow-md ${
-                  run.rerolls_remaining > 0 && !actionLoading
-                    ? "bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-slate-950 shadow-amber-500/20 active:scale-[0.98] cursor-pointer"
-                    : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60"
-                }`}
-                title={
-                  run.rerolls_remaining <= 0
-                    ? "Sem re-rolls restantes para esta run"
-                    : "Re-rolar as opções de cartas ofertadas"
-                }
-              >
-                <svg
-                  className={`w-3.5 h-3.5 ${actionLoading ? "animate-spin" : ""}`}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="23 4 23 10 17 10" />
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                </svg>
-                <span>Re-rolar Mão (Global)</span>
-              </button>
+              {/* Roster Slots Status Bar */}
+              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2 shadow-md">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+                  Escalação do Elenco
+                </div>
+                <div className="grid grid-cols-5 gap-1.5 text-center">
+                  {run.slots.map((s) => {
+                    const isFilled = s.picked !== null;
+                    const isHighlighted = highlightRole === s.role;
+                    return (
+                      <div
+                        key={s.role}
+                        className={`p-1.5 rounded-lg border transition-all ${
+                          isHighlighted
+                            ? "border-amber-400 bg-amber-500/20 text-amber-200 shadow-[0_0_8px_rgba(200,170,110,0.3)]"
+                            : isFilled
+                            ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
+                            : "border-slate-800 bg-slate-950/40 text-slate-500"
+                        }`}
+                      >
+                        <div className="text-[10px] font-mono font-extrabold">
+                          {s.role}
+                        </div>
+                        <div className="text-[11px] font-bold truncate">
+                          {isFilled ? s.picked?.handle : "—"}
+                        </div>
+                        {isFilled && s.picked && (
+                          <div className="text-[10px] font-mono text-slate-400 font-semibold">
+                            {s.picked.overall}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
 
-              {/* Lobby Return / Reset */}
-              <button
-                type="button"
-                onClick={() => {
-                  setRun(null);
-                  refreshRunsList();
-                }}
-                className="px-3 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 transition-colors border border-transparent hover:border-slate-700 cursor-pointer"
-                title="Voltar ao Lobby de Drafts"
-              >
-                Lobby
-              </button>
+            {/* Right Column (Reroll Action Bar + Draft Hand Pool): lg:col-span-7 */}
+            <div className="lg:col-span-7 space-y-4">
+              {/* Stepper + Reroll Command Bar — DIRECTLY ABOVE THE CARDS */}
+              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                {/* Round indicator & visual dots */}
+                <div className="flex items-center space-x-3">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                      Progresso do Draft
+                    </span>
+                    <h2 className="text-base sm:text-lg font-black text-white">
+                      Rodada {run.round} de 5
+                    </h2>
+                  </div>
+
+                  {/* Progress Steps / Dots */}
+                  <div className="flex items-center space-x-1.5 pl-3 border-l border-slate-800">
+                    {[1, 2, 3, 4, 5].map((step) => {
+                      const isPast = step < run.round;
+                      const isCurrent = step === run.round;
+                      return (
+                        <div
+                          key={step}
+                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
+                            isPast
+                              ? "bg-amber-400 text-slate-950 font-black shadow-[0_0_6px_rgba(200,170,110,0.5)]"
+                              : isCurrent
+                              ? "bg-amber-950 text-amber-300 border-2 border-amber-400 ring-2 ring-amber-400/20 animate-pulse"
+                              : "bg-slate-800 text-slate-500 border border-slate-700"
+                          }`}
+                          title={`Rodada ${step}`}
+                        >
+                          {isPast ? "✓" : step}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Re-rolls badge and button — RIGHT HERE */}
+                <div className="flex items-center space-x-2.5">
+                  <div className="px-3 py-1.5 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center space-x-2 shadow-inner">
+                    <svg
+                      className="w-3.5 h-3.5 text-amber-400"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 8h.01" />
+                      <path d="M8 8h.01" />
+                      <path d="M8 16h.01" />
+                      <path d="M16 16h.01" />
+                      <path d="M12 12h.01" />
+                    </svg>
+                    <div className="flex items-baseline space-x-1">
+                      <span className="text-[10px] uppercase font-bold text-slate-400">
+                        Rerolls:
+                      </span>
+                      <span className="text-sm font-black text-amber-300">
+                        {run.rerolls_remaining}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleReroll}
+                    disabled={run.rerolls_remaining <= 0 || actionLoading}
+                    className={`px-4 py-2 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-200 flex items-center space-x-2 shadow-md ${
+                      run.rerolls_remaining > 0 && !actionLoading
+                        ? "bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-slate-950 shadow-amber-500/20 active:scale-[0.98] cursor-pointer"
+                        : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60"
+                    }`}
+                    title={
+                      run.rerolls_remaining <= 0
+                        ? "Sem re-rolls restantes para esta run"
+                        : "Re-rolar a mão de cartas ofertadas"
+                    }
+                  >
+                    <svg
+                      className={`w-3.5 h-3.5 ${actionLoading ? "animate-spin" : ""}`}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="23 4 23 10 17 10" />
+                      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                    </svg>
+                    <span>Re-rolar Mão</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Draft Hand Component */}
+              <DraftHand
+                hand={run.hand || []}
+                onPickCard={handlePickCard}
+                onHoverRole={setHighlightRole}
+                isPicking={actionLoading}
+                disabled={actionLoading}
+              />
             </div>
           </div>
-
-          {/* Main Tactical Rift Map Area */}
-          <div className="flex flex-col items-center justify-center">
-            <RiftBoard
-              slots={run.slots}
-              highlightRole={highlightRole}
-              onSlotClick={(role) => {
-                // If a card of this role is in hand, highlight it
-                setHighlightRole((prev) => (prev === role ? null : role));
-              }}
-            />
-          </div>
-
-          {/* Bottom Draft Hand Area */}
-          <DraftHand
-            hand={run.hand || []}
-            onPickCard={handlePickCard}
-            onHoverRole={setHighlightRole}
-            isPicking={actionLoading}
-            disabled={actionLoading}
-          />
         </div>
       )}
 

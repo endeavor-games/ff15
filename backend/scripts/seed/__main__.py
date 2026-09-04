@@ -3,10 +3,37 @@ from __future__ import annotations
 
 from collections import Counter
 
+from sqlalchemy import text
+
 from scripts.seed.config import DEFAULT_CONFIG
 from scripts.seed.generate import generate
 from scripts.seed.load import load
 from src.shared_kernel.database import SessionLocal
+
+_ALL_TABLES = (
+    "manager_run_slots",
+    "manager_runs",
+    "player_season_overall",
+    "external_identity",
+    "league_runs",
+    "team_season_overall",
+    "player_champion_pool_soloq",
+    "player_champion_pool_pro",
+    "player_soloq_snapshots",
+    "player_seasons",
+    "game_objectives",
+    "game_player_timeline_snapshots",
+    "game_player_stats",
+    "games",
+    "matches",
+    "team_seasons",
+    "seasons",
+    "leagues",
+    "teams",
+    "players",
+    "champions",
+    "regions",
+)
 
 
 def main() -> None:
@@ -14,6 +41,10 @@ def main() -> None:
 
     session = SessionLocal()
     try:
+        session.execute(
+            text(f"TRUNCATE TABLE {', '.join(_ALL_TABLES)} RESTART IDENTITY CASCADE")
+        )
+        session.commit()
         load(session, data)
         session.commit()
     finally:
