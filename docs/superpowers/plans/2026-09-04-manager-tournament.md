@@ -403,7 +403,7 @@ rtk git commit -m "feat(frontend): componentes visuais de grupos, chaveamento de
 - Modify: `frontend/components/manager/RosterLockedView.tsx`
 - Modify: `frontend/app/manager/page.tsx`
 
-- [ ] **Step 1: Implementar `TournamentDashboard.tsx`**
+- [x] **Step 1: Implementar `TournamentDashboard.tsx`**
 
 - Header com Título do Mundial, fase atual, rodada e botão de ação primária:
   - `[ Jogar Rodada {n} ]` na Fase de Grupos
@@ -412,18 +412,18 @@ rtk git commit -m "feat(frontend): componentes visuais de grupos, chaveamento de
 - Renderização condicional entre `GroupStageView` (fase de grupos) e `TournamentBracketView` (playoffs).
 - Abertura automática do `MatchResultModal` ao concluir uma rodada.
 
-- [ ] **Step 2: Atualizar `RosterLockedView.tsx`**
+- [x] **Step 2: Atualizar `RosterLockedView.tsx`**
 
 - Adicionar botão proeminente dourado: `[ Iniciar Mundial dos Campeões 🏆 ]`.
 - Ao clicar, invoca `api.startTournament(run.id)` e notifica a tela principal.
 
-- [ ] **Step 3: Atualizar `app/manager/page.tsx`**
+- [x] **Step 3: Atualizar `app/manager/page.tsx`**
 
 - Reconhecer os status `TOURNAMENT_GROUPS`, `TOURNAMENT_PLAYOFFS`, `COMPLETED`.
 - Carregar automaticamente o estado do torneio com `api.getTournament(run.id)` se a run estiver em fase de torneio.
 - Renderizar `TournamentDashboard` quando a run estiver em fase de competição.
 
-- [ ] **Step 4: Validar TypeScript e Build**
+- [x] **Step 4: Validar TypeScript e Build**
 
 Run:
 ```bash
@@ -432,7 +432,7 @@ rtk npm run build
 ```
 Expected: PASS com 0 erros.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add frontend/components/manager/ frontend/app/manager/page.tsx
