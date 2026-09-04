@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from src.manager.domain.draft import PoolCard, draft_pack
+from src.manager.domain.draft import PoolCard, draft_pack, draft_round_hand
 from src.shared_kernel.value_objects import Role
 
 
-def _pool(n: int, start: int = 1) -> list[PoolCard]:
+def _pool(n: int, start: int = 1, role: Role = Role.MID) -> list[PoolCard]:
     # n cartas, 1 player_season por player (player_id == player_season_id)
-    return [PoolCard(player_season_id=i, player_id=i, overall=50.0 + i)
+    return [PoolCard(player_season_id=i, player_id=i, overall=50.0 + i, role=role)
             for i in range(start, start + n)]
 
 
@@ -23,7 +23,7 @@ def test_pack_is_three_distinct():
 def test_pack_never_repeats_a_player():
     # pool onde cada player_id tem 2 player_seasons (2023 e 2024)
     pool = [
-        PoolCard(player_season_id=2 * p + s, player_id=p, overall=50.0 + p)
+        PoolCard(player_season_id=2 * p + s, player_id=p, overall=50.0 + p, role=Role.MID)
         for p in range(10)
         for s in (0, 1)
     ]
@@ -58,14 +58,96 @@ def test_roles_are_independent():
 
 
 def test_pool_smaller_than_three_returns_what_is_left():
-    assert len(draft_pack(15, Role.TOP, 0, _pool(2))) == 2
+    assert len(draft_pack(15, Role.TOP, 0, _pool(2, role=Role.TOP))) == 2
     assert draft_pack(15, Role.TOP, 0, []) == []
 
 
 def test_reroll_exhausts_small_pool_gracefully():
-    pool = _pool(4)             # 4 players
+    pool = _pool(4, role=Role.TOP)             # 4 players
     p0 = draft_pack(15, Role.TOP, 0, pool)      # 3 vistos
     p1 = draft_pack(15, Role.TOP, 1, pool)      # 1 sobra
     assert len(p0) == 3 and len(p1) == 1
     p2 = draft_pack(15, Role.TOP, 2, pool)      # 0 sobra
     assert p2 == []
+
+
+def _make_pool_by_role() -> dict[Role, list[PoolCard]]:
+    pools: dict[Role, list[PoolCard]] = {}
+    card_id = 1
+    for role in (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT):
+        # 10 jogadores distintos por role
+        pools[role] = [
+            PoolCard(player_season_id=card_id + i, player_id=card_id + i, overall=70.0 + i, role=role)
+            for i in range(10)
+        ]
+        card_id += 20
+    return pools
+
+
+def test_draft_round_hand_returns_five_cards_for_open_roles():
+    pools = _make_pool_by_role()
+    open_roles = [Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT]
+    hand = draft_round_hand(
+        seed=42,
+        round_number=1,
+        rerolls_used=0,
+        open_roles=open_roles,
+        pools_by_role=pools,
+        already_picked_player_ids=set(),
+    )
+    assert len(hand) == 5
+    # All 5 cards must have their role in open_roles
+    assert all(c.role in open_roles for c in hand)
+    # No player_id is duplicated in the same hand
+    player_ids = [c.player_id for c in hand]
+    assert len(player_ids) == len(set(player_ids))
+
+
+def test_draft_round_hand_deterministic():
+    pools = _make_pool_by_role()
+    open_roles = [Role.TOP, Role.MID, Role.ADC]
+    h1 = draft_round_hand(99, 2, 0, open_roles, pools, {10})
+    h2 = draft_round_hand(99, 2, 0, open_roles, pools, {10})
+    assert [c.player_season_id for c in h1] == [c.player_season_id for c in h2]
+
+
+def test_draft_round_hand_reroll_changes_cards():
+    pools = _make_pool_by_role()
+    open_roles = [Role.TOP, Role.MID, Role.ADC]
+    h0 = draft_round_hand(99, 2, 0, open_roles, pools, set())
+    h1 = draft_round_hand(99, 2, 1, open_roles, pools, set())
+    assert [c.player_season_id for c in h0] != [c.player_season_id for c in h1]
+
+
+def test_draft_round_hand_respects_already_picked_players():
+    pools = _make_pool_by_role()
+    open_roles = [Role.TOP, Role.JUNGLE]
+    hand = draft_round_hand(42, 2, 0, open_roles, pools, already_picked_player_ids={1})
+    assert all(c.player_id != 1 for c in hand)
+
+
+def test_draft_round_hand_exhausts_small_pool_gracefully():
+    pools: dict[Role, list[PoolCard]] = {
+        Role.TOP: [PoolCard(player_season_id=1, player_id=1, overall=70.0, role=Role.TOP)],
+        Role.MID: [PoolCard(player_season_id=2, player_id=2, overall=75.0, role=Role.MID)],
+    }
+    hand = draft_round_hand(
+        seed=15,
+        round_number=1,
+        rerolls_used=0,
+        open_roles=[Role.TOP, Role.MID],
+        pools_by_role=pools,
+        already_picked_player_ids=set(),
+    )
+    assert len(hand) == 2
+    assert {c.player_id for c in hand} == {1, 2}
+
+    empty_hand = draft_round_hand(
+        seed=15,
+        round_number=1,
+        rerolls_used=0,
+        open_roles=[Role.TOP, Role.MID],
+        pools_by_role=pools,
+        already_picked_player_ids={1, 2},
+    )
+    assert empty_hand == []

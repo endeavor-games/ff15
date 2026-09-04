@@ -1,8 +1,7 @@
-"""DraftMachine — geração determinística dos pacotes de draft.
+"""DraftMachine — geração determinística dos pacotes e mãos de draft.
 
-Puro: sem I/O, sem SQLAlchemy. O pacote de um role é função de
-(run.seed, role, reroll_count) + o pool daquele role. Regenera os pacotes
-0..reroll_count em sequência pra aplicar o dedup por role.
+Puro: sem I/O, sem SQLAlchemy. A mão de cada rodada é função pura de
+(seed, round_number, rerolls_used, open_roles, already_picked_player_ids).
 """
 from __future__ import annotations
 
@@ -14,6 +13,7 @@ import numpy as np
 from src.shared_kernel.value_objects import Role
 
 _PACK_SIZE = 3
+_ROUND_HAND_SIZE = 5
 
 
 @dataclass(frozen=True)
@@ -21,10 +21,16 @@ class PoolCard:
     player_season_id: int
     player_id: int
     overall: float
+    role: Role = Role.TOP
 
 
 def _seed_for(seed: int, role: Role) -> int:
     h = hashlib.sha256(f"{seed}:{role.value}".encode()).digest()
+    return int.from_bytes(h[:8], "big")
+
+
+def _seed_for_round(seed: int, round_number: int, rerolls_used: int) -> int:
+    h = hashlib.sha256(f"{seed}:round:{round_number}:reroll:{rerolls_used}".encode()).digest()
     return int.from_bytes(h[:8], "big")
 
 
@@ -46,3 +52,55 @@ def draft_pack(
             available = [c for c in available if c.player_id not in picked_players]
         seen_players.update(picked_players)
     return [c.player_season_id for c in pack]
+
+
+def draft_round_hand(
+    seed: int,
+    round_number: int,
+    rerolls_used: int,
+    open_roles: list[Role],
+    pools_by_role: dict[Role, list[PoolCard]],
+    already_picked_player_ids: set[int],
+) -> list[PoolCard]:
+    if not open_roles:
+        return []
+
+    rng = np.random.default_rng(_seed_for_round(seed, round_number, rerolls_used))
+
+    # Montar o pool elegível de cartas para as roles abertas
+    available_by_role: dict[Role, list[PoolCard]] = {}
+    for r in open_roles:
+        role_cards = sorted(pools_by_role.get(r, []), key=lambda c: c.player_season_id)
+        available_by_role[r] = [c for c in role_cards if c.player_id not in already_picked_player_ids]
+
+    hand: list[PoolCard] = []
+    seen_in_hand: set[int] = set()
+
+    # Garantir pelo menos 1 carta de cada role aberta, se possível
+    roles_order = list(open_roles)
+    rng.shuffle(roles_order)
+
+    for r in roles_order:
+        candidates = [c for c in available_by_role[r] if c.player_id not in seen_in_hand]
+        if candidates and len(hand) < _ROUND_HAND_SIZE:
+            idx = int(rng.choice(len(candidates)))
+            picked = candidates[idx]
+            hand.append(picked)
+            seen_in_hand.add(picked.player_id)
+
+    # Preencher as vagas restantes até 5 cartas sorteando entre todas as roles abertas
+    all_candidates: list[PoolCard] = []
+    for r in open_roles:
+        all_candidates.extend(available_by_role[r])
+    all_candidates.sort(key=lambda c: c.player_season_id)
+
+    while len(hand) < _ROUND_HAND_SIZE:
+        remaining = [c for c in all_candidates if c.player_id not in seen_in_hand]
+        if not remaining:
+            break
+        idx = int(rng.choice(len(remaining)))
+        picked = remaining[idx]
+        hand.append(picked)
+        seen_in_hand.add(picked.player_id)
+
+    return hand
