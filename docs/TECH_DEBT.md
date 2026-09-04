@@ -156,7 +156,22 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Implementado:** Mecânica de 5 rodadas com 5 cartas por rodada e re-roll global determinístico (`draft_round_hand`), orquestrado por `RunService` e exposto em `POST /runs/{id}/pick` e `POST /runs/{id}/reroll`. Frontend completo com Summoner's Rift tático (`RiftBoard`), cards (`PlayerCard`), gaveta de rodada (`DraftHand`), fechamento de elenco com química (`RosterLockedView`), hub de simulação (`MatchViewer`) e explorador de ligas (`Standings` e `Bracket`).
 - **Eliminação de Seeds no Frontend:** Removida qualquer exibição ou solicitação de seeds na interface (em `MatchViewer`, `simulation/page.tsx` e `manager/page.tsx`). O usuário agora experiencia aleatoriedade total automática, sem atrito de configuração técnica.
 
-### M3 — Torneio e Competição da Run até a Grande Final — EM PROGRESSO
-- **Objetivo:** Permitir que o time montado no Modo Manager dispute as fases competitivas (ex: Quartas de Final, Semifinal e Grande Final) contra equipes reais (ex: T1, Gen.G, G2, LOUD, paiN, etc.), acompanhando as séries Bo3/Bo5 até a consagração do campeão.
-- **Status:** Planejamento e especificação em andamento. Integração da simulação de partidas com o elenco de cartas do Manager.
+---
+
+## Roadmap dos Marcos do Modo Manager (M1 → M4)
+
+1. **M1 — Overall por Carta (Ratings Individuais de Pro-Players):** Concluído ✅
+   - Tabela `player_season_overall`, `CardRatingService`, script `recompute_card_overalls`. Permite avaliar o poder relativo de cada pro-player por role e split.
+2. **M2 — Run & Draft Backend (Mecânica e Persistência do Draft):** Concluído ✅
+   - Tabelas `manager_runs`, `manager_run_slots`, algoritmo determinístico puro `draft_round_hand`, `RunService`, endpoints `/runs`, `/pick` e `/reroll` global.
+   - *Adiantamento Frontend:* Tabuleiro de Summoner's Rift (`RiftBoard`), cards (`PlayerCard`), gaveta de draft (`DraftHand`) e fechamento de elenco (`RosterLockedView`). Remoção completa de seeds no front.
+3. **M3 — Torneio / Liga da Run (Fase de Grupos + Playoffs até a Grande Final):** Em Progresso 🚀
+   - **Objetivo:** O time draftado (`ROSTER_LOCKED`) disputa o Mundial dos Campeões contra 7 times de elite reais.
+   - **Formato:** Fase de Grupos (MD1, 3 rodadas com simulação rodada a rodada) $\rightarrow$ Seeding cruzado $\rightarrow$ Playoffs com Quartas (MD3), Semifinais (MD3) e Grande Final (MD5).
+   - **Backend:** Tabela `manager_run_tournaments`, adapters de força/química para o time do manager, endpoints `POST /runs/{id}/tournament/start`, `POST /runs/{id}/tournament/play-round`, `GET /runs/{id}/tournament`.
+   - **Frontend:** Painel do Torneio (`TournamentDashboard`), tabelas dos Grupos A e B (`GroupStageView`), chave visual de mata-mata (`TournamentBracketView`) e modal de partida narrativo (`MatchResultModal`).
+4. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳
+   - Histórico de temporadas e títulos acumulados da carreira do usuário.
+   - Efeitos sonoros / animações de glória de vitória no torneio.
+   - Ajustes de UX e refinamentos pós-torneio.
 
