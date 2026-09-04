@@ -19,5 +19,8 @@ out/
 # Worktrees
 .worktrees/
 
+# Superpowers
+.superpowers/
+
 # ETL data (not checked in — atribuição: OraclesElixir.com)
 backend/data/oracles_elixir/*.csv
