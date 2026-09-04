@@ -7,19 +7,11 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-03 (após merge de E1).
+Última atualização: 2026-09-04 (após spec/plano de M1).
 
 ---
 
 ## 🔴 Load-bearing — resolver antes de consumir dado real (destrava no ETL)
-
-### TD-1 — Semântica de "região" divergente entre `resolve` e `list_for_cohort`
-- **Onde:** `rating/infrastructure/sqlalchemy/team_season_directory.py::resolve` deriva `region_id` de `League.region_id`; `performance/infrastructure/sqlalchemy/player_season_repository.py::list_for_cohort` filtra por `Team.region_id`. FKs distintas pra `regions`.
-- **Impacto:** coincidem só no seed sintético (todo time e liga na mesma região). Com dado real — roster de import, mudança de residência, liga internacional — o cohort de rating vem vazio.
-- **Mitigação atual:** `RatingService.compute` levanta `EmptyCohort` quando `list_for_cohort` volta `[]`, em vez de cair silenciosamente na `GLOBAL_BASELINE` e cachear um número sem base. O erro se anuncia.
-- **Fix de verdade:** `resolve` juntar `Team` e derivar `region_id` da mesma coluna que o `list_for_cohort` usa — ou redefinir cohort como `role + season` (season já é região-scoped via league). Decidir qual "região" é a canônica pro cohort.
-- **Destrava em:** ETL (sub-projeto E) — precisa disso antes de ingerir rosters com imports.
-- **Origem:** sub-projeto C, review final.
 
 ### TD-2 — `ChemistryCalculator` trata `country=None` como mesma nacionalidade
 - **Onde:** `simulation/domain/services.py::ChemistryCalculator._pair_score` — `if p1["country"] == p2["country"]` com `None == None` → `True` → concede `points_same_nationality`.
@@ -122,6 +114,7 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Impacto:** nenhum na escala atual. O cache read-through absorve repetição entre simulações da mesma season.
 - **Fix:** memoizar o cohort por `(role, season_id, region_id)` durante um `recompute`; `RatingService` como singleton por request.
 - **Ação recomendada:** o sub-projeto D deve rodar `python -m scripts.recompute_ratings` antes de simular uma rodada inteira, pra não pagar o custo por match.
+- **Parcial (M1):** `CardRatingService.recompute` já memoiza o cohort por `(role, season_id, region_id)` (1 `list_for_cohort` por cohort distinto). O caminho de `simulation` (`team_strength_source`) segue como descrito.
 - **Origem:** sub-projetos C e B, reviews finais.
 
 ### TD-8 — N+1 no `SqlAlchemyChemistryRosterSource.roster()`
@@ -143,7 +136,6 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **TD-16** — `_patch_for` (`simulated_match_writer.py`) `patch or ""` inseriria patch string-vazia se `Season.patch_start` fosse NULL (inalcançável hoje, coluna é NOT NULL upstream).
 - **TD-17** — `pyproject.toml` usa specifiers `>=` frouxos; `pip install -e` puxou pytest 7→9, pandas 2→3. Sem venv no setup do README. `pandas` está nas deps mas não é usado. Adicionar upper bounds + venv + remover pandas.
 - **TD-18** — `_SPLIT_RANK` (`chemistry_roster_source.py`) assume calendário Winter→Spring→Summer; sem teste pro fallback. `SqlAlchemyChemistryRosterSource` sem teste pra propagação de `IncompleteRoster`.
-- **TD-19** — ~6254 warnings de `pytest_asyncio` DeprecationWarning na suíte (plugin global instalado, não usado pelo projeto). Ruído no output.
 - **TD-23** — `POST /leagues/{id}/simulate`: a resposta relabela `groups` por menor `team_season_id` (pra bater com `GET /standings`), mas os nomes de `slot` em `playoff` ("QF1"=A2vB3 etc.) ainda refletem os grupos A/B internos (snake por rating). `slot` é string opaca e os endpoints GET não são afetados, mas a letra em `groups` e a implícita em `slot` podem divergir na mesma resposta. **Fix:** derivar `slot` do label relabelado, ou documentar `slot` como opaco. **Origem:** sub-projeto D, re-review do fix wave.
 - **TD-22** — `scripts.seed.generate()` levanta (`rng.choice([])`) pra um `SeedConfig` de região única no `import_rate=0.15` default — não consegue sortear região de origem distinta pro import. Duas fixtures de teste do sub-projeto D contornam com `import_rate=0.0`. **Onde:** `scripts/seed/generate.py::_make_player`. **Impacto:** limitação pré-existente do gerador, agora load-bearing pros testes. **Fix:** `_make_player` cair pra `home = region_id` quando não há outra região, em vez de sortear sobre lista vazia. **Origem:** sub-projeto D, review final.
 
@@ -151,4 +143,8 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ## Resolvidos
 
-_(nenhum ainda — mova itens pra cá com o commit que resolveu)_
+### TD-1 — Semântica de "região" divergente entre `resolve` e `list_for_cohort` — RESOLVIDO em M1 (commit 0aad4d0)
+`SqlAlchemyTeamSeasonDirectory.resolve` deriva `region_id` de `Team.region_id`, a mesma coluna que `list_for_cohort` filtra; `SqlAlchemyCardDirectory` idem. Testes de EmptyCohort re-alvejados p/ stub de `list_for_cohort` em 7e48126 (o cohort-vazio-por-divergência-de-região deixou de existir — que era o ponto).
+
+### TD-19 — warnings de `pytest_asyncio` DeprecationWarning — RESOLVIDO em M1
+`filterwarnings = ["ignore::DeprecationWarning:pytest_asyncio.*"]` em `backend/pyproject.toml` (10218 → 0).
