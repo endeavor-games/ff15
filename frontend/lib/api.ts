@@ -3,12 +3,14 @@ import {
   LeagueBracketResponse,
   LeagueResult,
   LeagueStandingsResponse,
+  RoundPlayResult,
   Run,
   RunSummary,
   Season,
   SimulateMatchRequest,
   SimulatedMatch,
   TeamSeason,
+  Tournament,
 } from "./types";
 
 export class ApiError extends Error {
@@ -121,4 +123,21 @@ export const api = {
       body: JSON.stringify(seed !== undefined && seed !== null ? { seed } : {}),
     });
   },
+
+  async startTournament(runId: number): Promise<Tournament> {
+    return request<Tournament>(`/runs/${runId}/tournament/start`, {
+      method: "POST",
+    });
+  },
+
+  async getTournament(runId: number): Promise<Tournament> {
+    return request<Tournament>(`/runs/${runId}/tournament`);
+  },
+
+  async playTournamentRound(runId: number): Promise<RoundPlayResult> {
+    return request<RoundPlayResult>(`/runs/${runId}/tournament/play-round`, {
+      method: "POST",
+    });
+  },
 };
+

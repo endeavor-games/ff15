@@ -17,7 +17,13 @@ export interface Slot {
   picked: Card | null;
 }
 
-export type RunStatus = "DRAFTING" | "ROSTER_LOCKED" | "ABANDONED";
+export type RunStatus =
+  | "DRAFTING"
+  | "ROSTER_LOCKED"
+  | "TOURNAMENT_GROUPS"
+  | "TOURNAMENT_PLAYOFFS"
+  | "COMPLETED"
+  | "ABANDONED";
 
 export interface Run {
   id: number;
@@ -124,3 +130,75 @@ export interface LeagueResult {
   playoff: PlayoffTie[];
   final_standings: FinalStanding[];
 }
+
+export type TournamentPhase =
+  | "GROUPS"
+  | "QUARTERS"
+  | "SEMIS"
+  | "FINALS"
+  | "COMPLETED";
+
+export interface TournamentTeam {
+  id: number;
+  name: string;
+  is_user: boolean;
+  overall: number;
+  chemistry: number;
+  team_season_id?: number | null;
+}
+
+export interface TournamentMatch {
+  id: string;
+  phase: string;
+  round_num: number;
+  group_name?: string | null;
+  team_a_id: number;
+  team_b_id: number;
+  match_format: MatchFormat;
+  played: boolean;
+  winner_id?: number | null;
+  score_a: number;
+  score_b: number;
+  narrative_log?: string[] | null;
+}
+
+export type GroupMatch = TournamentMatch;
+export type PlayoffSeries = TournamentMatch;
+
+export interface GroupStandingRow {
+  team_id: number;
+  team_name: string;
+  is_user: boolean;
+  wins: number;
+  losses: number;
+  game_diff: number;
+  rank: number;
+}
+
+export interface TournamentStateData {
+  phase: string;
+  current_round: number;
+  teams: TournamentTeam[];
+  matches: TournamentMatch[];
+  standings: Record<string, GroupStandingRow[]>;
+  champion_id?: number | null;
+  user_final_rank?: string | null;
+}
+
+export interface Tournament {
+  id: number;
+  run_id: number;
+  current_phase: TournamentPhase;
+  current_round: number;
+  state_data: TournamentStateData;
+  created_at: string;
+  updated_at: string;
+}
+
+export type TournamentState = Tournament;
+
+export interface RoundPlayResult {
+  tournament: Tournament;
+  last_user_match: TournamentMatch | null;
+}
+
