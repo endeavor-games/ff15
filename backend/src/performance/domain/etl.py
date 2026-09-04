@@ -101,3 +101,90 @@ def consistency_score(kdas: list[float]) -> float:
         return 0.0
     cv = pstdev(kdas) / m
     return max(0.0, min(100.0, 100.0 * (1.0 - cv)))
+
+
+def _modal_role(rows: list[GameRow]) -> Role:
+    counts = Counter(r.role for r in rows)
+    top = max(counts.values())
+    tied = [role for role, c in counts.items() if c == top]
+    return min(tied, key=lambda r: _ROLE_ORDER[r])
+
+
+def _champ_pool(rows: list[GameRow]) -> tuple[ChampPoolAgg, ...]:
+    by_champ: dict[str, list[GameRow]] = {}
+    for r in rows:
+        by_champ.setdefault(r.champion, []).append(r)
+    pool = [
+        ChampPoolAgg(
+            champion=champ,
+            games=len(grp),
+            wins=sum(r.result for r in grp),
+            patch_min=min(r.patch for r in grp),
+            patch_max=max(r.patch for r in grp),
+        )
+        for champ, grp in by_champ.items()
+    ]
+    return tuple(sorted(pool, key=lambda c: c.champion))
+
+
+def _player_season(key: tuple[str, str, int, str], rows: list[GameRow]) -> PlayerSeasonAgg:
+    playerid, teamid, year, split = key
+    latest = max(rows, key=lambda r: r.date)
+    minutes = sum(r.gamelength for r in rows) / 60.0
+    sum_ka = sum(r.kills + r.assists for r in rows)
+    sum_deaths = sum(r.deaths for r in rows)
+    sum_teamkills = sum(r.teamkills for r in rows)
+    kdas = [(r.kills + r.assists) / max(r.deaths, 1) for r in rows]
+    return PlayerSeasonAgg(
+        playerid=playerid,
+        playername=latest.playername,
+        teamid=teamid,
+        teamname=latest.teamname,
+        league=latest.league,
+        year=year,
+        split=split,
+        role=_modal_role(rows),
+        games_played=len(rows),
+        kda=sum_ka / max(sum_deaths, 1),
+        cs_per_min=sum(r.minionkills + r.monsterkills for r in rows) / minutes,
+        gold_share=mean(r.earnedgoldshare for r in rows),
+        damage_share=mean(r.damageshare for r in rows),
+        kill_participation=sum_ka / max(sum_teamkills, 1),
+        vision_score_per_min=sum(r.visionscore for r in rows) / minutes,
+        consistency_score=consistency_score(kdas),
+        champ_pool=_champ_pool(rows),
+    )
+
+
+def _season_bounds(rows: list[GameRow]) -> tuple[SeasonBounds, ...]:
+    by_season: dict[tuple[str, int, str], list[GameRow]] = {}
+    for r in rows:
+        by_season.setdefault((r.league, r.year, r.split), []).append(r)
+    out = [
+        SeasonBounds(
+            league=league,
+            year=year,
+            split=split,
+            patch_start=min(r.patch for r in grp),
+            patch_end=max(r.patch for r in grp),
+            start_date=min(r.date for r in grp),
+            end_date=max(r.date for r in grp),
+        )
+        for (league, year, split), grp in by_season.items()
+    ]
+    return tuple(sorted(out, key=lambda s: (s.league, s.year, s.split)))
+
+
+def aggregate(rows: list[GameRow]) -> AggregateResult:
+    """Agrupa GameRow por (playerid, teamid, year, split) -> 1 PlayerSeasonAgg cada."""
+    by_ps: dict[tuple[str, str, int, str], list[GameRow]] = {}
+    for r in rows:
+        by_ps.setdefault((r.playerid, r.teamid, r.year, r.split), []).append(r)
+    player_seasons = tuple(
+        _player_season(key, grp)
+        for key, grp in sorted(by_ps.items())
+    )
+    return AggregateResult(
+        player_seasons=player_seasons,
+        seasons=_season_bounds(rows),
+    )
