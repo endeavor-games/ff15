@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-04 (após spec/plano de M1).
+Última atualização: 2026-09-04 (após spec/plano de M2).
 
 ---
 
@@ -126,11 +126,12 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ## ⚪ Cosmético / higiene
 
+- **TD-M2-1** — `DraftMachine.draft_pack` (`src/manager/domain/draft.py`) sorteia uniforme sobre o pool do role. Melhorar pra faixas de raridade por overall (comum <75 / raro 75-85 / lendário >85, com pesos) — dá progressão de "abrir pacote". **Origem:** sub-projeto M2, brainstorm.
 - **TD-9** — Sem linter/formatter no projeto. `E741` (var `l` em `narrative.py`), imports só-annotation, imports não-usados passam batido. Adicionar `ruff`.
 - **TD-10** — `simulation.py` (router): `raise HTTPException(...)` dentro de `except X:` sem `from None` → tracebacks "During handling of the above exception" nos logs (×4).
 - **TD-11** — `SimulatedMatch` / `GameResult` são dataclasses não-frozen; `PhaseResult` é `frozen=True`. Inconsistência; nada muta pós-construção.
 - **TD-12** — `idx_soloq_snapshots_player_date`: a migration `0002` emite a forma column + `postgresql_ops={"snapshot_date":"DESC"}`, o model usa expression index (`text("snapshot_date DESC")`) — mesmo DDL, mas `alembic check` só fica limpo porque ignora expression index. Esse índice sai da cobertura de diff do Alembic (alembic 1.19.1 não compara `postgresql_ops` DESC).
-- **TD-13** — `naming_convention` (`shared_kernel/database.py`) `uq` usa só `column_0_name` — sub-descreve uniques compostos (`uq_seasons_league_id` é 3 colunas). Trocar por `column_0_N_name` antes de muitas tabelas novas.
+- **TD-13** — `naming_convention` (`shared_kernel/database.py`) `uq` usa só `column_0_name` — sub-descreve uniques compostos (`uq_seasons_league_id` é 3 colunas). Trocar por `column_0_N_name` antes de muitas tabelas novas. M2 adicionou `manager_run_slots` com PK composta `(run_id, role)` — coberta pela convenção `pk_`, sem `uq_` composto; TD-13 segue aberto pro primeiro `uq_` composto.
 - **TD-14** — Testes estruturais dos models (contexts roster/performance/competition) não guardam toda `UniqueConstraint` nem o wiring de todos os enums.
 - **TD-15** — `describe_game` (`narrative.py`) exagera dominância no limite: vencedor à frente nas 3 fases com teamfight 51% ainda diz "controlou do início ao fim (teamfight 51%)". Enriquecer os templates.
 - **TD-16** — `_patch_for` (`simulated_match_writer.py`) `patch or ""` inseriria patch string-vazia se `Season.patch_start` fosse NULL (inalcançável hoje, coluna é NOT NULL upstream).
