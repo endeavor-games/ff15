@@ -14,7 +14,6 @@ export default function ManagerPage() {
   const [error, setError] = useState<string | null>(null);
   const [highlightRole, setHighlightRole] = useState<Role | null>(null);
   const [recentRuns, setRecentRuns] = useState<RunSummary[]>([]);
-  const [seedInput, setSeedInput] = useState<string>("");
 
   // Load runs on mount
   const loadInitialState = useCallback(async () => {
@@ -59,12 +58,13 @@ export default function ManagerPage() {
     }
   };
 
-  // Start new run
-  const handleStartRun = async (seedValue?: number | null) => {
+  // Start new run with 100% randomness
+  const handleStartRun = async () => {
     setActionLoading(true);
     setError(null);
     try {
-      const newRun = await api.startRun(seedValue);
+      // No seed passed -> generates total cryptographic randomness in backend
+      const newRun = await api.startRun();
       setRun(newRun);
       refreshRunsList();
     } catch (err: unknown) {
@@ -142,57 +142,49 @@ export default function ManagerPage() {
     }
   };
 
-  // Load specific run from recent list
+  // Load a historical run
   const handleLoadRun = async (runId: number) => {
     setActionLoading(true);
     setError(null);
     try {
-      const loaded = await api.getRun(runId);
-      setRun(loaded);
+      const fullRun = await api.getRun(runId);
+      setRun(fullRun);
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 404) {
-        setError(
-          "Esta sessão de draft não foi encontrada no servidor (o banco de dados foi atualizado)."
-        );
-        setRun(null);
-        refreshRunsList();
-        return;
-      }
       const message =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
           ? err.message
-          : "Erro ao carregar run selecionada.";
+          : "Erro ao carregar draft.";
       setError(message);
     } finally {
       setActionLoading(false);
     }
   };
 
-  // Format date helper
+  // Format date
   const formatDate = (isoString: string) => {
     try {
-      const date = new Date(isoString);
-      return date.toLocaleDateString("pt-BR", {
+      const d = new Date(isoString);
+      return new Intl.DateTimeFormat("pt-BR", {
         day: "2-digit",
         month: "2-digit",
+        year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-      });
+      }).format(d);
     } catch {
       return isoString;
     }
   };
 
-  // Initial loading state
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 min-h-[60vh]">
-        <div className="relative flex items-center justify-center w-16 h-16 mb-4">
-          <div className="absolute inset-0 rounded-full border-4 border-amber-500/20 border-t-amber-400 animate-spin" />
+      <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
+        <div className="relative w-16 h-16 mb-4 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-full border-2 border-dashed border-lol-gold-400 animate-spin" />
           <svg
-            className="w-7 h-7 text-amber-400 animate-pulse"
+            className="w-8 h-8 text-lol-gold-300"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -201,11 +193,11 @@ export default function ManagerPage() {
             <polygon points="12 2 2 8.5 4 15.5 12 22 20 15.5 22 8.5 12 2" />
           </svg>
         </div>
-        <p className="text-slate-300 font-semibold tracking-wide">
+        <p className="font-cinzel text-lg font-bold text-lol-gold-100 tracking-wider">
           Carregando Modo Manager...
         </p>
-        <p className="text-xs text-slate-500 mt-1 font-mono">
-          Consultando estado da temporada
+        <p className="text-xs font-cinzel text-lol-gold-300/70 mt-1 tracking-widest uppercase">
+          Consultando Arquivos de Runeterra
         </p>
       </div>
     );
@@ -217,11 +209,11 @@ export default function ManagerPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-center justify-between p-4 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-200 shadow-lg animate-in fade-in duration-200"
+          className="flex items-center justify-between p-4 rounded-xl bg-lol-red-900/80 border border-lol-red-400/60 text-lol-red-300 shadow-xl animate-in fade-in duration-200 font-cinzel"
         >
           <div className="flex items-center space-x-3">
             <svg
-              className="w-5 h-5 text-rose-400 flex-shrink-0"
+              className="w-5 h-5 text-lol-red-400 flex-shrink-0"
               viewBox="0 0 20 20"
               fill="currentColor"
             >
@@ -236,7 +228,7 @@ export default function ManagerPage() {
           <button
             type="button"
             onClick={() => setError(null)}
-            className="p-1 rounded-md text-rose-300 hover:text-white hover:bg-rose-900/60 transition-colors"
+            className="p-1 rounded-md text-lol-red-300 hover:text-white hover:bg-lol-red-900/60 transition-colors"
             aria-label="Dispensar aviso de erro"
           >
             <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
@@ -254,57 +246,67 @@ export default function ManagerPage() {
       {!run && (
         <div className="space-y-8">
           {/* Hero Banner for Manager Lobby */}
-          <div className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 p-8 sm:p-12 shadow-2xl text-center">
-            {/* Hextech subtle glow background */}
-            <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="relative overflow-hidden rounded-3xl lol-frame border-2 border-lol-gold-500/80 p-8 sm:p-14 shadow-[0_0_50px_rgba(0,0,0,0.9)] text-center">
+            {/* Antique Filigree Corners */}
+            <div className="lol-corner-tl" />
+            <div className="lol-corner-tr" />
+            <div className="lol-corner-bl" />
+            <div className="lol-corner-br" />
 
-            <div className="relative z-10 max-w-2xl mx-auto space-y-4">
-              <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+            {/* Inner frame contour */}
+            <div className="absolute inset-2 rounded-2xl border border-lol-gold-500/20 pointer-events-none" />
+
+            <div className="relative z-10 max-w-3xl mx-auto space-y-5">
+              <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full text-xs font-cinzel font-bold uppercase tracking-widest bg-lol-gold-500/20 text-lol-gold-200 border border-lol-gold-400/50 shadow-[0_0_12px_rgba(200,170,110,0.3)]">
+                <span className="w-2 h-2 rounded-full bg-lol-gold-300 animate-pulse" />
                 <span>Modo Manager • Temporada Competitiva</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
-                Monte seu Quinteto no{" "}
-                <span className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent">
-                  Summoner&apos;s Rift
-                </span>
+              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-cinzel font-black tracking-widest text-lol-gold drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] leading-tight uppercase">
+                Monte seu Quinteto no Summoner&apos;s Rift
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-300">
-                Escolha 5 pro-players em um draft estratégico por rodadas. Administre
-                re-rolls, harmonize química de equipes e prepare-se para disputar as ligas.
+              <p className="text-sm sm:text-base font-cinzel text-lol-gold-200/80 max-w-2xl mx-auto leading-relaxed tracking-wide">
+                Contrate 5 pro-players de elite (LCK, LPL, LEC, LCS e CBLOL) em um draft estratégico por rodadas.
+                Gerencie re-rolls, alinhe químicas de equipe e forje uma escalação lendária.
               </p>
 
-              {/* Start Run Form */}
-              <div className="pt-6 flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
-                <div className="relative w-full sm:w-48">
-                  <input
-                    type="number"
-                    placeholder="Seed opcional"
-                    value={seedInput}
-                    onChange={(e) => setSeedInput(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-sm font-mono focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-colors"
-                  />
-                </div>
-
+              {/* Start Run Form - 100% Randomness without manual seed */}
+              <div className="pt-8 flex flex-col items-center justify-center max-w-md mx-auto">
                 <button
                   type="button"
                   disabled={actionLoading}
-                  onClick={() => {
-                    const parsed = seedInput.trim() !== "" ? parseInt(seedInput, 10) : null;
-                    handleStartRun(isNaN(parsed as number) ? null : parsed);
-                  }}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl font-black text-sm uppercase tracking-wider transition-all duration-200 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 shadow-[0_0_15px_rgba(200,170,110,0.4)] hover:shadow-[0_0_20px_rgba(200,170,110,0.6)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 cursor-pointer"
+                  onClick={() => handleStartRun()}
+                  className="w-full sm:w-auto px-10 py-4 rounded-xl font-cinzel text-base tracking-widest uppercase lol-btn-gold active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-3 cursor-pointer shadow-[0_0_30px_rgba(200,170,110,0.6)]"
                 >
                   {actionLoading ? (
-                    <span>Iniciando...</span>
+                    <span className="flex items-center gap-2">
+                      <svg
+                        className="animate-spin h-5 w-5 text-lol-stone-950"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        />
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        />
+                      </svg>
+                      <span>Iniciando Draft...</span>
+                    </span>
                   ) : (
                     <>
-                      <span>Começar Draft</span>
+                      <span>Iniciar Novo Draft</span>
                       <svg
-                        className="w-4 h-4"
+                        className="w-5 h-5 text-lol-stone-950"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -317,16 +319,24 @@ export default function ManagerPage() {
                     </>
                   )}
                 </button>
+                <span className="text-[11px] font-cinzel text-lol-gold-300/60 mt-2.5 tracking-wider">
+                  Aleatoriedade total • Sem sementes fixas
+                </span>
               </div>
             </div>
           </div>
 
           {/* Recent Runs History */}
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+          <div className="lol-frame border border-lol-gold-500/40 rounded-2xl p-6 shadow-xl space-y-4 relative overflow-hidden">
+            <div className="lol-corner-tl" />
+            <div className="lol-corner-tr" />
+            <div className="lol-corner-bl" />
+            <div className="lol-corner-br" />
+
+            <div className="flex items-center justify-between pb-3 border-b border-lol-gold-500/30">
+              <h2 className="text-base sm:text-lg font-cinzel font-bold text-lol-gold flex items-center gap-2 uppercase tracking-wider">
                 <svg
-                  className="w-5 h-5 text-amber-400"
+                  className="w-5 h-5 text-lol-gold-300"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -335,37 +345,37 @@ export default function ManagerPage() {
                   <circle cx="12" cy="12" r="10" />
                   <polyline points="12 6 12 12 16 14" />
                 </svg>
-                <span>Histórico de Drafts Recentes</span>
+                <span>Histórico de Temporadas Anteriores</span>
               </h2>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-xs font-cinzel text-lol-gold-300/70">
                 {recentRuns.length} temporadas registradas
               </span>
             </div>
 
             {recentRuns.length === 0 ? (
-              <div className="py-8 text-center text-slate-400 text-sm">
+              <div className="py-8 text-center text-lol-gold-300/60 font-cinzel text-sm">
                 Nenhum draft anterior encontrado. Comece seu primeiro draft acima!
               </div>
             ) : (
-              <div className="divide-y divide-slate-800/60">
+              <div className="divide-y divide-lol-gold-500/20">
                 {recentRuns.map((r) => (
                   <div
                     key={r.id}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-slate-800/30 px-3 rounded-xl transition-colors"
+                    className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 hover:bg-lol-gold-500/10 px-3 rounded-xl transition-colors"
                   >
                     <div className="flex items-center space-x-3">
-                      <span className="font-mono text-xs font-bold px-2 py-1 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                      <span className="font-cinzel text-xs font-bold px-2 py-1 rounded bg-lol-stone-900 text-lol-gold-200 border border-lol-gold-500/40">
                         #{r.id}
                       </span>
                       <div>
                         <div className="flex items-center space-x-2">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider border ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-cinzel font-bold uppercase tracking-wider border ${
                               r.status === "DRAFTING"
-                                ? "bg-cyan-950/70 text-cyan-300 border-cyan-500/40"
+                                ? "bg-lol-cyan-900/80 text-lol-cyan-200 border-lol-cyan-400/50"
                                 : r.status === "ROSTER_LOCKED"
-                                ? "bg-amber-950/70 text-amber-300 border-amber-500/40"
-                                : "bg-slate-800 text-slate-400 border-slate-700"
+                                ? "bg-lol-gold-600/50 text-lol-gold-100 border-lol-gold-400/60"
+                                : "bg-lol-stone-800 text-lol-gold-300/60 border-lol-stone-700"
                             }`}
                           >
                             {r.status === "DRAFTING"
@@ -374,11 +384,8 @@ export default function ManagerPage() {
                               ? "Elenco Fechado"
                               : r.status}
                           </span>
-                          <span className="text-xs font-mono text-slate-400">
-                            Seed: {r.seed}
-                          </span>
                         </div>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[11px] font-cinzel text-lol-gold-300/60">
                           {formatDate(r.created_at)}
                         </span>
                       </div>
@@ -388,7 +395,7 @@ export default function ManagerPage() {
                       type="button"
                       disabled={actionLoading}
                       onClick={() => handleLoadRun(r.id)}
-                      className="self-end sm:self-auto px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 transition-colors cursor-pointer"
+                      className="self-end sm:self-auto px-4 py-1.5 rounded-lg text-xs font-cinzel font-bold uppercase tracking-widest lol-btn-primary cursor-pointer"
                     >
                       {r.status === "DRAFTING" ? "Continuar Draft" : "Visualizar"}
                     </button>
@@ -404,16 +411,13 @@ export default function ManagerPage() {
       {run && run.status === "DRAFTING" && (
         <div className="space-y-6">
           {/* Top Compact Navigation & Status Header */}
-          <div className="bg-slate-900/80 backdrop-blur border border-slate-800 rounded-xl px-4 py-3 shadow-md flex items-center justify-between">
+          <div className="lol-frame border border-lol-gold-500/40 rounded-xl px-4 py-3 shadow-md flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/30">
-                RUN #{run.id}
+              <span className="text-xs font-cinzel font-bold uppercase tracking-wider text-lol-gold-200 bg-lol-gold-500/20 px-2.5 py-1 rounded-md border border-lol-gold-400/50">
+                TEMPORADA #{run.id}
               </span>
-              <span className="text-sm text-slate-300 font-bold hidden sm:inline">
+              <span className="text-sm font-cinzel text-lol-gold-100 font-bold hidden sm:inline tracking-wider">
                 Draft no Summoner&apos;s Rift
-              </span>
-              <span className="text-xs text-slate-500 font-mono hidden md:inline">
-                Seed: {run.seed}
               </span>
             </div>
 
@@ -423,7 +427,7 @@ export default function ManagerPage() {
                 setRun(null);
                 refreshRunsList();
               }}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors border border-slate-700 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-cinzel font-bold tracking-wider text-lol-gold-200 hover:text-white lol-btn-primary cursor-pointer"
             >
               ← Voltar ao Lobby
             </button>
@@ -433,13 +437,18 @@ export default function ManagerPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left Column (Map & Roster Slots): lg:col-span-5 */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col items-center">
+              <div className="lol-frame border border-lol-gold-500/50 rounded-2xl p-4 shadow-xl flex flex-col items-center relative overflow-hidden">
+                <div className="lol-corner-tl" />
+                <div className="lol-corner-tr" />
+                <div className="lol-corner-bl" />
+                <div className="lol-corner-br" />
+
                 <div className="w-full flex items-center justify-between mb-3 px-1">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                  <h3 className="text-xs font-cinzel font-bold uppercase tracking-widest text-lol-gold flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-lol-cyan-300 animate-ping" />
                     Summoner&apos;s Rift
                   </h3>
-                  <span className="text-[11px] font-mono font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                  <span className="text-[11px] font-cinzel font-bold text-lol-gold-200 bg-lol-gold-500/20 px-2.5 py-0.5 rounded border border-lol-gold-400/40">
                     {run.slots.filter((s) => s.picked !== null).length}/5 Vagas
                   </span>
                 </div>
@@ -456,8 +465,8 @@ export default function ManagerPage() {
               </div>
 
               {/* Roster Slots Status Bar */}
-              <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-2 shadow-md">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+              <div className="lol-frame border border-lol-gold-500/40 rounded-xl p-3 space-y-2 shadow-md">
+                <div className="text-[10px] font-cinzel font-bold uppercase tracking-widest text-lol-gold-300/80 px-1">
                   Escalação do Elenco
                 </div>
                 <div className="grid grid-cols-5 gap-1.5 text-center">
@@ -469,21 +478,21 @@ export default function ManagerPage() {
                         key={s.role}
                         className={`p-1.5 rounded-lg border transition-all ${
                           isHighlighted
-                            ? "border-amber-400 bg-amber-500/20 text-amber-200 shadow-[0_0_8px_rgba(200,170,110,0.3)]"
+                            ? "border-lol-gold-300 bg-lol-gold-500/30 text-lol-gold-100 shadow-[0_0_10px_rgba(200,170,110,0.4)]"
                             : isFilled
-                            ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-300"
-                            : "border-slate-800 bg-slate-950/40 text-slate-500"
+                            ? "border-lol-cyan-400/50 bg-lol-cyan-900/40 text-lol-cyan-200"
+                            : "border-lol-stone-700 bg-lol-stone-900/80 text-lol-gold-500/50"
                         }`}
                       >
-                        <div className="text-[10px] font-mono font-extrabold">
+                        <div className="text-[10px] font-cinzel font-black">
                           {s.role}
                         </div>
-                        <div className="text-[11px] font-bold truncate">
+                        <div className="text-[11px] font-cinzel font-bold truncate">
                           {isFilled ? s.picked?.handle : "—"}
                         </div>
                         {isFilled && s.picked && (
-                          <div className="text-[10px] font-mono text-slate-400 font-semibold">
-                            {s.picked.overall}
+                          <div className="text-[10px] font-cinzel font-bold text-lol-gold-200">
+                            {Math.round(s.picked.overall)}
                           </div>
                         )}
                       </div>
@@ -496,36 +505,41 @@ export default function ManagerPage() {
             {/* Right Column (Reroll Action Bar + Draft Hand Pool): lg:col-span-7 */}
             <div className="lg:col-span-7 space-y-4">
               {/* Stepper + Reroll Command Bar — DIRECTLY ABOVE THE CARDS */}
-              <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                {/* Round indicator & visual dots */}
-                <div className="flex items-center space-x-3">
+              <div className="lol-frame border border-lol-gold-500/50 rounded-2xl p-4 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative overflow-hidden">
+                <div className="lol-corner-tl" />
+                <div className="lol-corner-tr" />
+                <div className="lol-corner-bl" />
+                <div className="lol-corner-br" />
+
+                {/* Round indicator & visual gems */}
+                <div className="flex items-center space-x-3 relative z-10">
                   <div className="flex flex-col">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                    <span className="text-[9px] font-cinzel font-bold uppercase tracking-widest text-lol-gold-300/80">
                       Progresso do Draft
                     </span>
-                    <h2 className="text-base sm:text-lg font-black text-white">
+                    <h2 className="text-base sm:text-lg font-cinzel font-black text-lol-gold tracking-wide uppercase">
                       Rodada {run.round} de 5
                     </h2>
                   </div>
 
-                  {/* Progress Steps / Dots */}
-                  <div className="flex items-center space-x-1.5 pl-3 border-l border-slate-800">
+                  {/* 5 Runic Crystals for Rounds */}
+                  <div className="flex items-center space-x-1.5 pl-3 border-l border-lol-gold-500/30">
                     {[1, 2, 3, 4, 5].map((step) => {
                       const isPast = step < run.round;
                       const isCurrent = step === run.round;
                       return (
                         <div
                           key={step}
-                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all ${
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-cinzel font-bold transition-all ${
                             isPast
-                              ? "bg-amber-400 text-slate-950 font-black shadow-[0_0_6px_rgba(200,170,110,0.5)]"
+                              ? "bg-lol-gold-500/30 text-lol-gold-100 border border-lol-gold-300 shadow-[0_0_8px_rgba(200,170,110,0.4)]"
                               : isCurrent
-                              ? "bg-amber-950 text-amber-300 border-2 border-amber-400 ring-2 ring-amber-400/20 animate-pulse"
-                              : "bg-slate-800 text-slate-500 border border-slate-700"
+                              ? "bg-lol-cyan-900/80 text-lol-cyan-100 border-2 border-lol-cyan-300 shadow-[0_0_15px_rgba(10,200,185,0.7)] animate-pulse"
+                              : "bg-lol-stone-900/80 text-lol-gold-500/40 border border-lol-stone-700"
                           }`}
                           title={`Rodada ${step}`}
                         >
-                          {isPast ? "✓" : step}
+                          {isPast ? "✦" : step}
                         </div>
                       );
                     })}
@@ -533,10 +547,10 @@ export default function ManagerPage() {
                 </div>
 
                 {/* Re-rolls badge and button — RIGHT HERE */}
-                <div className="flex items-center space-x-2.5">
-                  <div className="px-3 py-1.5 rounded-xl bg-slate-950 border border-amber-500/30 flex items-center space-x-2 shadow-inner">
+                <div className="flex items-center space-x-2.5 relative z-10">
+                  <div className="px-3 py-1.5 rounded-xl bg-lol-stone-900 border border-lol-gold-500/40 flex items-center space-x-2 shadow-inner">
                     <svg
-                      className="w-3.5 h-3.5 text-amber-400"
+                      className="w-3.5 h-3.5 text-lol-gold-300"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
@@ -549,11 +563,11 @@ export default function ManagerPage() {
                       <path d="M16 16h.01" />
                       <path d="M12 12h.01" />
                     </svg>
-                    <div className="flex items-baseline space-x-1">
-                      <span className="text-[10px] uppercase font-bold text-slate-400">
+                    <div className="flex items-baseline space-x-1.5">
+                      <span className="text-[10px] uppercase font-cinzel font-bold text-lol-gold-300/70">
                         Rerolls:
                       </span>
-                      <span className="text-sm font-black text-amber-300">
+                      <span className="text-sm font-cinzel font-black text-lol-gold-100">
                         {run.rerolls_remaining}
                       </span>
                     </div>
@@ -563,14 +577,14 @@ export default function ManagerPage() {
                     type="button"
                     onClick={handleReroll}
                     disabled={run.rerolls_remaining <= 0 || actionLoading}
-                    className={`px-4 py-2 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-200 flex items-center space-x-2 shadow-md ${
+                    className={`px-4 py-2 rounded-xl font-cinzel font-bold text-xs uppercase tracking-widest transition-all duration-200 flex items-center space-x-2 ${
                       run.rerolls_remaining > 0 && !actionLoading
-                        ? "bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-slate-950 shadow-amber-500/20 active:scale-[0.98] cursor-pointer"
-                        : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-60"
+                        ? "lol-btn-primary cursor-pointer"
+                        : "bg-lol-stone-900 text-lol-gold-500/40 border border-lol-stone-800 cursor-not-allowed opacity-50"
                     }`}
                     title={
                       run.rerolls_remaining <= 0
-                        ? "Sem re-rolls restantes para esta run"
+                        ? "Sem re-rolls restantes para este draft"
                         : "Re-rolar a mão de cartas ofertadas"
                     }
                   >
@@ -586,7 +600,7 @@ export default function ManagerPage() {
                       <polyline points="23 4 23 10 17 10" />
                       <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
                     </svg>
-                    <span>Re-rolar Mão</span>
+                    <span>Re-rolar</span>
                   </button>
                 </div>
               </div>
@@ -615,13 +629,13 @@ export default function ManagerPage() {
                 setRun(null);
                 refreshRunsList();
               }}
-              className="inline-flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-slate-200 transition-colors bg-slate-900/60 border border-slate-800 px-3 py-1.5 rounded-lg cursor-pointer"
+              className="inline-flex items-center space-x-2 text-xs font-cinzel font-bold tracking-widest uppercase lol-btn-primary px-4 py-2 rounded-lg cursor-pointer"
             >
               <span>← Voltar ao Lobby</span>
             </button>
 
-            <span className="text-xs font-mono text-slate-500">
-              Run #{run.id} • Concluída
+            <span className="text-xs font-cinzel text-lol-gold-300/70">
+              Temporada #{run.id} • Elenco Finalizado
             </span>
           </div>
 

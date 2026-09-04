@@ -49,7 +49,16 @@ export function RiftBoard({
   onSlotClick,
 }: RiftBoardProps) {
   return (
-    <div className="relative w-full max-w-[650px] aspect-square rounded-2xl overflow-hidden border border-slate-800 bg-gradient-to-br from-[#070b14] via-[#0c1524] to-[#080d18] shadow-2xl select-none">
+    <div className="relative w-full max-w-[650px] aspect-square rounded-2xl overflow-hidden border-2 border-lol-gold-500/70 bg-gradient-to-br from-[#040810] via-[#081220] to-[#03060c] shadow-[0_0_30px_rgba(0,0,0,0.9),inset_0_0_30px_rgba(0,0,0,0.85)] select-none">
+      {/* Antique filigree corner accents on the war map */}
+      <div className="lol-corner-tl" />
+      <div className="lol-corner-tr" />
+      <div className="lol-corner-bl" />
+      <div className="lol-corner-br" />
+
+      {/* Inner thin golden contour */}
+      <div className="absolute inset-1 rounded-xl border border-lol-gold-500/20 pointer-events-none z-10" />
+
       {/* Stylized SVG Map in Background */}
       <svg
         className="absolute inset-0 w-full h-full pointer-events-none"
@@ -298,8 +307,8 @@ export function RiftBoard({
       </svg>
 
       {/* Map Header / Tactical Watermark */}
-      <div className="absolute top-3 left-3 pointer-events-none z-0">
-        <span className="text-[10px] font-mono font-bold tracking-widest text-slate-500 uppercase bg-slate-900/60 px-2 py-0.5 rounded border border-slate-800/80">
+      <div className="absolute top-3 left-3 pointer-events-none z-10">
+        <span className="text-[11px] font-cinzel font-bold tracking-widest text-lol-gold-300 uppercase bg-lol-stone-900/90 px-3 py-1 rounded border border-lol-gold-500/40 shadow-lg">
           Summoner&apos;s Rift
         </span>
       </div>
@@ -326,20 +335,20 @@ export function RiftBoard({
                 onSlotClick?.(role);
               }
             }}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-xl ${
+            className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 rounded-xl ${
               config.className
             } ${onSlotClick ? "cursor-pointer" : ""}`}
             title={`Posição ${config.label}: ${
               slot.picked
                 ? `${slot.picked.handle} (${Math.round(slot.picked.overall)})`
-                : "Slot Vago"
+                : "Posição em aberto para contratação"
             }`}
           >
             {isFilled ? (
               <div
                 className={`rounded-lg transition-all duration-300 ${
                   isHighlighted
-                    ? "ring-2 ring-amber-400 glow-gold scale-105"
+                    ? "ring-2 ring-lol-gold-300 shadow-[0_0_20px_rgba(200,170,110,0.6)] scale-105"
                     : ""
                 }`}
               >
@@ -351,26 +360,31 @@ export function RiftBoard({
               </div>
             ) : (
               <div className="flex flex-col items-center">
+                {/* Runic Summoner Recall Circle */}
                 <div
-                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 border-dashed flex flex-col items-center justify-center transition-all duration-300 backdrop-blur-md ${
+                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full border-2 flex flex-col items-center justify-center transition-all duration-300 backdrop-blur-md relative ${
                     isHighlighted
-                      ? "border-amber-400 text-amber-300 bg-amber-950/70 ring-2 ring-amber-400 glow-gold animate-pulse scale-110"
-                      : "border-slate-700 bg-slate-900/80 text-slate-400 hover:border-slate-500 hover:text-slate-200 hover:scale-105"
+                      ? "border-lol-gold-300 text-lol-gold-100 bg-gradient-to-b from-lol-gold-600/50 to-lol-stone-900 ring-2 ring-lol-gold-300 shadow-[0_0_22px_rgba(200,170,110,0.7)] animate-pulse scale-110"
+                      : "border-lol-gold-500/50 bg-lol-stone-900/90 text-lol-gold-300/80 hover:border-lol-gold-300 hover:text-lol-gold-100 hover:scale-105 shadow-[inset_0_0_10px_rgba(0,0,0,0.8)]"
                   }`}
                 >
+                  {/* Concentric inner runic ring */}
+                  <div className="absolute inset-1 rounded-full border border-dashed border-lol-gold-500/30 pointer-events-none" />
+
                   <RoleIcon
                     role={role}
-                    className="w-4 h-4 sm:w-5 sm:h-5 mb-0.5"
+                    className="w-4 h-4 sm:w-5 sm:h-5 mb-0.5 text-lol-gold-300 relative z-10"
                   />
-                  <span className="text-[10px] sm:text-xs font-black tracking-wider uppercase">
+                  <span className="text-[10px] sm:text-xs font-cinzel font-black tracking-widest uppercase relative z-10">
                     {config.acronym}
                   </span>
                 </div>
+
                 <span
-                  className={`mt-1 text-[9px] font-semibold uppercase tracking-wider transition-colors ${
+                  className={`mt-1 text-[9px] font-cinzel font-bold uppercase tracking-widest transition-colors ${
                     isHighlighted
-                      ? "text-amber-300 font-bold"
-                      : "text-slate-500"
+                      ? "text-lol-gold-200"
+                      : "text-lol-gold-400/60"
                   }`}
                 >
                   {config.acronym}

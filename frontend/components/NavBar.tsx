@@ -12,9 +12,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { name: "Modo Manager", sublabel: "Draft", href: "/manager" },
-  { name: "Simulação Rápida", href: "/simulation" },
-  { name: "Ligas & Tabelas", href: "/leagues" },
+  { name: "Modo Manager", sublabel: "Draft no Rift", href: "/manager" },
 ];
 
 type ApiStatus = "checking" | "online" | "offline";
@@ -59,19 +57,19 @@ export function NavBar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80 transition-colors">
+    <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-lol-stone-900/95 border-b border-lol-gold-500/40 shadow-[0_4px_20px_rgba(0,0,0,0.8)] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo & Name */}
           <div className="flex items-center space-x-6">
             <Link
               href="/"
-              className="group flex items-center space-x-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 rounded-lg p-1"
+              className="group flex items-center space-x-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 rounded-lg p-1"
             >
               {/* Hextech Crystal / Crest Icon */}
-              <div className="relative flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-amber-500/20 via-slate-900 to-cyan-500/20 border border-amber-500/40 group-hover:border-amber-400 group-hover:shadow-[0_0_12px_rgba(200,170,110,0.4)] transition-all duration-300">
+              <div className="relative flex items-center justify-center w-10 h-10 rounded-lg bg-gradient-to-br from-lol-gold-500/30 via-lol-stone-900 to-lol-cyan-500/30 border border-lol-gold-400 group-hover:border-lol-gold-200 group-hover:shadow-[0_0_15px_rgba(200,170,110,0.5)] transition-all duration-300">
                 <svg
-                  className="w-5 h-5 text-amber-400 group-hover:text-amber-300 transition-colors"
+                  className="w-5 h-5 text-lol-gold-300 group-hover:text-lol-gold-100 transition-colors"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -90,40 +88,40 @@ export function NavBar() {
               {/* Title & Tag */}
               <div className="flex flex-col">
                 <div className="flex items-center space-x-2">
-                  <span className="text-xl font-black tracking-wider bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent group-hover:brightness-110 transition-all">
+                  <span className="text-2xl font-black tracking-widest text-lol-gold font-cinzel">
                     FF15
                   </span>
-                  <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-cyan-400 bg-cyan-950/60 border border-cyan-800/60 rounded">
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-lol-cyan-200 bg-lol-cyan-900/80 border border-lol-cyan-400/50 rounded font-cinzel">
                     LoL Sim
                   </span>
                 </div>
-                <span className="text-[11px] text-slate-400 tracking-tight -mt-0.5">
-                  Manager & Simulator
+                <span className="text-[10px] text-lol-gold-300/80 font-cinzel tracking-widest -mt-0.5 uppercase">
+                  Modo Manager
                 </span>
               </div>
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center space-x-1 pl-4 border-l border-slate-800">
+            <nav className="hidden md:flex items-center space-x-1 pl-4 border-l border-lol-gold-500/30">
               {NAV_ITEMS.map((item) => {
                 const active = isActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`relative px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-200 ${
+                    className={`relative px-4 py-2 rounded-lg text-sm font-cinzel font-bold tracking-wider uppercase transition-all duration-200 ${
                       active
-                        ? "text-amber-300 bg-amber-500/10 border border-amber-500/30 shadow-[0_0_10px_rgba(200,170,110,0.15)]"
-                        : "text-slate-300 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent"
+                        ? "text-lol-gold-100 bg-lol-gold-500/20 border border-lol-gold-300/60 shadow-[0_0_12px_rgba(200,170,110,0.25)]"
+                        : "text-lol-gold-100/70 hover:text-lol-gold-100 hover:bg-lol-stone-800/80 border border-transparent"
                     }`}
                   >
                     <span>{item.name}</span>
                     {item.sublabel && (
                       <span
-                        className={`ml-1.5 text-xs px-1.5 py-0.5 rounded ${
+                        className={`ml-2 text-[10px] px-1.5 py-0.5 rounded font-mono ${
                           active
-                            ? "bg-amber-400/20 text-amber-300"
-                            : "bg-slate-800 text-slate-400"
+                            ? "bg-lol-gold-300/20 text-lol-gold-200 border border-lol-gold-400/40"
+                            : "bg-lol-stone-800 text-lol-gold-300/60"
                         }`}
                       >
                         {item.sublabel}
@@ -221,7 +219,7 @@ export function NavBar() {
       {mobileMenuOpen && (
         <nav
           aria-label="Menu mobile"
-          className="md:hidden px-4 pt-2 pb-3 space-y-1 border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-md"
+          className="md:hidden px-4 pt-2 pb-3 space-y-1 border-t border-lol-gold-500/30 bg-lol-stone-900/98 backdrop-blur-md"
         >
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
@@ -230,19 +228,19 @@ export function NavBar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between px-3 py-2 rounded-md text-base font-medium transition-colors ${
+                className={`flex items-center justify-between px-3 py-2 rounded-md text-base font-cinzel font-bold uppercase tracking-wider transition-colors ${
                   active
-                    ? "text-amber-300 bg-amber-500/10 border border-amber-500/30"
-                    : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                    ? "text-lol-gold-100 bg-lol-gold-500/20 border border-lol-gold-300/50"
+                    : "text-lol-gold-100/70 hover:text-lol-gold-100 hover:bg-lol-stone-800"
                 }`}
               >
                 <span>{item.name}</span>
                 {item.sublabel && (
                   <span
-                    className={`text-xs px-2 py-0.5 rounded ${
+                    className={`text-xs px-2 py-0.5 rounded font-mono ${
                       active
-                        ? "bg-amber-400/20 text-amber-300"
-                        : "bg-slate-800 text-slate-400"
+                        ? "bg-lol-gold-300/20 text-lol-gold-200"
+                        : "bg-lol-stone-800 text-lol-gold-300/60"
                     }`}
                   >
                     {item.sublabel}

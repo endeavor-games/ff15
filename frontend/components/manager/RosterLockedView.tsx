@@ -87,13 +87,19 @@ export function RosterLockedView({
   };
 
   return (
-    <div className="w-full bg-slate-900/90 backdrop-blur-md border border-amber-500/30 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-8">
-      {/* Header with Hextech Golden styling */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-amber-500/20">
-        <div className="flex items-center space-x-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-400/50 flex items-center justify-center glow-gold-sm">
+    <div className="w-full lol-frame border-2 border-lol-gold-500/80 rounded-3xl p-6 sm:p-10 shadow-[0_0_40px_rgba(0,0,0,0.9)] space-y-8 relative overflow-hidden">
+      {/* Corner filigree brackets */}
+      <div className="lol-corner-tl" />
+      <div className="lol-corner-tr" />
+      <div className="lol-corner-bl" />
+      <div className="lol-corner-br" />
+
+      {/* Header with LoL Golden styling */}
+      <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-lol-gold-500/30">
+        <div className="flex items-center space-x-4">
+          <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-lol-gold-500/30 via-lol-stone-900 to-lol-stone-850 border border-lol-gold-400 flex items-center justify-center shadow-[0_0_15px_rgba(200,170,110,0.4)]">
             <svg
-              className="w-6 h-6 text-amber-400"
+              className="w-7 h-7 text-lol-gold-300"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -107,33 +113,33 @@ export function RosterLockedView({
             </svg>
           </div>
           <div>
-            <div className="flex items-center space-x-2">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <div className="flex items-center space-x-3">
+              <h2 className="text-2xl sm:text-3xl font-cinzel font-black tracking-widest text-lol-gold uppercase">
                 Elenco Completo
               </h2>
-              <span className="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-500/20 border border-amber-400/40 text-amber-300">
-                Roster Locked
+              <span className="px-2.5 py-0.5 rounded-md text-xs font-cinzel font-bold uppercase tracking-wider bg-lol-gold-500/20 border border-lol-gold-400/50 text-lol-gold-200">
+                Roster Fechado
               </span>
             </div>
-            <p className="text-sm text-slate-400 mt-0.5">
+            <p className="text-sm font-cinzel text-lol-gold-300/80 mt-1 tracking-wide">
               Seu quinteto titular está escalado e pronto para competir nos campos da justiça.
             </p>
           </div>
         </div>
 
-        {/* Seed Info Badge */}
-        <div className="self-start sm:self-auto flex items-center space-x-2 text-xs font-mono text-slate-400 bg-slate-950/80 px-3 py-1.5 rounded-lg border border-slate-800">
-          <span>RUN #{run.id}</span>
+        {/* Season Info Badge (No Seed!) */}
+        <div className="self-start sm:self-auto flex items-center space-x-2 text-xs font-cinzel font-bold text-lol-gold-200 bg-lol-stone-900 px-3.5 py-1.5 rounded-lg border border-lol-gold-500/40 shadow-inner">
+          <span>TEMPORADA #{run.id}</span>
           <span>•</span>
-          <span>SEED: {run.seed}</span>
+          <span className="text-lol-cyan-300">5 PRO-PLAYERS</span>
         </div>
       </div>
 
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+      <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
         {/* Metric 1: Average Overall */}
-        <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 sm:p-5 flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-cyan-950/60 border border-cyan-500/30 flex items-center justify-center text-cyan-400 flex-shrink-0">
+        <div className="lol-frame border border-lol-gold-500/40 rounded-xl p-4 sm:p-5 flex items-center space-x-4">
+          <div className="w-12 h-12 rounded-xl bg-lol-cyan-900/60 border border-lol-cyan-400/40 flex items-center justify-center text-lol-cyan-300 flex-shrink-0 shadow-[0_0_12px_rgba(10,200,185,0.3)]">
             <svg
               className="w-6 h-6"
               viewBox="0 0 24 24"
@@ -147,21 +153,21 @@ export function RosterLockedView({
             </svg>
           </div>
           <div>
-            <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+            <span className="text-xs uppercase font-cinzel font-bold text-lol-gold-300/70 tracking-widest">
               Média Geral do Quinteto
             </span>
             <div className="flex items-baseline space-x-2 mt-0.5">
-              <span className="text-2xl sm:text-3xl font-black text-cyan-300 text-glow-cyan">
+              <span className="text-2xl sm:text-3xl font-cinzel font-black text-lol-cyan drop-shadow-[0_0_10px_rgba(10,200,185,0.7)]">
                 {avgOverall}
               </span>
-              <span className="text-xs text-slate-400">/ 100</span>
+              <span className="text-xs font-cinzel text-lol-gold-300/60">/ 100</span>
             </div>
           </div>
         </div>
 
         {/* Metric 2: MVP / Top Overall */}
-        <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 sm:p-5 flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-950/60 border border-amber-500/30 flex items-center justify-center text-amber-400 flex-shrink-0">
+        <div className="lol-frame border border-lol-gold-500/40 rounded-xl p-4 sm:p-5 flex items-center space-x-4">
+          <div className="w-12 h-12 rounded-xl bg-lol-gold-500/30 border border-lol-gold-400/40 flex items-center justify-center text-lol-gold-300 flex-shrink-0 shadow-[0_0_12px_rgba(200,170,110,0.3)]">
             <svg
               className="w-6 h-6"
               viewBox="0 0 24 24"
@@ -175,27 +181,27 @@ export function RosterLockedView({
             </svg>
           </div>
           <div className="min-w-0">
-            <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+            <span className="text-xs uppercase font-cinzel font-bold text-lol-gold-300/70 tracking-widest">
               Destaque MVP
             </span>
             {mvpCard ? (
               <div className="flex items-center space-x-2 mt-0.5 truncate">
-                <span className="text-lg sm:text-xl font-black text-amber-300 text-glow-gold truncate">
+                <span className="text-lg sm:text-xl font-cinzel font-black text-lol-gold truncate">
                   {mvpCard.handle}
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-cinzel font-bold bg-lol-gold-500/30 text-lol-gold-100 border border-lol-gold-400/50">
                   {ROLE_ACRONYMS[mvpCard.role]} • {Math.round(mvpCard.overall)}
                 </span>
               </div>
             ) : (
-              <p className="text-sm text-slate-500 mt-0.5">—</p>
+              <p className="text-sm font-cinzel text-lol-gold-500 mt-0.5">—</p>
             )}
           </div>
         </div>
 
         {/* Metric 3: Chemistry / Synergy Preview */}
-        <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4 sm:p-5 flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-950/60 border border-purple-500/30 flex items-center justify-center text-purple-400 flex-shrink-0">
+        <div className="lol-frame border border-lol-gold-500/40 rounded-xl p-4 sm:p-5 flex items-center space-x-4">
+          <div className="w-12 h-12 rounded-xl bg-purple-950/60 border border-purple-500/40 flex items-center justify-center text-purple-300 flex-shrink-0 shadow-[0_0_12px_rgba(168,85,247,0.3)]">
             <svg
               className="w-6 h-6"
               viewBox="0 0 24 24"
@@ -214,16 +220,16 @@ export function RosterLockedView({
           </div>
           <div className="min-w-0">
             <div className="flex items-center space-x-2">
-              <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+              <span className="text-xs uppercase font-cinzel font-bold text-lol-gold-300/70 tracking-widest">
                 Química / Sinergia
               </span>
               <span
-                className={`px-1.5 py-0.2 rounded text-[10px] font-bold uppercase border ${synergyColor}`}
+                className={`px-1.5 py-0.5 rounded text-[10px] font-cinzel font-bold uppercase border ${synergyColor}`}
               >
                 {synergyLabel}
               </span>
             </div>
-            <div className="text-xs text-slate-300 mt-1 truncate">
+            <div className="text-xs font-cinzel text-lol-gold-200 mt-1 truncate">
               {sharedTeams.length > 0
                 ? sharedTeams.join(", ")
                 : sharedRegions.length > 0
@@ -231,7 +237,7 @@ export function RosterLockedView({
                 : "Sem vínculos diretos de time"}
             </div>
             {sharedRegions.length > 0 && sharedTeams.length > 0 && (
-              <div className="text-[11px] text-slate-400 truncate mt-0.5">
+              <div className="text-[11px] font-cinzel text-lol-gold-300/70 truncate mt-0.5">
                 Regiões: {sharedRegions.join(", ")}
               </div>
             )}
@@ -240,10 +246,10 @@ export function RosterLockedView({
       </div>
 
       {/* Starters Grid: 5 Starters */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+      <div className="relative z-10 space-y-3">
+        <h3 className="text-sm font-cinzel font-bold uppercase tracking-widest text-lol-gold-300 flex items-center gap-2">
           <span>Titulares Escalados</span>
-          <span className="text-xs font-normal text-slate-500">
+          <span className="text-xs font-normal text-lol-gold-400/60">
             ({pickedCards.length} de 5 posições preenchidas)
           </span>
         </h3>
@@ -254,27 +260,26 @@ export function RosterLockedView({
               return (
                 <div
                   key={role}
-                  className="rounded-xl border border-dashed border-slate-800 bg-slate-950/40 p-4 min-h-[220px] flex flex-col items-center justify-center text-slate-500"
+                  className="rounded-xl border border-dashed border-lol-stone-700 bg-lol-stone-900/60 p-4 min-h-[220px] flex flex-col items-center justify-center text-lol-gold-500/50"
                 >
                   <RoleIcon role={role} className="w-8 h-8 mb-2 opacity-50" />
-                  <span className="text-xs font-bold uppercase">
+                  <span className="text-xs font-cinzel font-bold uppercase">
                     {ROLE_LABELS[role]} ({ROLE_ACRONYMS[role]})
                   </span>
-                  <span className="text-[11px] text-slate-600 mt-1">
+                  <span className="text-[11px] font-cinzel text-lol-gold-500/40 mt-1">
                     Vaga não preenchida
                   </span>
                 </div>
               );
             }
 
-            const tier = getCardTier(card.overall);
             const isMvp = mvpCard?.player_season_id === card.player_season_id;
 
             return (
               <div key={role} className="flex flex-col relative group">
                 {/* MVP ribbon */}
                 {isMvp && (
-                  <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 shadow-md">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-0.5 rounded-full text-[9px] font-cinzel font-black uppercase tracking-widest bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_10px_rgba(200,170,110,0.8)] border border-lol-gold-200">
                     MVP
                   </div>
                 )}
@@ -288,40 +293,19 @@ export function RosterLockedView({
       </div>
 
       {/* Action Buttons */}
-      <div className="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-end gap-3 sm:gap-4">
-        {/* Simulate match CTA */}
-        <button
-          type="button"
-          onClick={handleSimulateClick}
-          className="w-full sm:w-auto px-6 py-3 rounded-xl font-extrabold text-sm tracking-wider uppercase transition-all duration-200 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:brightness-110 text-slate-950 shadow-[0_0_15px_rgba(200,170,110,0.35)] hover:shadow-[0_0_20px_rgba(200,170,110,0.5)] active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
-        >
-          <svg
-            className="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="5 3 19 12 5 21 5 3" />
-          </svg>
-          <span>Simular Partida Teste</span>
-        </button>
-
+      <div className="relative z-10 pt-6 border-t border-lol-gold-500/30 flex flex-col sm:flex-row items-center justify-end gap-4">
         {/* Start new draft CTA */}
         <button
           type="button"
           onClick={onNewRun}
-          className="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm tracking-wider uppercase transition-all duration-200 bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700 hover:border-slate-600 active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer"
+          className="w-full sm:w-auto px-8 py-3.5 rounded-xl font-cinzel font-bold text-sm tracking-widest uppercase lol-btn-gold active:scale-[0.98] flex items-center justify-center space-x-2 cursor-pointer shadow-[0_0_20px_rgba(200,170,110,0.4)]"
         >
           <svg
-            className="w-4 h-4 text-slate-400"
+            className="w-4 h-4 text-lol-stone-950"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
