@@ -87,17 +87,15 @@ def test_incomplete_roster_propagates(db_session, full_team):
         SqlAlchemyTeamStrengthSource(db_session).role_overalls(full_team["ts_id"])
 
 
-def test_empty_cohort_propagates(db_session, full_team):
-    # move o time do team_season pra uma região onde a liga não existe ->
-    # list_for_cohort(role, season, região da liga) volta [] -> EmptyCohort
-    from sqlalchemy import select, update
-    other = Region(name="Europe", code="EU")
-    db_session.add(other)
-    db_session.flush()
-    team_id = db_session.scalar(
-        select(TeamSeason.team_id).where(TeamSeason.id == full_team["ts_id"])
+def test_empty_cohort_propagates(db_session, full_team, monkeypatch):
+    # lista_for_cohort retorna [] -> RatingService lança EmptyCohort
+    from src.performance.infrastructure.sqlalchemy.player_season_repository import (
+        SqlAlchemyPlayerSeasonRepository,
     )
-    db_session.execute(update(Team).where(Team.id == team_id).values(region_id=other.id))
-    db_session.flush()
+    monkeypatch.setattr(
+        SqlAlchemyPlayerSeasonRepository,
+        "list_for_cohort",
+        lambda self, *a, **k: [],
+    )
     with pytest.raises(EmptyCohort):
         SqlAlchemyTeamStrengthSource(db_session).role_overalls(full_team["ts_id"])
