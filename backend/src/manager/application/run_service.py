@@ -17,6 +17,7 @@ from src.shared_kernel.value_objects import Role
 _DRAFTING = "DRAFTING"
 _ROSTER_LOCKED = "ROSTER_LOCKED"
 _ABANDONED = "ABANDONED"
+_INITIAL_REROLLS = 3
 
 # seed cabe num BIGINT com sinal (coluna manager_runs.seed): mascara p/ 63 bits.
 _MASK63 = 0x7FFFFFFFFFFFFFFF
@@ -47,6 +48,9 @@ class CardNotInPack(Exception):
         super().__init__(f"carta {player_season_id} não está na mão atual")
         self.player_season_id = player_season_id
         self.role = role
+
+
+CardNotInHand = CardNotInPack
 
 
 @dataclass(frozen=True)
@@ -134,7 +138,7 @@ class RunService:
             run.status = _ROSTER_LOCKED
 
         self._runs.save(run)
-        return self._view(run)
+        return self._view(run, pools_by_role=pools_by_role)
 
     def reroll(self, run_id: int, role: Role | None = None) -> RunView:
         run = self._require(run_id)
@@ -173,7 +177,7 @@ class RunService:
         open_roles: list[Role],
         pools_by_role: dict[Role, list[PoolCard]],
     ) -> list[PoolCard]:
-        rerolls_used = 3 - run.rerolls_remaining
+        rerolls_used = _INITIAL_REROLLS - run.rerolls_remaining
         already_picked_psids = {
             s.picked_player_season_id
             for s in run.slots
@@ -198,10 +202,15 @@ class RunService:
             already_picked_player_ids,
         )
 
-    def _view(self, run: ManagerRun) -> RunView:
+    def _view(
+        self,
+        run: ManagerRun,
+        pools_by_role: dict[Role, list[PoolCard]] | None = None,
+    ) -> RunView:
         round_num = 1 + sum(1 for s in run.slots if s.picked_player_season_id is not None)
         open_roles = [s.role for s in _ordered_slots(run) if s.picked_player_season_id is None]
-        pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
+        if pools_by_role is None:
+            pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
 
         if run.status == _DRAFTING and open_roles:
             hand_pool_cards = self._current_hand_pool_cards(run, round_num, open_roles, pools_by_role)

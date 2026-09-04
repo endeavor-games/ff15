@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from interfaces.api.deps import get_session
 from src.manager.application.ports import Card
 from src.manager.application.run_service import (
+    CardNotInHand,
     CardNotInPack,
     NoRerollsLeft,
     RunNotDrafting,
@@ -48,15 +49,16 @@ class CardOut(BaseModel):
 class SlotOut(BaseModel):
     role: str
     picked: CardOut | None
-    pack: list[CardOut] | None
 
 
 class RunOut(BaseModel):
     id: int
     seed: int
     status: str
+    round: int
     rerolls_remaining: int
     slots: list[SlotOut]
+    hand: list[CardOut] | None
 
 
 class RunSummaryOut(BaseModel):
@@ -83,15 +85,19 @@ def _card_out(c: Card | None) -> CardOut | None:
 
 def _run_out(v: RunView) -> RunOut:
     return RunOut(
-        id=v.id, seed=v.seed, status=v.status, rerolls_remaining=v.rerolls_remaining,
+        id=v.id,
+        seed=v.seed,
+        status=v.status,
+        round=v.round,
+        rerolls_remaining=v.rerolls_remaining,
         slots=[
             SlotOut(
                 role=s.role.value,
                 picked=_card_out(s.picked),
-                pack=None if s.pack is None else [_card_out(c) for c in s.pack],
             )
             for s in v.slots
         ],
+        hand=None if v.hand is None else [_card_out(c) for c in v.hand],
     )
 
 
@@ -116,22 +122,44 @@ def get_run(run_id: int, session: Session = Depends(get_session)) -> RunOut:
         raise HTTPException(status_code=404, detail="run não existe") from None
 
 
-@router.post("/{run_id}/slots/{role}/pick", response_model=RunOut)
-def pick(
-    run_id: int, role: Role, body: PickIn, session: Session = Depends(get_session)
-) -> RunOut:
+@router.post("/{run_id}/pick", response_model=RunOut)
+def pick(run_id: int, body: PickIn, session: Session = Depends(get_session)) -> RunOut:
     try:
-        return _run_out(_service(session).pick(run_id, role, body.player_season_id))
+        return _run_out(_service(session).pick(run_id, body.player_season_id))
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (RunNotDrafting, SlotAlreadyPicked) as e:
         raise HTTPException(status_code=409, detail=str(e)) from None
-    except CardNotInPack as e:
+    except (CardNotInPack, CardNotInHand) as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
 
 
-@router.post("/{run_id}/slots/{role}/reroll", response_model=RunOut)
-def reroll(
+@router.post("/{run_id}/slots/{role}/pick", response_model=RunOut, deprecated=True)
+def pick_slot_deprecated(
+    run_id: int, role: Role, body: PickIn, session: Session = Depends(get_session)
+) -> RunOut:
+    try:
+        return _run_out(_service(session).pick(run_id, body.player_season_id, role))
+    except RunNotFound:
+        raise HTTPException(status_code=404, detail="run não existe") from None
+    except (RunNotDrafting, SlotAlreadyPicked) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
+    except (CardNotInPack, CardNotInHand) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+
+
+@router.post("/{run_id}/reroll", response_model=RunOut)
+def reroll(run_id: int, session: Session = Depends(get_session)) -> RunOut:
+    try:
+        return _run_out(_service(session).reroll(run_id))
+    except RunNotFound:
+        raise HTTPException(status_code=404, detail="run não existe") from None
+    except (RunNotDrafting, SlotAlreadyPicked, NoRerollsLeft) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
+
+
+@router.post("/{run_id}/slots/{role}/reroll", response_model=RunOut, deprecated=True)
+def reroll_slot_deprecated(
     run_id: int, role: Role, session: Session = Depends(get_session)
 ) -> RunOut:
     try:

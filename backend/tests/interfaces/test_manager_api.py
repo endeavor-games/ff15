@@ -33,42 +33,84 @@ def test_full_draft_flow(client):
     run = r.json()
     assert run["status"] == "DRAFTING"
     assert run["rerolls_remaining"] == 3
+    assert run["round"] == 1
+    assert run["hand"] is not None and len(run["hand"]) == 5
     assert len(run["slots"]) == 5
+    assert all(s["picked"] is None for s in run["slots"])
     rid = run["id"]
 
-    # re-roll TOP
-    r = client.post(f"/runs/{rid}/slots/TOP/reroll")
+    # Global reroll
+    hand_before = [c["player_season_id"] for c in run["hand"]]
+    r = client.post(f"/runs/{rid}/reroll")
     assert r.status_code == 200
-    assert r.json()["rerolls_remaining"] == 2
+    run = r.json()
+    assert run["rerolls_remaining"] == 2
+    assert run["hand"] is not None and len(run["hand"]) == 5
+    hand_after = [c["player_season_id"] for c in run["hand"]]
+    assert hand_after != hand_before
 
-    # draftar os 5
-    run = client.get(f"/runs/{rid}").json()
-    for slot in run["slots"]:
-        pid = slot["pack"][0]["player_season_id"]
-        r = client.post(f"/runs/{rid}/slots/{slot['role']}/pick",
-                        json={"player_season_id": pid})
+    # Draft 5 rounds
+    for _ in range(5):
+        assert run["hand"] is not None and len(run["hand"]) > 0
+        pick_id = run["hand"][0]["player_season_id"]
+        r = client.post(f"/runs/{rid}/pick", json={"player_season_id": pick_id})
         assert r.status_code == 200
         run = r.json()
+
     assert run["status"] == "ROSTER_LOCKED"
+    assert run["hand"] is None
+    assert all(s["picked"] is not None for s in run["slots"])
 
 
 def test_errors(client):
     assert client.get("/runs/999999").status_code == 404
+    assert client.post("/runs/999999/pick", json={"player_season_id": 1}).status_code == 404
+    assert client.post("/runs/999999/reroll").status_code == 404
+
     rid = client.post("/runs", json={}).json()["id"]
-    assert client.post(f"/runs/{rid}/slots/TOP/pick",
-                       json={"player_season_id": 999999}).status_code == 422
-    assert client.post(f"/runs/{rid}/slots/NOTAROLE/reroll").status_code == 422
+
+    # 422 picking card not in hand
+    assert client.post(f"/runs/{rid}/pick", json={"player_season_id": 999999}).status_code == 422
+
+    # 422 invalid seed
     assert client.post("/runs", json={"seed": -1}).status_code == 422
 
-    # 409 — slot já escolhido não pode ser re-pick nem re-roll
+    # Exhaust rerolls then 409
+    assert client.post(f"/runs/{rid}/reroll").status_code == 200
+    assert client.post(f"/runs/{rid}/reroll").status_code == 200
+    assert client.post(f"/runs/{rid}/reroll").status_code == 200
+    assert client.post(f"/runs/{rid}/reroll").status_code == 409
+
+    # Complete draft to lock roster
     run = client.get(f"/runs/{rid}").json()
-    top = next(s for s in run["slots"] if s["role"] == "TOP")
-    pid = top["pack"][0]["player_season_id"]
-    assert client.post(f"/runs/{rid}/slots/TOP/pick",
-                       json={"player_season_id": pid}).status_code == 200
-    assert client.post(f"/runs/{rid}/slots/TOP/pick",
-                       json={"player_season_id": pid}).status_code == 409
-    assert client.post(f"/runs/{rid}/slots/TOP/reroll").status_code == 409
+    for _ in range(5):
+        assert run["hand"] is not None
+        pick_id = run["hand"][0]["player_season_id"]
+        run = client.post(f"/runs/{rid}/pick", json={"player_season_id": pick_id}).json()
+
+    assert run["status"] == "ROSTER_LOCKED"
+
+    # 409 picking on locked run
+    assert client.post(f"/runs/{rid}/pick", json={"player_season_id": 1}).status_code == 409
+
+    # 409 rerolling on locked run
+    assert client.post(f"/runs/{rid}/reroll").status_code == 409
+
+
+def test_cors_headers(client):
+    r = client.options(
+        "/runs",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert r.status_code == 200
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+    r = client.get("/health", headers={"Origin": "http://localhost:3000"})
+    assert r.status_code == 200
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:3000"
 
 
 def test_new_run_abandons_previous(client):
@@ -82,3 +124,19 @@ def test_list_runs(client):
     client.post("/runs", json={"seed": 2})
     runs = client.get("/runs").json()
     assert len(runs) >= 2 and "created_at" in runs[0]
+
+
+def test_deprecated_slot_endpoints(client):
+    r = client.post("/runs", json={"seed": 15})
+    rid = r.json()["id"]
+    r = client.post(f"/runs/{rid}/slots/TOP/reroll")
+    assert r.status_code == 200
+    assert r.json()["rerolls_remaining"] == 2
+
+    run = r.json()
+    top_card = next(c for c in run["hand"] if c["role"] == "TOP")
+    r = client.post(f"/runs/{rid}/slots/TOP/pick", json={"player_season_id": top_card["player_season_id"]})
+    assert r.status_code == 200
+    run = r.json()
+    top_slot = next(s for s in run["slots"] if s["role"] == "TOP")
+    assert top_slot["picked"]["player_season_id"] == top_card["player_season_id"]
