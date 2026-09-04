@@ -19,6 +19,7 @@ técnica:
 - **`competition`** — séries (matches Bo1/Bo3/Bo5), jogos, stats por jogo, timeline e objetivos, e a **liga**: `LeagueOrchestrator` simula uma season inteira (grupos snake + playoff cruzado) e serve `POST /leagues/{season_id}/simulate`, `GET /leagues/{season_id}/standings` e `GET /leagues/{season_id}/bracket`
 - **`rating`** — cálculo de overall (z-score → CDF, com shrinkage para cohorts pequenos) — `RatingService` liga a fórmula aos dados persistidos e serve `GET /rating/team-seasons/{id}` com cache read-through (`team_season_overall`).
 - **`simulation`** — motor de partida: score por fase, carry-over de estado, entrosamento (chemistry) — `MatchSimulator` orquestra a partida completa (série BoN, chemistry, narrative log) e serve `POST /simulation/matches`, persistindo em `matches`/`games`.
+- **`manager`** — Modo Manager: draft de cartas de pro-players por rodadas no Summoner's Rift e disputa do **Mundial dos Campeões** (Fase de Grupos MD1 + Playoffs MD3/MD5) contra 7 equipes de elite reais com cálculo de química e força adaptada.
 
 Cada contexto segue `domain/` → `application/` → `infrastructure/`. O
 domínio não conhece FastAPI. Os models SQLAlchemy 2.0 *são* as entidades de

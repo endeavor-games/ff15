@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-04 (após conclusão do Frontend Next.js M3 e Draft por Rodadas).
+Última atualização: 2026-09-04 (após conclusão do Torneio Mundial dos Campeões do Modo Manager — M3).
 
 ---
 
@@ -165,11 +165,11 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 2. **M2 — Run & Draft Backend (Mecânica e Persistência do Draft):** Concluído ✅
    - Tabelas `manager_runs`, `manager_run_slots`, algoritmo determinístico puro `draft_round_hand`, `RunService`, endpoints `/runs`, `/pick` e `/reroll` global.
    - *Adiantamento Frontend:* Tabuleiro de Summoner's Rift (`RiftBoard`), cards (`PlayerCard`), gaveta de draft (`DraftHand`) e fechamento de elenco (`RosterLockedView`). Remoção completa de seeds no front.
-3. **M3 — Torneio / Liga da Run (Fase de Grupos + Playoffs até a Grande Final):** Em Progresso 🚀
+3. **M3 — Torneio / Liga da Run (Fase de Grupos + Playoffs até a Grande Final):** Concluído ✅
    - **Objetivo:** O time draftado (`ROSTER_LOCKED`) disputa o Mundial dos Campeões contra 7 times de elite reais.
    - **Formato:** Fase de Grupos (MD1, 3 rodadas com simulação rodada a rodada) $\rightarrow$ Seeding cruzado $\rightarrow$ Playoffs com Quartas (MD3), Semifinais (MD3) e Grande Final (MD5).
-   - **Backend:** Tabela `manager_run_tournaments`, adapters de força/química para o time do manager, endpoints `POST /runs/{id}/tournament/start`, `POST /runs/{id}/tournament/play-round`, `GET /runs/{id}/tournament`.
-   - **Frontend:** Painel do Torneio (`TournamentDashboard`), tabelas dos Grupos A e B (`GroupStageView`), chave visual de mata-mata (`TournamentBracketView`) e modal de partida narrativo (`MatchResultModal`).
+   - **Backend:** Tabela `manager_run_tournaments`, adapters de força/química para o time do manager (`TournamentSimulator`, `ManagerTeamStrengthAdapter`, `ManagerChemistryAdapter`), serviço de torneio (`TournamentService`), endpoints `POST /runs/{id}/tournament/start`, `POST /runs/{id}/tournament/play-round`, `GET /runs/{id}/tournament`.
+   - **Frontend:** Painel do Torneio (`TournamentDashboard`), tabelas dos Grupos A e B (`GroupStageView`), chave visual de mata-mata (`TournamentBracketView`) e modal de partida narrativo (`MatchResultModal`). Integração com `RosterLockedView` e fluxo do `manager/page.tsx`.
 4. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳
    - Histórico de temporadas e títulos acumulados da carreira do usuário.
    - Efeitos sonoros / animações de glória de vitória no torneio.

@@ -448,22 +448,22 @@ rtk git commit -m "feat(frontend): integração completa do torneio no ciclo de 
 - Modify: `README.md`
 - Modify: `CLAUDE.md`
 
-- [ ] **Step 1: Rodar todas as suítes de teste de backend**
+- [x] **Step 1: Rodar todas as suítes de teste de backend**
 
 Run: `rtk python -m pytest tests/`
 Expected: 100% de aprovação em todos os testes.
 
-- [ ] **Step 2: Executar build de produção do frontend**
+- [x] **Step 2: Executar build de produção do frontend**
 
 Run (em `frontend/`): `rtk npm run build`
 Expected: Build gerado com sucesso.
 
-- [ ] **Step 3: Atualizar documentações**
+- [x] **Step 3: Atualizar documentações**
 
 - Atualizar `docs/TECH_DEBT.md` marcando M3 como concluído.
 - Atualizar `README.md` e `CLAUDE.md` com os endpoints do torneio e instruções de uso.
 
-- [ ] **Step 4: Commit final**
+- [x] **Step 4: Commit final**
 
 ```bash
 rtk git add docs/TECH_DEBT.md README.md CLAUDE.md
