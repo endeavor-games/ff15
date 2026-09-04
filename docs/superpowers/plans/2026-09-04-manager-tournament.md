@@ -241,7 +241,7 @@ rtk git commit -m "feat(manager): adapters de força e entrosamento para simula�
 - Create: `backend/src/manager/application/tournament_service.py`
 - Test: `backend/tests/manager/application/test_tournament_service.py`
 
-- [ ] **Step 1: Escrever testes do `TournamentService`**
+- [x] **Step 1: Escrever testes do `TournamentService`**
 
 Testar:
 - `start_tournament(run_id)`:
@@ -255,21 +255,21 @@ Testar:
 - `get_tournament(run_id)`:
   - Retorna o estado atualizado.
 
-- [ ] **Step 2: Rodar o teste para verificar falha**
+- [x] **Step 2: Rodar o teste para verificar falha**
 
 Run: `rtk python -m pytest tests/manager/application/test_tournament_service.py`
 Expected: FAIL
 
-- [ ] **Step 3: Implementar `TournamentRepo` e `TournamentService`**
+- [x] **Step 3: Implementar `TournamentRepo` e `TournamentService`**
 
 Implementar o serviço consumindo o repositório, os adapters e o motor de simulação.
 
-- [ ] **Step 4: Rodar os testes**
+- [x] **Step 4: Rodar os testes**
 
 Run: `rtk python -m pytest tests/manager/application/test_tournament_service.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/src/manager/infrastructure/sqlalchemy/tournament_repo.py backend/src/manager/application/tournament_service.py backend/tests/manager/application/test_tournament_service.py
