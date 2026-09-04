@@ -82,7 +82,11 @@ class RunService:
         if active is not None:
             active.status = _ABANDONED
             self._runs.save(active)
-        real_seed = seed if seed is not None else int.from_bytes(os.urandom(8), "big")
+        # seed cabe num BIGINT com sinal (coluna manager_runs.seed): mascara p/ 63 bits.
+        real_seed = (
+            seed if seed is not None
+            else int.from_bytes(os.urandom(8), "big") & ((1 << 63) - 1)
+        )
         run = self._runs.create(real_seed)
         return self._view(run)
 
