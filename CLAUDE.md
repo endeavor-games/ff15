@@ -13,6 +13,7 @@ pip install -e ".[dev]"
 alembic upgrade head                                 # aplica migrations
 python -m scripts.seed                               # popula dataset sintético
 python -m scripts.recompute_ratings                  # recomputa/cacheia overall dos times (team_season_overall)
+python -m scripts.etl_oracles_elixir --league LCK --years 2024,2025   # ingere CSV real da Oracle's Elixir (precisa do CSV em backend/data/oracles_elixir/)
 pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo
@@ -46,7 +47,7 @@ Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.0 + numpy/scipy) e `fr
 Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrastructure/`. Regra dura: **o domínio não importa FastAPI**; os models SQLAlchemy 2.0 são as próprias entidades (`domain/entities.py`), a matemática de `domain/services.py` opera sobre dicts e fica desacoplada do ORM. Repositórios são `Protocol` em `application/ports.py`, implementadas em `infrastructure/sqlalchemy/`. Routers FastAPI ficam fora de `src/`, em `interfaces/api/` (um por contexto — nenhum registrado ainda além de `/health`).
 
 - **`roster`** — estrutura competitiva. Chave de modelagem: o jogador se liga a um `TeamSeason` (participação de um time numa season), nunca direto ao `Team` — resolve transferências. `Player.home_region_id` (região de origem) é distinto de onde compete e alimenta o cálculo de entrosamento (identifica imports).
-- **`performance`** — perfil PRO (`PlayerSeasonProfile`, granularidade por split) e perfil SOLO QUEUE (`SoloQSnapshot`, snapshot datado) são sinais **separados e distintos** do mesmo jogador, não fundíveis. `PlayerSeasonProfile.as_metrics_dict()` produz o formato que o `OverallCalculator` consome.
+- **`performance`** — perfil PRO (`PlayerSeasonProfile`, granularidade por split) e perfil SOLO QUEUE (`SoloQSnapshot`, snapshot datado) são sinais **separados e distintos** do mesmo jogador, não fundíveis. `PlayerSeasonProfile.as_metrics_dict()` produz o formato que o `OverallCalculator` consome. `infrastructure/etl/` ingere dados reais: `oracles_elixir/` (CSV → `player_seasons` via `domain/etl.py` puro + `OracleElixirLoader`; `python -m scripts.etl_oracles_elixir`). Solo queue e bio de jogador (Riot API, Leaguepedia) ainda não implementados.
 - **`rating`** — `OverallCalculator.compute()` (`domain/services.py`): z-score da métrica dentro do cohort (role + season + região) → shrinkage para a `GLOBAL_BASELINE` quando o cohort é pequeno (`weight_local = n / (n + shrinkage_k)`, `shrinkage_k=15`) → soma ponderada por `ROLE_WEIGHTS[role]` → `norm.cdf` → escala 0-100. `RatingService` (`application/`) monta o cohort do banco via `PlayerSeasonRepository`, pega os titulares (`select_starters`: maior `games_played` por role), computa os 5 overalls + o geral (`TeamOverall`), e cacheia em `team_season_overall` com read-through (stale se `source_watermark < MAX(player_seasons.created_at)` da season). `POST /rating/recompute` / `python -m scripts.recompute_ratings` forçam o recompute.
 - **`simulation`** — motor de partida em 3 fases (`LANING` → `OBJECTIVES` → `TEAMFIGHT`):
   - `PhaseScorer.score()` agrega os 5 overalls de role num score de fase via `PHASE_WEIGHTS[phase]`.
@@ -56,7 +57,7 @@ Cinco contextos em `src/`, cada um com `domain/` → `application/` → `infrast
 
 - **`competition`** — séries, jogos, e a **liga**: `LeagueOrchestrator` (`application/`) simula uma season inteira — `GroupStage` (split snake por rating + round-robin BO3 de grupo), `StandingsCalculator` (wins → head-to-head → game diff → sorteio semeado), `PlayoffBracket` (cruzado, QF/SF BO3, Final BO5), `assign_final_standings`. Reusa `MatchSimulator` (contexto `simulation`) por partida e persiste via `SqlAlchemySimulatedMatchWriter` com `matches.stage`/`matches.round`. `league_runs` guarda o root seed por season (UNIQUE) pra reproduzir tie-breakers na leitura. `matches.stage IS NULL` = partida exhibition (`POST /simulation/matches`).
 
-- **`shared_kernel`** — enums `Role`, `Phase`, `DataSource`, espelhados nos ENUMs do schema.
+- **`shared_kernel`** — enums `Role`, `Phase`, `DataSource`, espelhados nos ENUMs do schema; `ExternalIdentity` (tabela `external_identity`), mapa id-externo → id nosso usado pelo ETL de ingestão.
 
 ### Constantes de tuning e o que ainda é placeholder
 
