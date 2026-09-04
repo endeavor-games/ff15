@@ -151,3 +151,30 @@ def test_draft_round_hand_exhausts_small_pool_gracefully():
         already_picked_player_ids={1, 2},
     )
     assert empty_hand == []
+
+
+def test_draft_round_hand_never_repeats_a_player_with_multiple_seasons():
+    # Pool onde jogadores têm múltiplas cartas (ex: Faker 2023 e 2024 no MID)
+    pools: dict[Role, list[PoolCard]] = {
+        Role.MID: [
+            PoolCard(player_season_id=1, player_id=10, overall=85.0, role=Role.MID),
+            PoolCard(player_season_id=2, player_id=10, overall=88.0, role=Role.MID),
+            PoolCard(player_season_id=3, player_id=20, overall=80.0, role=Role.MID),
+            PoolCard(player_season_id=4, player_id=20, overall=82.0, role=Role.MID),
+        ],
+        Role.TOP: [
+            PoolCard(player_season_id=5, player_id=30, overall=78.0, role=Role.TOP),
+            PoolCard(player_season_id=6, player_id=30, overall=81.0, role=Role.TOP),
+        ]
+    }
+    for seed in range(20):
+        hand = draft_round_hand(
+            seed=seed,
+            round_number=1,
+            rerolls_used=0,
+            open_roles=[Role.MID, Role.TOP],
+            pools_by_role=pools,
+            already_picked_player_ids=set(),
+        )
+        player_ids = [c.player_id for c in hand]
+        assert len(player_ids) == len(set(player_ids))

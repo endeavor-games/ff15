@@ -62,6 +62,11 @@ def draft_round_hand(
     pools_by_role: dict[Role, list[PoolCard]],
     already_picked_player_ids: set[int],
 ) -> list[PoolCard]:
+    """Retorna as 5 cartas (ou menos se esgotado) oferecidas na rodada atual.
+
+    Determinístico sobre (seed, round_number, rerolls_used).
+    Garante representação para as roles vagas e deduplicação por player_id.
+    """
     if not open_roles:
         return []
 
@@ -76,8 +81,8 @@ def draft_round_hand(
     hand: list[PoolCard] = []
     seen_in_hand: set[int] = set()
 
-    # Garantir pelo menos 1 carta de cada role aberta, se possível
-    roles_order = list(open_roles)
+    # Garantir pelo menos 1 carta de cada role aberta, se possível (ordem canônica antes do shuffle)
+    roles_order = sorted(open_roles, key=lambda r: r.value)
     rng.shuffle(roles_order)
 
     for r in roles_order:
