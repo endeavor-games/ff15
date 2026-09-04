@@ -92,6 +92,18 @@ export interface PlayoffTie {
   team_b_id: number;
   winner_id: number;
   match_id?: number | null;
+  games_a?: number | null;
+  games_b?: number | null;
+}
+
+export interface LeagueStandingsResponse {
+  groups: Record<string, Standing[]>;
+  final_standings: FinalStanding[];
+}
+
+export interface LeagueBracketResponse {
+  ties: PlayoffTie[];
+  champion_team_season_id: number;
 }
 
 export interface LeagueResult {

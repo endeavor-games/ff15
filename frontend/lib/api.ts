@@ -1,15 +1,29 @@
 import {
   Card,
+  LeagueBracketResponse,
   LeagueResult,
+  LeagueStandingsResponse,
   Run,
   RunSummary,
   Season,
   SimulateMatchRequest,
   SimulatedMatch,
-  Standing,
 } from "./types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public detail: unknown,
+    message?: string
+  ) {
+    super(message || (typeof detail === "string" ? detail : `HTTP ${status}`));
+    this.name = "ApiError";
+  }
+}
+
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+).replace(/\/$/, "");
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
@@ -22,18 +36,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    let errorDetail = `HTTP ${res.status}: ${res.statusText}`;
+    let detail: unknown = `HTTP ${res.status}: ${res.statusText}`;
     try {
       const data = await res.json();
-      if (typeof data.detail === "string") {
-        errorDetail = data.detail;
-      } else if (data.detail && typeof data.detail === "object") {
-        errorDetail = JSON.stringify(data.detail);
+      if (data && data.detail !== undefined) {
+        detail = data.detail;
       }
     } catch {
       // JSON parse fallback
     }
-    throw new Error(errorDetail);
+    const message =
+      typeof detail === "string" ? detail : JSON.stringify(detail);
+    throw new ApiError(res.status, detail, message);
   }
 
   return res.json() as Promise<T>;
@@ -83,12 +97,12 @@ export const api = {
     });
   },
 
-  async getLeagueStandings(seasonId: number): Promise<Record<string, Standing[]>> {
-    return request<Record<string, Standing[]>>(`/leagues/${seasonId}/standings`);
+  async getLeagueStandings(seasonId: number): Promise<LeagueStandingsResponse> {
+    return request<LeagueStandingsResponse>(`/leagues/${seasonId}/standings`);
   },
 
-  async getLeagueBracket(seasonId: number): Promise<unknown> {
-    return request<unknown>(`/leagues/${seasonId}/bracket`);
+  async getLeagueBracket(seasonId: number): Promise<LeagueBracketResponse> {
+    return request<LeagueBracketResponse>(`/leagues/${seasonId}/bracket`);
   },
 
   async simulateLeague(
