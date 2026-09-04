@@ -9,7 +9,7 @@ EXPECTED_TABLES = {
     "player_champion_pool_pro", "player_champion_pool_soloq",
     "matches", "games", "game_player_stats",
     "game_player_timeline_snapshots", "game_objectives",
-    "team_season_overall", "league_runs", "external_identity",
+    "team_season_overall", "player_season_overall", "league_runs", "external_identity",
 }
 
 
