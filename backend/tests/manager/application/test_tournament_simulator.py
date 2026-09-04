@@ -1,0 +1,271 @@
+from unittest.mock import MagicMock
+import pytest
+
+from src.manager.application.tournament_simulator import (
+    ManagerChemistryAdapter,
+    ManagerTeamStrengthAdapter,
+    TournamentSimulator,
+)
+from src.manager.domain.tournament import TournamentMatch
+from src.shared_kernel.value_objects import Role
+from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
+from src.simulation.domain.entities import SimulatedMatch
+
+_ROLES = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
+user_overalls = {r: 75.0 for r in _ROLES}
+opponent_overalls = {r: 70.0 for r in _ROLES}
+
+user_roster = [
+    {"team_id": 0, "splits_together": 1, "country": "BR", "home_region_id": 1}
+    for _ in range(5)
+]
+opponent_roster = [
+    {"team_id": 101, "splits_together": 2, "country": "KR", "home_region_id": 2}
+    for _ in range(5)
+]
+
+
+def test_manager_team_strength_adapter():
+    mock_base = MagicMock(spec=TeamStrengthSource)
+    mock_base.role_overalls.return_value = opponent_overalls
+    mock_base.label.return_value = "LOUD"
+    mock_base.season_id.return_value = 1
+
+    adapter = ManagerTeamStrengthAdapter(
+        user_overalls=user_overalls,
+        user_label="Seu Time",
+        base_strength=mock_base,
+    )
+
+    assert isinstance(adapter, TeamStrengthSource)
+
+    # For team_season_id == 0
+    assert adapter.role_overalls(0) == user_overalls
+    assert adapter.label(0) == "Seu Time"
+    assert adapter.season_id(0) is None
+    mock_base.role_overalls.assert_not_called()
+    mock_base.label.assert_not_called()
+    mock_base.season_id.assert_not_called()
+
+    # For team_season_id == 101
+    assert adapter.role_overalls(101) == opponent_overalls
+    mock_base.role_overalls.assert_called_once_with(101)
+
+    assert adapter.label(101) == "LOUD"
+    mock_base.label.assert_called_once_with(101)
+
+    assert adapter.season_id(101) == 1
+    mock_base.season_id.assert_called_once_with(101)
+
+    # If base_strength is None and called with team_season_id > 0, raises ValueError
+    adapter_no_base = ManagerTeamStrengthAdapter(
+        user_overalls=user_overalls,
+        user_label="Seu Time",
+        base_strength=None,
+    )
+    with pytest.raises(ValueError):
+        adapter_no_base.role_overalls(101)
+
+    with pytest.raises(ValueError):
+        adapter_no_base.label(101)
+
+    with pytest.raises(ValueError):
+        adapter_no_base.season_id(101)
+
+
+def test_manager_chemistry_adapter():
+    mock_base = MagicMock(spec=ChemistryRosterSource)
+    mock_base.roster.return_value = opponent_roster
+
+    adapter = ManagerChemistryAdapter(
+        user_roster=user_roster,
+        base_chemistry=mock_base,
+    )
+
+    assert isinstance(adapter, ChemistryRosterSource)
+
+    # For team_season_id == 0
+    assert adapter.roster(0) == user_roster
+    mock_base.roster.assert_not_called()
+
+    # For team_season_id == 101
+    assert adapter.roster(101) == opponent_roster
+    mock_base.roster.assert_called_once_with(101)
+
+    # If base_chemistry is None and called with team_season_id > 0, raises ValueError
+    adapter_no_base = ManagerChemistryAdapter(
+        user_roster=user_roster,
+        base_chemistry=None,
+    )
+    with pytest.raises(ValueError):
+        adapter_no_base.roster(101)
+
+
+def test_tournament_simulator_bo1_simulation():
+    mock_strength = MagicMock(spec=TeamStrengthSource)
+    mock_strength.role_overalls.side_effect = lambda tid: user_overalls if tid == 0 else opponent_overalls
+    mock_strength.label.side_effect = lambda tid: "Seu Time" if tid == 0 else "Opponent"
+    mock_strength.season_id.return_value = None
+
+    mock_chemistry = MagicMock(spec=ChemistryRosterSource)
+    mock_chemistry.roster.side_effect = lambda tid: user_roster if tid == 0 else opponent_roster
+
+    simulator = TournamentSimulator(
+        user_overalls=user_overalls,
+        user_roster=user_roster,
+        user_label="Seu Time",
+        base_strength=mock_strength,
+        base_chemistry=mock_chemistry,
+    )
+
+    match = TournamentMatch(
+        id="G_A_R1_1",
+        phase="GROUPS",
+        round_num=1,
+        group_name="A",
+        team_a_id=0,
+        team_b_id=101,
+        match_format="BO1",
+    )
+
+    result = simulator.simulate_match(match, seed=42)
+
+    assert isinstance(result, SimulatedMatch)
+    assert match.played is True
+    assert match.winner_id in (0, 101)
+    assert match.score_a + match.score_b == 1
+    assert (match.winner_id == 0 and match.score_a == 1) or (match.winner_id == 101 and match.score_b == 1)
+    assert isinstance(match.narrative_log, list)
+    assert len(match.narrative_log) > 0
+    assert all(isinstance(line, str) for line in match.narrative_log)
+
+
+def test_tournament_simulator_bo3_and_bo5():
+    mock_strength = MagicMock(spec=TeamStrengthSource)
+    mock_strength.role_overalls.return_value = opponent_overalls
+    mock_strength.label.return_value = "Opponent"
+
+    mock_chemistry = MagicMock(spec=ChemistryRosterSource)
+    mock_chemistry.roster.return_value = opponent_roster
+
+    simulator = TournamentSimulator(
+        user_overalls=user_overalls,
+        user_roster=user_roster,
+        base_strength=mock_strength,
+        base_chemistry=mock_chemistry,
+    )
+
+    # BO3
+    match_bo3 = TournamentMatch(
+        id="SF_1",
+        phase="SEMIS",
+        round_num=1,
+        group_name=None,
+        team_a_id=0,
+        team_b_id=101,
+        match_format="BO3",
+    )
+    simulator.simulate_match(match_bo3, seed=10)
+    assert match_bo3.played is True
+    assert (match_bo3.score_a, match_bo3.score_b) in [(2, 0), (2, 1), (0, 2), (1, 2)]
+    winning_score = max(match_bo3.score_a, match_bo3.score_b)
+    assert winning_score == 2
+    if match_bo3.score_a > match_bo3.score_b:
+        assert match_bo3.winner_id == match_bo3.team_a_id
+    else:
+        assert match_bo3.winner_id == match_bo3.team_b_id
+
+    # BO5
+    match_bo5 = TournamentMatch(
+        id="F_1",
+        phase="FINALS",
+        round_num=2,
+        group_name=None,
+        team_a_id=0,
+        team_b_id=101,
+        match_format="BO5",
+    )
+    simulator.simulate_match(match_bo5, seed=20)
+    assert match_bo5.played is True
+    assert (match_bo5.score_a, match_bo5.score_b) in [(3, 0), (3, 1), (3, 2), (0, 3), (1, 3), (2, 3)]
+    winning_score_bo5 = max(match_bo5.score_a, match_bo5.score_b)
+    assert winning_score_bo5 == 3
+    if match_bo5.score_a > match_bo5.score_b:
+        assert match_bo5.winner_id == match_bo5.team_a_id
+    else:
+        assert match_bo5.winner_id == match_bo5.team_b_id
+
+
+def test_tournament_simulator_deterministic_with_seed():
+    def make_simulator():
+        mock_strength = MagicMock(spec=TeamStrengthSource)
+        mock_strength.role_overalls.return_value = opponent_overalls
+        mock_strength.label.return_value = "Opponent"
+        mock_chemistry = MagicMock(spec=ChemistryRosterSource)
+        mock_chemistry.roster.return_value = opponent_roster
+        return TournamentSimulator(
+            user_overalls=user_overalls,
+            user_roster=user_roster,
+            base_strength=mock_strength,
+            base_chemistry=mock_chemistry,
+        )
+
+    sim1 = make_simulator()
+    match1 = TournamentMatch(
+        id="M1",
+        phase="GROUPS",
+        round_num=1,
+        group_name="A",
+        team_a_id=0,
+        team_b_id=101,
+        match_format="BO3",
+    )
+    res1 = sim1.simulate_match(match1, seed=12345)
+
+    sim2 = make_simulator()
+    match2 = TournamentMatch(
+        id="M1",
+        phase="GROUPS",
+        round_num=1,
+        group_name="A",
+        team_a_id=0,
+        team_b_id=101,
+        match_format="BO3",
+    )
+    res2 = sim2.simulate_match(match2, seed=12345)
+
+    assert match1.winner_id == match2.winner_id
+    assert match1.score_a == match2.score_a
+    assert match1.score_b == match2.score_b
+    assert match1.narrative_log == match2.narrative_log
+    assert [g.winner_is_a for g in res1.games] == [g.winner_is_a for g in res2.games]
+
+
+def test_tournament_simulator_user_as_team_b():
+    mock_strength = MagicMock(spec=TeamStrengthSource)
+    mock_strength.role_overalls.return_value = opponent_overalls
+    mock_strength.label.return_value = "Opponent"
+    mock_chemistry = MagicMock(spec=ChemistryRosterSource)
+    mock_chemistry.roster.return_value = opponent_roster
+
+    simulator = TournamentSimulator(
+        user_overalls=user_overalls,
+        user_roster=user_roster,
+        base_strength=mock_strength,
+        base_chemistry=mock_chemistry,
+    )
+
+    match = TournamentMatch(
+        id="M2",
+        phase="GROUPS",
+        round_num=1,
+        group_name="A",
+        team_a_id=101,
+        team_b_id=0,
+        match_format="BO1",
+    )
+    res = simulator.simulate_match(match, seed=42)
+    expected_winner = match.team_a_id if res.winner_is_a else match.team_b_id
+    assert match.winner_id == expected_winner
+    assert match.score_a == res.wins_a
+    assert match.score_b == res.wins_b
