@@ -19,9 +19,27 @@ from src.manager.application.run_service import (
     RunView,
     SlotAlreadyPicked,
 )
+from src.manager.application.tournament_service import (
+    RoundPlayResult,
+    RunNotFound as TournamentRunNotFound,
+    TournamentAlreadyCompleted,
+    TournamentAlreadyExists,
+    TournamentNotFound,
+    TournamentService,
+    TournamentStartInvalidStatus,
+)
+from src.manager.domain.entities import ManagerRunTournament
+from src.manager.domain.tournament import TournamentMatch
 from src.manager.infrastructure.sqlalchemy.card_pool_repo import SqlAlchemyCardPoolRepo
 from src.manager.infrastructure.sqlalchemy.run_repo import SqlAlchemyRunRepo
+from src.manager.infrastructure.sqlalchemy.tournament_repo import SqlAlchemyTournamentRepo
 from src.shared_kernel.value_objects import Role
+from src.simulation.infrastructure.sqlalchemy.chemistry_roster_source import (
+    SqlAlchemyChemistryRosterSource,
+)
+from src.simulation.infrastructure.sqlalchemy.team_strength_source import (
+    SqlAlchemyTeamStrengthSource,
+)
 
 router = APIRouter(prefix="/runs", tags=["manager"])
 
@@ -66,6 +84,65 @@ class RunSummaryOut(BaseModel):
     seed: int
     status: str
     created_at: datetime
+
+
+class TournamentTeamOut(BaseModel):
+    id: int
+    name: str
+    is_user: bool
+    overall: float
+    chemistry: float
+    team_season_id: int | None = None
+
+
+class TournamentMatchOut(BaseModel):
+    id: str
+    phase: str
+    round_num: int
+    group_name: str | None = None
+    team_a_id: int
+    team_b_id: int
+    match_format: str
+    played: bool
+    winner_id: int | None = None
+    score_a: int = 0
+    score_b: int = 0
+    narrative_log: list[str] | None = None
+
+
+class GroupStandingOut(BaseModel):
+    team_id: int
+    team_name: str
+    is_user: bool
+    wins: int
+    losses: int
+    game_diff: int
+    rank: int
+
+
+class TournamentStateOut(BaseModel):
+    phase: str
+    current_round: int
+    teams: list[TournamentTeamOut]
+    matches: list[TournamentMatchOut]
+    standings: dict[str, list[GroupStandingOut]]
+    champion_id: int | None = None
+    user_final_rank: str | None = None
+
+
+class TournamentOut(BaseModel):
+    id: int
+    run_id: int
+    current_phase: str
+    current_round: int
+    state_data: TournamentStateOut
+    created_at: datetime
+    updated_at: datetime
+
+
+class PlayRoundOut(BaseModel):
+    tournament: TournamentOut
+    last_user_match: TournamentMatchOut | None
 
 
 def _service(session: Session) -> RunService:
@@ -178,3 +255,80 @@ def reroll_slot_deprecated(
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (RunNotDrafting, SlotAlreadyPicked, NoRerollsLeft) as e:
         raise HTTPException(status_code=409, detail=str(e)) from None
+
+
+def _tournament_service(session: Session) -> TournamentService:
+    return TournamentService(
+        runs=SqlAlchemyRunRepo(session),
+        tournaments=SqlAlchemyTournamentRepo(session),
+        cards=SqlAlchemyCardPoolRepo(session),
+        strength_source=SqlAlchemyTeamStrengthSource(session),
+        chemistry_source=SqlAlchemyChemistryRosterSource(session),
+    )
+
+
+def _tournament_out(t: ManagerRunTournament) -> TournamentOut:
+    return TournamentOut(
+        id=t.id,
+        run_id=t.run_id,
+        current_phase=t.current_phase,
+        current_round=t.current_round,
+        state_data=TournamentStateOut(**t.state_data),
+        created_at=t.created_at,
+        updated_at=t.updated_at,
+    )
+
+
+def _match_out(m: TournamentMatch | None) -> TournamentMatchOut | None:
+    if m is None:
+        return None
+    return TournamentMatchOut(
+        id=m.id,
+        phase=m.phase,
+        round_num=m.round_num,
+        group_name=m.group_name,
+        team_a_id=m.team_a_id,
+        team_b_id=m.team_b_id,
+        match_format=m.match_format,
+        played=m.played,
+        winner_id=m.winner_id,
+        score_a=m.score_a,
+        score_b=m.score_b,
+        narrative_log=m.narrative_log,
+    )
+
+
+@router.post("/{run_id}/tournament/start", response_model=TournamentOut)
+def start_tournament(run_id: int, session: Session = Depends(get_session)) -> TournamentOut:
+    try:
+        out = _tournament_out(_tournament_service(session).start_tournament(run_id))
+        session.commit()
+        return out
+    except (RunNotFound, TournamentRunNotFound):
+        raise HTTPException(status_code=404, detail="run não existe") from None
+    except (TournamentStartInvalidStatus, TournamentAlreadyExists) as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
+
+
+@router.get("/{run_id}/tournament", response_model=TournamentOut)
+def get_tournament(run_id: int, session: Session = Depends(get_session)) -> TournamentOut:
+    try:
+        return _tournament_out(_tournament_service(session).get_tournament(run_id))
+    except (TournamentNotFound, RunNotFound, TournamentRunNotFound):
+        raise HTTPException(status_code=404, detail="torneio não existe") from None
+
+
+@router.post("/{run_id}/tournament/play-round", response_model=PlayRoundOut)
+def play_tournament_round(run_id: int, session: Session = Depends(get_session)) -> PlayRoundOut:
+    try:
+        res = _tournament_service(session).play_next_round(run_id)
+        session.commit()
+        return PlayRoundOut(
+            tournament=_tournament_out(res.tournament),
+            last_user_match=_match_out(res.last_user_match),
+        )
+    except (RunNotFound, TournamentRunNotFound, TournamentNotFound):
+        raise HTTPException(status_code=404, detail="run ou torneio não existe") from None
+    except TournamentAlreadyCompleted as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
+

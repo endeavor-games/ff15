@@ -17,6 +17,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    op.alter_column(
+        "manager_runs",
+        "status",
+        existing_type=sa.String(length=16),
+        type_=sa.String(length=32),
+    )
     op.create_table(
         "manager_run_tournaments",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -34,3 +40,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("manager_run_tournaments")
+    op.alter_column(
+        "manager_runs",
+        "status",
+        existing_type=sa.String(length=32),
+        type_=sa.String(length=16),
+    )
