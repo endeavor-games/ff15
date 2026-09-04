@@ -71,6 +71,16 @@ export interface Season {
   region: string;
 }
 
+export interface TeamSeason {
+  id: number;
+  team_id: number;
+  team_name: string;
+  team_acronym: string;
+  season_id: number;
+  season_name: string;
+}
+
+
 export interface Standing {
   team_season_id: number;
   wins: number;

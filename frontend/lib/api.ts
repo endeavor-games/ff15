@@ -8,6 +8,7 @@ import {
   Season,
   SimulateMatchRequest,
   SimulatedMatch,
+  TeamSeason,
 } from "./types";
 
 export class ApiError extends Error {
@@ -88,6 +89,10 @@ export const api = {
 
   async listSeasons(): Promise<Season[]> {
     return request<Season[]>("/roster/seasons");
+  },
+
+  async listTeamSeasons(): Promise<TeamSeason[]> {
+    return request<TeamSeason[]>("/roster/team-seasons");
   },
 
   async simulateMatch(req: SimulateMatchRequest): Promise<SimulatedMatch> {

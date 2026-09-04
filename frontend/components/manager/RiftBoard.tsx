@@ -317,8 +317,8 @@ export function RiftBoard({
         return (
           <div
             key={role}
-            role="button"
-            tabIndex={0}
+            role={onSlotClick ? "button" : undefined}
+            tabIndex={onSlotClick ? 0 : undefined}
             onClick={() => onSlotClick?.(role)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
