@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.rating.application.ports import TeamSeasonRef
-from src.roster.domain.entities import League, Season, TeamSeason
+from src.roster.domain.entities import Team, TeamSeason
 
 
 class SqlAlchemyTeamSeasonDirectory:
@@ -17,9 +17,8 @@ class SqlAlchemyTeamSeasonDirectory:
 
     def resolve(self, team_season_id: int) -> TeamSeasonRef | None:
         row = self._session.execute(
-            select(TeamSeason.season_id, League.region_id)
-            .join(Season, Season.id == TeamSeason.season_id)
-            .join(League, League.id == Season.league_id)
+            select(TeamSeason.season_id, Team.region_id)
+            .join(Team, Team.id == TeamSeason.team_id)
             .where(TeamSeason.id == team_season_id)
         ).first()
         if row is None:

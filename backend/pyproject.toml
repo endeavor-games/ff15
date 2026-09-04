@@ -26,6 +26,9 @@ testpaths = ["tests"]
 markers = [
     "db: teste que precisa de PostgreSQL no ar (docker compose up -d db)",
 ]
+filterwarnings = [
+    "ignore::DeprecationWarning:pytest_asyncio.*",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src", "interfaces"]

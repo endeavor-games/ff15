@@ -34,17 +34,19 @@ class SeasonHasNoData(Exception):
 class EmptyCohort(Exception):
     """Nenhum player_season no cohort (role + season + região) do titular.
 
-    Acontece com dado real quando a região do time difere da região da liga
-    (FKs distintas): `list_for_cohort` volta `[]`, o shrinkage cai 100% na
-    GLOBAL_BASELINE e o overall resultante não tem base local nenhuma. Melhor
-    falhar do que cachear um número plausível-mas-sem-base."""
+    Guard defensivo: pós-TD-1 isso é inalcançável com o schema atual — o titular
+    é sempre membro do próprio cohort (`list_for_cohort` filtra pelos mesmos três
+    predicados que ele satisfaz por construção). Mantido para proteger contra
+    regressão futura na definição de cohort; se disparar, o shrinkage cairia 100%
+    na GLOBAL_BASELINE e o overall não teria base local nenhuma."""
 
     def __init__(self, role: Role, team_season_id: int) -> None:
         self.role = role
         self.team_season_id = team_season_id
         super().__init__(
             f"cohort vazio para role {role.value} "
-            f"(team_season {team_season_id}) — região do time ≠ região da liga?"
+            f"(team_season {team_season_id}) — não deveria ocorrer para um "
+            f"titular válido (guard defensivo)"
         )
 
 
