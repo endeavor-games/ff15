@@ -160,7 +160,7 @@ rtk git commit -m "feat(manager): modelo e migration 0008 para manager_run_tourn
 - Create: `backend/src/manager/domain/tournament.py`
 - Test: `backend/tests/manager/domain/test_tournament.py`
 
-- [ ] **Step 1: Escrever testes unitários em `tests/manager/domain/test_tournament.py`**
+- [x] **Step 1: Escrever testes unitários em `tests/manager/domain/test_tournament.py`**
 
 Testar:
 - `create_tournament_state`: gera 2 grupos de 4 times (Seu Time no Grupo A + 7 adversários), 3 rodadas com 2 jogos por rodada em cada grupo.
@@ -168,12 +168,12 @@ Testar:
 - `build_playoff_bracket`: gera Quartas de Final cruzadas (1ºA x 4ºB, 2ºA x 3ºB, 1ºB x 4ºA, 2ºB x 3ºA) no formato BO3.
 - `advance_playoff_bracket`: avança vencedores para Semifinais (BO3) e Grande Final (BO5).
 
-- [ ] **Step 2: Rodar o teste para verificar falha**
+- [x] **Step 2: Rodar o teste para verificar falha**
 
 Run: `rtk python -m pytest tests/manager/domain/test_tournament.py`
 Expected: FAIL com `ModuleNotFoundError: No module named 'src.manager.domain.tournament'`
 
-- [ ] **Step 3: Implementar `src/manager/domain/tournament.py`**
+- [x] **Step 3: Implementar `src/manager/domain/tournament.py`**
 
 Implementar classes puras (sem SQLAlchemy nem FastAPI):
 - `TournamentTeam(id: int, name: str, is_user: bool, overall: float, chemistry: float, team_season_id: int | None)`
@@ -182,12 +182,12 @@ Implementar classes puras (sem SQLAlchemy nem FastAPI):
 - `PlayoffSeries(slot: str, round_num: int, fmt: str, team_a_id: int | None, team_b_id: int | None, winner_id: int | None, score_a: int, score_b: int, played: bool)`
 - Funções: `create_initial_tournament_state`, `calculate_group_standings`, `create_playoff_bracket`, `advance_playoffs`.
 
-- [ ] **Step 4: Rodar os testes de domínio**
+- [x] **Step 4: Rodar os testes de domínio**
 
 Run: `rtk python -m pytest tests/manager/domain/test_tournament.py`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 rtk git add backend/src/manager/domain/tournament.py backend/tests/manager/domain/test_tournament.py

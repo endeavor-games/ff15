@@ -4,7 +4,7 @@ Pure domain model and business rules: no database or FastAPI imports.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 
 
 @dataclass
@@ -208,8 +208,8 @@ def calculate_group_standings(
             diff_a = m.score_a - m.score_b
             diff_b = m.score_b - m.score_a
         else:
-            diff_a = 1 if m.winner_id == m.team_a_id else -1
-            diff_b = 1 if m.winner_id == m.team_b_id else -1
+            diff_a = 1 if m.winner_id == m.team_a_id else (-1 if m.winner_id == m.team_b_id else 0)
+            diff_b = 1 if m.winner_id == m.team_b_id else (-1 if m.winner_id == m.team_a_id else 0)
 
         if team_a_in:
             if m.winner_id == m.team_a_id:
