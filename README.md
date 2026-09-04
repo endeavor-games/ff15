@@ -47,7 +47,7 @@ frontend/                 # Next.js + TypeScript + Tailwind
 docker compose up -d db            # PostgreSQL 16
 cd backend
 pip install -e ".[dev]"
-alembic upgrade head               # cria schema (18 tabelas, 7 enums)
+alembic upgrade head               # cria schema (19 tabelas, 7 enums)
 python -m scripts.seed             # popula dataset sintético (~600 player_seasons)
 python -m scripts.recompute_ratings   # popula o cache de overall (team_season_overall)
 pytest                             # suíte completa (precisa do Postgres pros testes @pytest.mark.db)
@@ -76,4 +76,4 @@ League of Legends e Riot Games são marcas registradas da Riot Games, Inc.
 
 ## Status
 
-MVP do motor de simulação foi fechado: dataset → overall → simulação → resultado + narrative log. A fórmula de overall, a agregação por fase, o carry-over de estado e o sistema de entrosamento foram validados com dados sintéticos (ver `backend/tests/`). O ETL de ingestão de dados reais (Leaguepedia, Riot API, Oracle's Elixir) segue como trabalho futuro.
+MVP do motor de simulação foi fechado: dataset → overall → simulação → resultado + narrative log. A fórmula de overall, a agregação por fase, o carry-over de estado e o sistema de entrosamento foram validados com dados sintéticos (ver `backend/tests/`). O ETL de ingestão da Oracle's Elixir está implementado (`python -m scripts.etl_oracles_elixir`, CSVs anuais em `backend/data/oracles_elixir/`); os ETLs de Riot API e Leaguepedia seguem como trabalho futuro.

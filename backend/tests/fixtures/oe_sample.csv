@@ -1,0 +1,10 @@
+gameid,datacompleteness,league,year,split,date,patch,position,playerid,playername,teamid,teamname,champion,result,kills,deaths,assists,teamkills,gamelength,minionkills,monsterkills,visionscore,earnedgoldshare,damageshare
+G1,complete,LCK,2024,Spring,2024-01-17 09:00:00,14.01,mid,oe:player:faker,Faker,oe:team:t1,T1,Azir,1,4,1,6,15,1800,280,20,45,0.25,0.30
+G1,complete,LCK,2024,Spring,2024-01-17 09:00:00,14.01,top,oe:player:zeus,Zeus,oe:team:t1,T1,Gnar,1,2,2,8,15,1740,300,12,28,0.24,0.22
+G1,complete,LCK,2024,Spring,2024-01-17 09:00:00,14.01,team,oe:team:t1,T1,oe:team:t1,T1,,1,15,8,40,15,1800,,,,,
+G2,complete,LCK,2024,Spring,2024-01-24 09:00:00,14.03,mid,oe:player:faker,Faker,oe:team:t1,T1,Orianna,0,2,3,4,10,1500,240,16,33,0.23,0.28
+G2,complete,LCK,2024,Spring,2024-01-24 09:00:00,14.03,top,oe:player:zeus,Zeus,oe:team:t1,T1,Jax,0,1,4,3,10,1500,260,10,25,0.22,0.24
+G3,partial,LCK,2024,Spring,2024-02-01 09:00:00,14.04,mid,oe:player:faker,Faker,oe:team:t1,T1,Ryze,1,3,1,5,12,1600,250,15,30,0.24,0.27
+G4,complete,LPL,2024,Spring,2024-01-18 09:00:00,14.01,mid,oe:player:knight,Knight,oe:team:blg,BLG,Aurora,1,5,2,7,18,1900,300,25,40,0.27,0.33
+G5,complete,LCK,2024,Spring,2024-02-08 09:00:00,14.05,jng,oe:player:oner,Oner,oe:team:t1,T1,Viego,1,3,2,10,20,1700,60,180,55,0.20,0.18
+G6,complete,LCK,2024,Spring,2024-02-15 09:00:00,14.05,bot,oe:player:gumayusi,Gumayusi,oe:team:t1,T1,Jinx,1,6,1,4,14,1650,320,8,,0.30,0.26

@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-03 (após merge de A, C, B, D).
+Última atualização: 2026-09-03 (após merge de E1).
 
 ---
 
@@ -69,6 +69,51 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Impacto:** correto pro formato atual (todo par intra-grupo joga). Quebra silenciosamente se o formato de grupo virar parcial (nem todo par se enfrenta) — grupos se fundem ou racham no grafo.
 - **Fix:** persistir a associação grupo→time explicitamente (coluna em `matches` ou tabela de bracket), em vez de derivar do grafo de jogos.
 - **Origem:** sub-projeto D, review final.
+
+### TD-24 — Dados OE não têm bio de jogador: `home_region_id` = região de competição, `country` = NULL
+- **Onde:** `performance/infrastructure/etl/oracles_elixir/loader.py::_get_player_id` — `Player` criado com `country=None`, `home_region_id=<região da liga>`, `birth_year`/`debut_year` = NULL.
+- **Impacto:** `ChemistryCalculator` (contexto `simulation`) trata todo jogador como nativo — some o bônus/penalidade de import, e o de mesma-nacionalidade fica indefinido (`None == None`; ver TD-2). Import detection do roster fica cega.
+- **Fix:** fatia E3 (Leaguepedia/Cargo) traz país, região de origem e idade; o loader de E3 faz `UPDATE` nos `players` já criados por E1, casando por `external_identity` (Leaguepedia adiciona a sua própria linha; precisa de um join playername ou uma etapa de reconciliação).
+- **Destrava em:** E3.
+- **Origem:** sub-projeto E1.
+
+### TD-25 — `team_seasons.final_standing` = NULL pra dados OE
+- **Onde:** `loader.py::_get_team_season_id` — sempre `final_standing=None`.
+- **Impacto:** nenhum consumidor em `rating`/`simulation` lê standings reais (só liga simulada escreve/lê). Um futuro "histórico de títulos" ou features de manager precisariam.
+- **Fix:** derivar de resultados de playoff no próprio CSV OE, ou do W-L de regular season (a OE tem `playoffs` e `result` por game).
+- **Origem:** sub-projeto E1.
+
+### TD-26 — `champions.primary_class` = `DEFAULT_CLASS` fora do mapa curado
+- **Onde:** `performance/infrastructure/etl/oracles_elixir/champion_class.py` — `CHAMPION_CLASS` cobre ~70 campeões; o resto cai em `FIGHTER`.
+- **Impacto:** nulo hoje — **nada lê `champions.primary_class`**. Vira relevante se a simulação passar a usar classe de campeão (draft, counters).
+- **Fix:** completar o mapa à mão, ou (quando E permitir HTTP) puxar de Data Dragon `championFull.json`.
+- **Origem:** sub-projeto E1.
+
+### TD-27 — `teams.short_code` derivado por slug do `teamname`
+- **Onde:** `loader.py::_slug` — iniciais das palavras, fallback 4 chars; colisão resolve com sufixo numérico.
+- **Impacto:** `short_code` pode não bater com o acrônimo oficial do time (ex: "Dplus KIA" → "DK" ok, mas "Bilibili Gaming" → "BG" e não "BLG"). Só cosmético — nada faz lookup por `short_code`.
+- **Correlato:** `loader.py::_get_team_id` nunca faz `UPDATE` em `teams.name` quando o time renomeia (diferente de `players.handle`, que é atualizado). Um org renomeado ("DWG KIA" → "Dplus KIA") mantém o `teams.name` antigo pra sempre. Spec §6.4 só exigiu o update do handle, então é conforme — mas a assimetria fica registrada aqui.
+- **Fix:** mapa curado `oe:team:... -> acrônimo` ou coluna `official_acronym` nullable; e/ou espelhar o update de nome que o player já faz.
+- **Origem:** sub-projeto E1.
+
+### TD-28 — `external_identity.entity_id` sem FK (polimórfico)
+- **Onde:** `shared_kernel/identity.py` — `entity_id` aponta pra `players.id` / `teams.id` / `champions.id` conforme `entity_type`, sem `ForeignKeyConstraint`.
+- **Impacto:** deletar um `Player`/`Team`/`Champion` deixa uma linha órfã em `external_identity`; o resolver então devolveria um id que não existe mais.
+- **Fix:** trigger de validação por `entity_type`, ou trocar por tabelas de mapeamento por tipo (`player_external_id` etc.) com FK real e `ON DELETE CASCADE`.
+- **Origem:** sub-projeto E1.
+
+### TD-29 — `GLOBAL_BASELINE` real: destravou mas exige ≥3 regiões
+- **Onde:** `rating/domain/services.py` — `GLOBAL_BASELINE` é placeholder `TODO(etl)`.
+- **Impacto:** com dado OE de uma liga só, um recompute enviesaria a baseline pra aquela região. Enquanto E1 não expandir, o placeholder é mais seguro.
+- **Fix:** `scripts/recompute_baseline` (mean/std de cada métrica sobre `player_seasons` com `source != MANUAL`) → tabela `metric_baseline` (uma linha por métrica), lida pelo `OverallCalculator` com o dict atual como fallback. Rodar só depois de ingerir ≥3 regiões.
+- **Destrava em:** E1 expandido (≥3 ligas ingeridas).
+- **Origem:** sub-projeto E1.
+
+### TD-30 — `LEAGUE_ALIASES` funde ligas pré-fusão distintas numa só season
+- **Onde:** `performance/infrastructure/etl/oracles_elixir/league_map.py` — `LEAGUE_ALIASES` colapsa `CBLOL` + `LLA` → `"LTA S"` e `PCS` + `LJL` → `"LCP"`.
+- **Impacto:** correto pra anos pós-fusão e pro escopo default (LCK). Em dado 2024 as ligas de origem coexistem como competições distintas — ingerir as duas gera uma única linha `(LTA S, 2024, Spring)` fundindo os times de dois campeonatos numa season só.
+- **Fix:** mapear alias → canônico condicionado ao ano, ou manter as ligas pré-fusão como canônicas próprias até o ano da fusão.
+- **Origem:** sub-projeto E1, review final.
 
 ## 🟢 Performance — ok em escala de portfólio, revisitar sob carga
 
