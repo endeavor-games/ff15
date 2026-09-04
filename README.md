@@ -47,7 +47,7 @@ frontend/                 # Next.js + TypeScript + Tailwind
 docker compose up -d db            # PostgreSQL 16
 cd backend
 pip install -e ".[dev]"
-alembic upgrade head               # cria schema (20 tabelas, 7 enums)
+alembic upgrade head               # cria schema (22 tabelas, 7 enums)
 python -m scripts.seed             # popula dataset sintético (~600 player_seasons)
 python -m scripts.recompute_ratings        # popula o cache de overall dos times (team_season_overall)
 python -m scripts.recompute_card_overalls  # popula o overall por carta (player_season_overall)

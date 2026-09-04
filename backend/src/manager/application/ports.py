@@ -1,0 +1,39 @@
+"""Portas do bounded context 'manager'."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol, runtime_checkable
+
+from src.manager.domain.draft import PoolCard
+from src.manager.domain.entities import ManagerRun
+from src.shared_kernel.value_objects import Role
+
+ROLES: tuple[Role, ...] = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
+
+
+@dataclass(frozen=True)
+class Card:
+    player_season_id: int
+    handle: str
+    role: Role
+    overall: float
+    cohort_size: int
+    team_name: str
+    season_year: int
+    season_split: str
+    region_code: str
+
+
+@runtime_checkable
+class CardPoolRepo(Protocol):
+    def pool_for_role(self, role: Role) -> list[PoolCard]: ...
+    def cards_by_ids(self, player_season_ids: list[int]) -> dict[int, Card]: ...
+
+
+@runtime_checkable
+class RunRepo(Protocol):
+    def active_drafting(self) -> ManagerRun | None: ...
+    def create(self, seed: int) -> ManagerRun: ...
+    def get(self, run_id: int) -> ManagerRun | None: ...
+    def list_all(self) -> list[ManagerRun]: ...
+    def save(self, run: ManagerRun) -> None: ...

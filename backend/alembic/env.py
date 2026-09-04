@@ -13,6 +13,7 @@ import src.performance.domain.entities  # noqa: F401,E402
 import src.competition.domain.entities  # noqa: F401,E402
 import src.rating.domain.entities  # noqa: F401,E402
 import src.shared_kernel.identity  # noqa: F401,E402
+import src.manager.domain.entities  # noqa: F401,E402
 
 config = context.config
 if config.config_file_name is not None:
