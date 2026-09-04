@@ -1,4 +1,4 @@
-"""Entidades do bounded context 'manager' — a run e seus 5 slots de draft."""
+"""Entidades do bounded context 'manager' — a run, seus 5 slots de draft e o torneio."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -70,7 +70,9 @@ class ManagerRunTournament(Base):
         nullable=False,
     )
     current_phase: Mapped[str] = mapped_column(String(32), nullable=False, default="GROUPS")
-    current_round: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1)
+    current_round: Mapped[int] = mapped_column(
+        SmallInteger, server_default="1", nullable=False, default=1
+    )
     state_data: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

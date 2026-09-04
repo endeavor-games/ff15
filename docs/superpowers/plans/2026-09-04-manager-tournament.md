@@ -44,17 +44,17 @@
 - Modify: `backend/tests/test_migrations.py`
 - Test: `backend/tests/test_migrations.py`
 
-- [ ] **Step 1: Escrever teste para a nova tabela de migração**
+- [x] **Step 1: Escrever teste para a nova tabela de migração**
 
 Em `backend/tests/test_migrations.py`:
 Adicionar `"manager_run_tournaments"` ao conjunto `EXPECTED_TABLES`.
 
-- [ ] **Step 2: Rodar o teste para verificar falha**
+- [x] **Step 2: Rodar o teste para verificar falha**
 
 Run: `rtk python -m pytest tests/test_migrations.py`
 Expected: FAIL indicando que `manager_run_tournaments` não existe nas tabelas esperadas.
 
-- [ ] **Step 3: Atualizar `backend/src/manager/domain/entities.py`**
+- [x] **Step 3: Atualizar `backend/src/manager/domain/entities.py`**
 
 Adicionar a entidade `ManagerRunTournament` e a relação em `ManagerRun`:
 
@@ -94,7 +94,7 @@ class ManagerRunTournament(Base):
     run: Mapped[ManagerRun] = relationship("ManagerRun", back_populates="tournament")
 ```
 
-- [ ] **Step 4: Criar migration `0008_manager_tournament.py`**
+- [x] **Step 4: Criar migration `0008_manager_tournament.py`**
 
 Criar `backend/alembic/versions/0008_manager_tournament.py`:
 ```python
@@ -132,11 +132,11 @@ def downgrade() -> None:
     op.drop_table("manager_run_tournaments")
 ```
 
-- [ ] **Step 5: Atualizar `backend/tests/conftest.py`**
+- [x] **Step 5: Atualizar `backend/tests/conftest.py`**
 
 Adicionar `"manager_run_tournaments"` a `_ALL_TABLES` (após `manager_runs`).
 
-- [ ] **Step 6: Executar migração e rodar testes**
+- [x] **Step 6: Executar migração e rodar testes**
 
 Run:
 ```bash
@@ -145,7 +145,7 @@ rtk python -m pytest tests/test_migrations.py
 ```
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 rtk git add backend/src/manager/domain/entities.py backend/alembic/versions/0008_manager_tournament.py backend/tests/conftest.py backend/tests/test_migrations.py
