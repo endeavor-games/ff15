@@ -1,0 +1,102 @@
+"""Implementação SQLAlchemy de TournamentRepo."""
+from __future__ import annotations
+
+import random
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from src.manager.domain.entities import ManagerRunTournament
+from src.performance.domain.entities import PlayerSeasonProfile
+from src.roster.domain.entities import Player, TeamSeason
+
+
+class SqlAlchemyTournamentRepo:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get_by_run_id(self, run_id: int) -> ManagerRunTournament | None:
+        return self._session.scalar(
+            select(ManagerRunTournament).where(ManagerRunTournament.run_id == run_id)
+        )
+
+    def create(
+        self, run_id: int, current_phase: str, current_round: int, state_data: dict
+    ) -> ManagerRunTournament:
+        tournament = ManagerRunTournament(
+            run_id=run_id,
+            current_phase=current_phase,
+            current_round=current_round,
+            state_data=state_data,
+        )
+        self._session.add(tournament)
+        self._session.flush()
+        return tournament
+
+    def save(self, tournament: ManagerRunTournament) -> None:
+        self._session.flush()
+
+    def sample_opponent_team_seasons(
+        self, count: int = 7, seed: int | None = None
+    ) -> list[int]:
+        stmt = (
+            select(TeamSeason.id)
+            .join(
+                PlayerSeasonProfile, PlayerSeasonProfile.team_season_id == TeamSeason.id
+            )
+            .group_by(TeamSeason.id)
+            .having(func.count(func.distinct(PlayerSeasonProfile.role)) == 5)
+            .order_by(TeamSeason.id)
+        )
+        candidates = list(self._session.scalars(stmt))
+
+        if not candidates:
+            candidates = list(
+                self._session.scalars(
+                    select(TeamSeason.id).distinct().order_by(TeamSeason.id)
+                )
+            )
+
+        if not candidates:
+            return list(range(101, 101 + count))
+
+        rng = random.Random(seed)
+        if len(candidates) >= count:
+            return rng.sample(candidates, count)
+        return candidates
+
+    def get_player_roster_data(self, player_season_ids: list[int]) -> list[dict]:
+        if not player_season_ids:
+            return []
+        stmt = (
+            select(
+                PlayerSeasonProfile.id,
+                TeamSeason.team_id,
+                Player.country,
+                Player.home_region_id,
+            )
+            .join(Player, Player.id == PlayerSeasonProfile.player_id)
+            .join(TeamSeason, TeamSeason.id == PlayerSeasonProfile.team_season_id)
+            .where(PlayerSeasonProfile.id.in_(player_season_ids))
+        )
+        results = self._session.execute(stmt).all()
+        by_psid = {
+            r[0]: {
+                "team_id": r[1] or 0,
+                "country": r[2] or "",
+                "home_region_id": r[3] or 0,
+                "splits_together": 1,
+            }
+            for r in results
+        }
+        return [
+            by_psid.get(
+                pid,
+                {
+                    "team_id": 0,
+                    "country": "BR",
+                    "home_region_id": 1,
+                    "splits_together": 1,
+                },
+            )
+            for pid in player_season_ids
+        ]

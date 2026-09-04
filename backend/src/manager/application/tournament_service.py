@@ -1,0 +1,291 @@
+"""TournamentService — orquestra o ciclo de vida do Mundial dos Campeões do Manager."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from src.manager.application.ports import CardPoolRepo, RunRepo, TournamentRepo
+from src.manager.application.tournament_simulator import TournamentSimulator
+from src.manager.domain.entities import ManagerRunTournament
+from src.manager.domain.tournament import (
+    TournamentMatch,
+    TournamentState,
+    TournamentTeam,
+    advance_playoffs,
+    calculate_group_standings,
+    create_initial_tournament_state,
+    create_playoff_bracket,
+    from_dict,
+    to_dict,
+)
+from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
+from src.simulation.domain.services import ChemistryCalculator
+
+
+class RunNotFound(Exception):
+    def __init__(self, run_id: int) -> None:
+        super().__init__(f"run {run_id} não existe")
+
+
+class TournamentNotFound(Exception):
+    def __init__(self, run_id: int) -> None:
+        super().__init__(f"torneio para a run {run_id} não encontrado")
+
+
+class TournamentAlreadyExists(Exception):
+    def __init__(self, run_id: int) -> None:
+        super().__init__(f"torneio para a run {run_id} já existe")
+
+
+class TournamentStartInvalidStatus(Exception):
+    def __init__(self, run_id: int, status: str) -> None:
+        super().__init__(
+            f"run {run_id} com status {status} não pode iniciar torneio (deve ser ROSTER_LOCKED)"
+        )
+
+
+class TournamentAlreadyCompleted(Exception):
+    def __init__(self, run_id: int) -> None:
+        super().__init__(f"torneio para a run {run_id} já foi finalizado")
+
+
+@dataclass(frozen=True)
+class RoundPlayResult:
+    tournament: ManagerRunTournament
+    state: TournamentState
+    last_user_match: TournamentMatch | None
+
+
+class TournamentService:
+    def __init__(
+        self,
+        runs: RunRepo,
+        tournaments: TournamentRepo,
+        cards: CardPoolRepo,
+        strength_source: TeamStrengthSource,
+        chemistry_source: ChemistryRosterSource,
+        simulator_factory: Callable[..., TournamentSimulator] | None = None,
+    ) -> None:
+        self._runs = runs
+        self._tournaments = tournaments
+        self._cards = cards
+        self._strength_source = strength_source
+        self._chemistry_source = chemistry_source
+        self._simulator_factory = simulator_factory
+
+    def start_tournament(self, run_id: int, seed: int | None = None) -> ManagerRunTournament:
+        run = self._runs.get(run_id)
+        if run is None:
+            raise RunNotFound(run_id)
+        if self._tournaments.get_by_run_id(run_id) is not None:
+            raise TournamentAlreadyExists(run_id)
+        if run.status != "ROSTER_LOCKED":
+            raise TournamentStartInvalidStatus(run_id, run.status)
+
+        picked_ids = [
+            s.picked_player_season_id
+            for s in run.slots
+            if s.picked_player_season_id is not None
+        ]
+        cards_map = self._cards.cards_by_ids(picked_ids)
+        user_overalls = {c.role: c.overall for c in cards_map.values()}
+        user_avg_ov = round(sum(user_overalls.values()) / max(len(user_overalls), 1), 1)
+
+        user_roster = self._tournaments.get_player_roster_data(picked_ids)
+        if not user_roster:
+            user_roster = [
+                {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
+                for _ in range(5)
+            ]
+        user_chem = round(ChemistryCalculator().team_modifier(user_roster), 3)
+
+        user_team = TournamentTeam(
+            id=0,
+            name="Seu Time",
+            is_user=True,
+            overall=user_avg_ov,
+            chemistry=user_chem,
+            team_season_id=None,
+        )
+
+        opp_ids = self._tournaments.sample_opponent_team_seasons(count=7, seed=seed)
+        opponents: list[TournamentTeam] = []
+        for opp_id in opp_ids:
+            label = self._strength_source.label(opp_id)
+            roles_ov = self._strength_source.role_overalls(opp_id)
+            avg_ov = round(sum(roles_ov.values()) / max(len(roles_ov), 1), 1)
+            roster = self._chemistry_source.roster(opp_id)
+            chem = round(ChemistryCalculator().team_modifier(roster), 3)
+            opponents.append(
+                TournamentTeam(
+                    id=opp_id,
+                    name=label,
+                    is_user=False,
+                    overall=avg_ov,
+                    chemistry=chem,
+                    team_season_id=opp_id,
+                )
+            )
+
+        initial_state = create_initial_tournament_state(user_team, opponents)
+
+        run.status = "TOURNAMENT_GROUPS"
+        self._runs.save(run)
+
+        record = self._tournaments.create(
+            run_id=run.id,
+            current_phase="GROUPS",
+            current_round=1,
+            state_data=to_dict(initial_state),
+        )
+        return record
+
+    def get_tournament(self, run_id: int) -> ManagerRunTournament:
+        record = self._tournaments.get_by_run_id(run_id)
+        if record is None:
+            raise TournamentNotFound(run_id)
+        return record
+
+    def play_next_round(self, run_id: int, seed: int | None = None) -> RoundPlayResult:
+        run = self._runs.get(run_id)
+        if run is None:
+            raise RunNotFound(run_id)
+        record = self._tournaments.get_by_run_id(run_id)
+        if record is None:
+            raise TournamentNotFound(run_id)
+
+        state = from_dict(record.state_data)
+        if state.phase == "COMPLETED":
+            raise TournamentAlreadyCompleted(run_id)
+
+        picked_ids = [
+            s.picked_player_season_id
+            for s in run.slots
+            if s.picked_player_season_id is not None
+        ]
+        cards_map = self._cards.cards_by_ids(picked_ids)
+        user_overalls = {c.role: c.overall for c in cards_map.values()}
+        user_roster = self._tournaments.get_player_roster_data(picked_ids)
+        if not user_roster:
+            user_roster = [
+                {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
+                for _ in range(5)
+            ]
+
+        if self._simulator_factory is not None:
+            simulator = self._simulator_factory(
+                user_overalls=user_overalls,
+                user_roster=user_roster,
+                base_strength=self._strength_source,
+                base_chemistry=self._chemistry_source,
+            )
+        else:
+            simulator = TournamentSimulator(
+                user_overalls=user_overalls,
+                user_roster=user_roster,
+                base_strength=self._strength_source,
+                base_chemistry=self._chemistry_source,
+            )
+
+        last_user_match: TournamentMatch | None = None
+
+        if state.phase == "GROUPS":
+            cur_round = state.current_round
+            round_matches = [
+                m
+                for m in state.matches
+                if m.phase == "GROUPS" and m.round_num == cur_round and not m.played
+            ]
+            for m in round_matches:
+                simulator.simulate_match(m, seed=seed)
+                if m.team_a_id == 0 or m.team_b_id == 0:
+                    last_user_match = m
+
+            # Atualizar standings
+            group_a_ids = {
+                m.team_a_id for m in state.matches if m.group_name == "A"
+            } | {m.team_b_id for m in state.matches if m.group_name == "A"}
+            group_b_ids = {
+                m.team_a_id for m in state.matches if m.group_name == "B"
+            } | {m.team_b_id for m in state.matches if m.group_name == "B"}
+            group_a_teams = [t for t in state.teams if t.id in group_a_ids]
+            group_b_teams = [t for t in state.teams if t.id in group_b_ids]
+
+            state.standings["A"] = calculate_group_standings(
+                group_a_teams, state.matches, "A"
+            )
+            state.standings["B"] = calculate_group_standings(
+                group_b_teams, state.matches, "B"
+            )
+
+            if cur_round < 3:
+                state.current_round = cur_round + 1
+                record.current_round = state.current_round
+            else:
+                playoffs = create_playoff_bracket(
+                    state.standings["A"], state.standings["B"]
+                )
+                state.matches.extend(playoffs)
+                state.phase = "QUARTERS"
+                state.current_round = 1
+                record.current_phase = "QUARTERS"
+                record.current_round = 1
+                run.status = "TOURNAMENT_PLAYOFFS"
+                self._runs.save(run)
+
+        elif state.phase in ("QUARTERS", "SEMIS", "FINALS"):
+            cur_phase = state.phase
+            phase_matches = [
+                m for m in state.matches if m.phase == cur_phase and not m.played
+            ]
+            for m in phase_matches:
+                simulator.simulate_match(m, seed=seed)
+                if m.team_a_id == 0 or m.team_b_id == 0:
+                    last_user_match = m
+
+            next_phase, next_matches, champ_id = advance_playoffs(
+                phase_matches, cur_phase
+            )
+            if next_phase == "SEMIS":
+                state.phase = "SEMIS"
+                record.current_phase = "SEMIS"
+                state.matches.extend(next_matches)
+            elif next_phase == "FINALS":
+                state.phase = "FINALS"
+                record.current_phase = "FINALS"
+                state.matches.extend(next_matches)
+            else:  # "COMPLETED"
+                state.phase = "COMPLETED"
+                record.current_phase = "COMPLETED"
+                state.champion_id = champ_id
+                run.status = "COMPLETED"
+                self._runs.save(run)
+
+                if champ_id == 0:
+                    state.user_final_rank = "CAMPEÃO"
+                else:
+                    finals_match = next(
+                        (m for m in state.matches if m.phase == "FINALS"), None
+                    )
+                    if finals_match and (
+                        finals_match.team_a_id == 0 or finals_match.team_b_id == 0
+                    ):
+                        state.user_final_rank = "VICE-CAMPEÃO"
+                    else:
+                        semis_matches = [
+                            m for m in state.matches if m.phase == "SEMIS"
+                        ]
+                        if any(
+                            m.team_a_id == 0 or m.team_b_id == 0
+                            for m in semis_matches
+                        ):
+                            state.user_final_rank = "SEMIFINALISTA"
+                        else:
+                            state.user_final_rank = "QUARTAS DE FINAL"
+
+        record.state_data = to_dict(state)
+        self._tournaments.save(record)
+
+        return RoundPlayResult(
+            tournament=record, state=state, last_user_match=last_user_match
+        )
