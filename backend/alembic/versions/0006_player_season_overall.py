@@ -30,7 +30,7 @@ def upgrade() -> None:
         sa.Column('computed_at', sa.DateTime(timezone=True),
                   server_default=sa.text('now()'), nullable=False),
         sa.ForeignKeyConstraint(
-            ['player_season_id'], ['player_seasons.id'],
+            ['player_season_id'], ['player_seasons.id'], ondelete='CASCADE',
             name=op.f('fk_player_season_overall_player_season_id_player_seasons')),
         sa.PrimaryKeyConstraint('player_season_id', name=op.f('pk_player_season_overall')),
     )

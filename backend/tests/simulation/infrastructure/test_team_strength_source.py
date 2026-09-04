@@ -88,7 +88,7 @@ def test_incomplete_roster_propagates(db_session, full_team):
 
 
 def test_empty_cohort_propagates(db_session, full_team, monkeypatch):
-    # lista_for_cohort retorna [] -> RatingService lança EmptyCohort
+    # list_for_cohort retorna [] -> RatingService lança EmptyCohort
     from src.performance.infrastructure.sqlalchemy.player_season_repository import (
         SqlAlchemyPlayerSeasonRepository,
     )

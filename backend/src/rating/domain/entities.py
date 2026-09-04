@@ -36,7 +36,7 @@ class PlayerSeasonOverall(Base):
     __tablename__ = "player_season_overall"
 
     player_season_id: Mapped[int] = mapped_column(
-        ForeignKey("player_seasons.id"), primary_key=True
+        ForeignKey("player_seasons.id", ondelete="CASCADE"), primary_key=True
     )
     overall: Mapped[float] = mapped_column(Numeric(4, 1, asdecimal=False))
     cohort_size: Mapped[int] = mapped_column(Integer)
