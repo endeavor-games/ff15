@@ -36,7 +36,9 @@ elenco num `team_season` (tudo M3); login / multi-usuário; undo de pick.
    de `(run.seed, role, slot.reroll_count)`. `GET /runs/{id}` regenera os pacotes
    dos slots abertos toda vez. Nenhuma tabela de "pacote".
 6. **Dedup por role (opção 3).** Dentro da sequência de pacotes de um role
-   (pacote 0, depois re-rolls 1, 2, …), um `Player.id` já oferecido não reaparece.
+   (pacote 0, depois re-rolls 1, 2, …), um `Player.id` já oferecido não reaparece
+   — nem entre pacotes, nem dentro do mesmo pacote (duas `player_seasons` do mesmo
+   jogador nunca saem juntas).
    Roles diferentes são independentes (um mesmo jogador *poderia* sair no pacote
    de MID e no de ADC se tiver `player_seasons` nas duas roles — raro, permitido).
 7. **`POST /runs` abandona a run ativa.** Se existe uma run `DRAFTING`, ela vira
@@ -96,19 +98,25 @@ def draft_pack(
 
     Determinístico: regenera os pacotes 0..reroll_count em sequência, cada um
     sorteando 3 cartas uniformes de `pool` MENOS os player_id já oferecidos nos
-    pacotes anteriores deste role (dedup por role). Retorna o pacote
-    reroll_count. Pool com < 3 cartas não-vistas -> devolve o que sobrou.
+    pacotes anteriores deste role. Dedup por player_id **dentro do pacote e
+    entre pacotes** — sorteia uma carta por vez e filtra as demais player_seasons
+    do mesmo jogador. Retorna o pacote reroll_count. Pool com < 3 cartas
+    não-vistas -> devolve o que sobrou.
     """
     rng = np.random.default_rng(_seed_for(seed, role))
+    ordered = sorted(pool, key=lambda c: c.player_season_id)   # ordem estável
     seen_players: set[int] = set()
     pack: list[PoolCard] = []
     for _ in range(reroll_count + 1):
-        available = [c for c in pool if c.player_id not in seen_players]
-        available.sort(key=lambda c: c.player_season_id)   # ordem estável antes do shuffle
-        k = min(3, len(available))
-        idx = rng.choice(len(available), size=k, replace=False) if available else []
-        pack = [available[i] for i in idx]
-        seen_players.update(c.player_id for c in pack)
+        available = [c for c in ordered if c.player_id not in seen_players]
+        pack = []
+        picked_players: set[int] = set()
+        while available and len(pack) < 3:
+            chosen = available[int(rng.choice(len(available)))]
+            pack.append(chosen)
+            picked_players.add(chosen.player_id)
+            available = [c for c in available if c.player_id not in picked_players]
+        seen_players.update(picked_players)
     return [c.player_season_id for c in pack]
 
 
@@ -197,7 +205,8 @@ class RunService:
 
     def start_run(self, seed: int | None) -> RunView
         # active = runs.active_drafting(); if active: active.status = "ABANDONED"; runs.save(active)
-        # seed = seed if seed is not None else int.from_bytes(os.urandom(8), "big")
+        # _MASK63 = 0x7FFFFFFFFFFFFFFF  (seed cabe num BIGINT com sinal)
+        # seed = seed if seed is not None else int.from_bytes(os.urandom(8), "big") & _MASK63
         # run = runs.create(seed); return self._view(run)
 
     def get_run(self, run_id) -> RunView            # RunNotFound
@@ -253,6 +262,7 @@ Batch: colher todos os `player_season_id` (picks + packs) e chamar
 - Models são a fonte de verdade; migration `0007` autogerada e revisada; `alembic check` limpo depois.
 - `role_enum` reusado, nunca re-criado (`create_type=False`, sem `.create()`).
 - `status` como `String(16)`, não enum PG.
+- `seed` gerado é mascarado a 63 bits (`& 0x7FFFFFFFFFFFFFFF`) pra caber no BIGINT com sinal; `seed` do cliente é `Field(ge=0, lt=2**63)`.
 - `DraftMachine.draft_pack` é **puro e determinístico** — mesma `(seed, role, reroll_count, pool)` → mesma saída, entre processos (hash estável, não `hash()`).
 - Pacote nunca é persistido — `get_run` regenera.
 - `RunService` nunca commita — o `get_session`/router commita (padrão do projeto). `RunRepo.save` faz `flush`, não `commit`.

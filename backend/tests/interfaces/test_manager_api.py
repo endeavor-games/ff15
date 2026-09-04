@@ -60,6 +60,16 @@ def test_errors(client):
     assert client.post(f"/runs/{rid}/slots/NOTAROLE/reroll").status_code == 422
     assert client.post("/runs", json={"seed": -1}).status_code == 422
 
+    # 409 — slot já escolhido não pode ser re-pick nem re-roll
+    run = client.get(f"/runs/{rid}").json()
+    top = next(s for s in run["slots"] if s["role"] == "TOP")
+    pid = top["pack"][0]["player_season_id"]
+    assert client.post(f"/runs/{rid}/slots/TOP/pick",
+                       json={"player_season_id": pid}).status_code == 200
+    assert client.post(f"/runs/{rid}/slots/TOP/pick",
+                       json={"player_season_id": pid}).status_code == 409
+    assert client.post(f"/runs/{rid}/slots/TOP/reroll").status_code == 409
+
 
 def test_new_run_abandons_previous(client):
     a = client.post("/runs", json={"seed": 1}).json()["id"]

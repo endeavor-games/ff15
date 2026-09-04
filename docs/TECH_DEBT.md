@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-04 (após spec/plano de M2).
+Última atualização: 2026-09-04 (após review final de M2).
 
 ---
 
@@ -42,7 +42,8 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Impacto:** a ordem documentada (`python -m scripts.seed` → `pytest`) deixa o banco vazio. Quem quiser usar a API local depois precisa re-semear.
 - **Mitigação:** já documentado no bloco de comandos do `CLAUDE.md` (re-rodar `scripts.seed` + `scripts.recompute_ratings`).
 - **Fix opcional:** um DB de teste separado (`ff15_test`) por env var, isolado do DB de dev.
-- **Origem:** sub-projeto A (fix wave) / C (review final).
+- **Concorrência (Ruling M2-A):** rodar duas suítes `db`-marcadas de `pytest` contra o MESMO Postgres em paralelo quebra os testes de estado committado — `test_main_ingests_and_commits` (`tests/scripts/test_etl_oracles_elixir.py`) faz um `TRUNCATE ... RESTART IDENTITY CASCADE` committado, fora de qualquer transação, que corre com o `_db_baseline` de uma suíte paralela. Não é ordenação aleatória; é contenção de banco. Rodar as suítes `db` em série contra um Postgres.
+- **Origem:** sub-projeto A (fix wave) / C (review final) / M2 (review final).
 
 ### TD-6 — `interfaces/api/deps.py::get_session` não faz `rollback()` no erro
 - **Onde:** `get_session` yield + `close()` no `finally`, sem `except: rollback()`.

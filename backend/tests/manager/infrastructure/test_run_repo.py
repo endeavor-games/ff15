@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
-from src.manager.domain.entities import ManagerRun, ManagerRunSlot
+from src.manager.domain.entities import ManagerRunSlot
 from src.manager.infrastructure.sqlalchemy.run_repo import SqlAlchemyRunRepo
 from src.shared_kernel.value_objects import Role
 

@@ -37,11 +37,12 @@ def draft_pack(
     pack: list[PoolCard] = []
     for _ in range(reroll_count + 1):
         available = [c for c in ordered if c.player_id not in seen_players]
-        if not available:
-            pack = []
-            continue
-        k = min(_PACK_SIZE, len(available))
-        idx = rng.choice(len(available), size=k, replace=False)
-        pack = [available[int(i)] for i in idx]
-        seen_players.update(c.player_id for c in pack)
+        pack = []
+        picked_players: set[int] = set()
+        while available and len(pack) < _PACK_SIZE:
+            chosen = available[int(rng.choice(len(available)))]
+            pack.append(chosen)
+            picked_players.add(chosen.player_id)
+            available = [c for c in available if c.player_id not in picked_players]
+        seen_players.update(picked_players)
     return [c.player_season_id for c in pack]

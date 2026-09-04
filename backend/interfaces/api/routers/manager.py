@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from interfaces.api.deps import get_session
+from src.manager.application.ports import Card
 from src.manager.application.run_service import (
     CardNotInPack,
     NoRerollsLeft,
@@ -69,7 +70,7 @@ def _service(session: Session) -> RunService:
     return RunService(SqlAlchemyRunRepo(session), SqlAlchemyCardPoolRepo(session))
 
 
-def _card_out(c) -> CardOut | None:
+def _card_out(c: Card | None) -> CardOut | None:
     if c is None:
         return None
     return CardOut(

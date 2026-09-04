@@ -18,6 +18,9 @@ _DRAFTING = "DRAFTING"
 _ROSTER_LOCKED = "ROSTER_LOCKED"
 _ABANDONED = "ABANDONED"
 
+# seed cabe num BIGINT com sinal (coluna manager_runs.seed): mascara p/ 63 bits.
+_MASK63 = 0x7FFFFFFFFFFFFFFF
+
 
 class RunNotFound(Exception):
     def __init__(self, run_id: int) -> None:
@@ -82,10 +85,9 @@ class RunService:
         if active is not None:
             active.status = _ABANDONED
             self._runs.save(active)
-        # seed cabe num BIGINT com sinal (coluna manager_runs.seed): mascara p/ 63 bits.
         real_seed = (
             seed if seed is not None
-            else int.from_bytes(os.urandom(8), "big") & ((1 << 63) - 1)
+            else int.from_bytes(os.urandom(8), "big") & _MASK63
         )
         run = self._runs.create(real_seed)
         return self._view(run)
@@ -141,7 +143,7 @@ class RunService:
         for s in run.slots:
             if s.role == role:
                 return s
-        raise CardNotInPack(-1, role)  # inalcançável: toda run tem os 5 slots
+        raise KeyError(role)  # inalcançável: toda run tem os 5 slots
 
     def _pack_ids(self, seed: int, role: Role, reroll_count: int) -> list[int]:
         return draft_pack(seed, role, reroll_count, self._pool.pool_for_role(role))
