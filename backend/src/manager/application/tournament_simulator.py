@@ -62,6 +62,69 @@ class ManagerChemistryAdapter:
         return self._base_chemistry.roster(team_season_id)
 
 
+def build_manager_narrative_log(
+    games: list[GameResult],
+    wins_a: int,
+    wins_b: int,
+    label_a: str,
+    label_b: str,
+) -> list[str]:
+    lines: list[str] = []
+    for g in games:
+        w = label_a if g.winner_is_a else label_b
+        l = label_b if g.winner_is_a else label_a
+
+        tf_res = g.phase_results[-1] if g.phase_results else None
+        p_tf_a = tf_res.win_probability_a if tf_res else 0.5
+        decisiveness = min(abs(2 * p_tf_a - 1), 1.0)
+        mins = round(38 - 12 * decisiveness)
+
+        lines.append(f"Game {g.game_number} (~{mins} min): Vitória de {w}!")
+
+        # Fase de Rotas (Laning)
+        if len(g.phase_results) >= 1:
+            laning = g.phase_results[0]
+            a_won_laning = laning.win_probability_a >= 0.52
+            b_won_laning = laning.win_probability_a <= 0.48
+            if (a_won_laning and g.winner_is_a) or (b_won_laning and not g.winner_is_a):
+                lines.append(f"• Rotas: {w} impôs forte pressão nas rotas e abriu vantagem de ouro e barricadas.")
+            elif (b_won_laning and g.winner_is_a) or (a_won_laning and not g.winner_is_a):
+                lines.append(f"• Rotas: {l} começou melhor o early game com rotações agressivas e pressão de mapa.")
+            else:
+                lines.append("• Rotas: Fase de rotas muito equilibrada, com trocas de dano calculadas e farm parelho.")
+
+        # Objetivos Neutros
+        if len(g.phase_results) >= 2:
+            obj = g.phase_results[1]
+            a_won_obj = obj.win_probability_a >= 0.52
+            b_won_obj = obj.win_probability_a <= 0.48
+            if (a_won_obj and g.winner_is_a) or (b_won_obj and not g.winner_is_a):
+                lines.append(f"• Objetivos: {w} dominou o controle de visão no rio e garantiu os Dragões elementais.")
+            elif (b_won_obj and g.winner_is_a) or (a_won_obj and not g.winner_is_a):
+                lines.append(f"• Objetivos: {l} contestou o mapa e garantiu o bônus do Barão Na'Shor.")
+            else:
+                lines.append("• Objetivos: Disputa acirrada pelo controle do rio e visão nas entradas da selva.")
+
+        # Luta Final (Teamfight)
+        if len(g.phase_results) >= 3:
+            laning_lead = (g.phase_results[0].win_probability_a > 0.5) == g.winner_is_a
+            obj_lead = (g.phase_results[1].win_probability_a > 0.5) == g.winner_is_a
+            if not laning_lead and not obj_lead:
+                lines.append(f"• Desfecho: Virada espetacular! Mesmo atrás no mapa, {w} acertou uma luta milagrosa no late game e marchou até o Nexus.")
+            elif laning_lead and obj_lead:
+                lines.append(f"• Desfecho: Com controle absoluto, {w} executou um ACE impecável pelo mid lane e destruiu o Nexus adversário.")
+            else:
+                lines.append(f"• Desfecho: Luta decisiva e eletrizante deu a vitória para {w} aos {mins} minutos.")
+
+    # Resumo da série
+    winner_team = label_a if wins_a > wins_b else label_b
+    loser_team = label_b if wins_a > wins_b else label_a
+    max_wins = max(wins_a, wins_b)
+    min_wins = min(wins_a, wins_b)
+    lines.append(f"🏆 Resultado da Série: {winner_team} venceu por {max_wins}x{min_wins}!")
+    return lines
+
+
 class TournamentSimulator:
     """Orquestrador de simulação de partidas para o torneio do modo Manager."""
 
@@ -102,9 +165,14 @@ class TournamentSimulator:
         sim = self._match_simulator.simulate(
             match.team_a_id, match.team_b_id, fmt, seed=seed
         )
+        label_a = self._strength.label(match.team_a_id)
+        label_b = self._strength.label(match.team_b_id)
         match.played = True
         match.winner_id = match.team_a_id if sim.winner_is_a else match.team_b_id
         match.score_a = sim.wins_a
         match.score_b = sim.wins_b
-        match.narrative_log = sim.narrative_log
+        match.narrative_log = build_manager_narrative_log(
+            sim.games, sim.wins_a, sim.wins_b, label_a, label_b
+        )
         return sim
+

@@ -38,14 +38,19 @@ class SqlAlchemyTournamentRepo:
     def sample_opponent_team_seasons(
         self, count: int = 7, seed: int | None = None
     ) -> list[int]:
+        from src.rating.domain.entities import TeamSeasonOverall
+
         stmt = (
             select(TeamSeason.id)
             .join(
                 PlayerSeasonProfile, PlayerSeasonProfile.team_season_id == TeamSeason.id
             )
-            .group_by(TeamSeason.id)
+            .outerjoin(
+                TeamSeasonOverall, TeamSeasonOverall.team_season_id == TeamSeason.id
+            )
+            .group_by(TeamSeason.id, TeamSeasonOverall.geral)
             .having(func.count(func.distinct(PlayerSeasonProfile.role)) == 5)
-            .order_by(TeamSeason.id)
+            .order_by(TeamSeasonOverall.geral.desc().nullslast(), TeamSeason.id)
         )
         candidates = list(self._session.scalars(stmt))
 
@@ -60,9 +65,13 @@ class SqlAlchemyTournamentRepo:
             return list(range(101, 101 + count))
 
         rng = random.Random(seed)
-        if len(candidates) >= count:
-            return rng.sample(candidates, count)
-        return candidates
+        # Amostra a partir do pelotão de elite (top 20-25 melhores times do mundo)
+        elite_pool_size = max(count * 3, 20)
+        pool = candidates[:elite_pool_size] if len(candidates) >= elite_pool_size else candidates
+
+        if len(pool) >= count:
+            return rng.sample(pool, count)
+        return pool
 
     def get_player_roster_data(self, player_season_ids: list[int]) -> list[dict]:
         if not player_season_ids:

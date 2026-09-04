@@ -179,12 +179,12 @@ export function TournamentBracketView({
         </div>
       )}
 
-      {/* Árvore de Playoffs */}
-      <div className="lol-frame bg-lol-stone-950/90 border border-lol-gold-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl overflow-x-auto">
-        <div className="min-w-[760px] grid grid-cols-3 gap-8 relative">
+      {/* Árvore de Playoffs com Linhas de Conexão */}
+      <div className="lol-frame bg-lol-stone-950/95 border border-lol-gold-500/40 rounded-2xl p-6 sm:p-8 shadow-2xl overflow-x-auto">
+        <div className="min-w-[860px] flex items-stretch gap-2 sm:gap-4 relative">
           {/* Coluna 1: Quartas de Final (MD3) */}
-          <div className="space-y-6">
-            <div className="text-center pb-2 border-b border-lol-gold-500/30">
+          <div className="flex-1 flex flex-col justify-between">
+            <div className="text-center pb-2 border-b border-lol-gold-500/30 mb-6">
               <h4 className="font-cinzel text-sm font-bold text-lol-gold-300">
                 QUARTAS DE FINAL
               </h4>
@@ -192,17 +192,76 @@ export function TournamentBracketView({
                 Melhor de 3 (MD3)
               </span>
             </div>
-            <div className="space-y-5">
-              {renderSeriesCard(qfMatches[0], "QF1: 1ºA vs 4ºB")}
-              {renderSeriesCard(qfMatches[1], "QF2: 2ºA vs 3ºB")}
-              {renderSeriesCard(qfMatches[2], "QF3: 1ºB vs 4ºA")}
-              {renderSeriesCard(qfMatches[3], "QF4: 2ºB vs 3ºA")}
+
+            <div className="space-y-4">
+              {/* Par 1: QF1 & QF2 */}
+              <div className="flex flex-col gap-4">
+                {renderSeriesCard(qfMatches[0], "QF1: 1ºA vs 4ºB")}
+                {renderSeriesCard(qfMatches[1], "QF2: 2ºA vs 3ºB")}
+              </div>
+
+              {/* Par 2: QF3 & QF4 */}
+              <div className="flex flex-col gap-4 pt-4">
+                {renderSeriesCard(qfMatches[2], "QF3: 1ºB vs 4ºA")}
+                {renderSeriesCard(qfMatches[3], "QF4: 2ºB vs 3ºA")}
+              </div>
+            </div>
+          </div>
+
+          {/* Conectores QF -> SF */}
+          <div className="w-8 sm:w-12 flex flex-col justify-around pt-12 pb-2">
+            {/* Fork 1: QF1/QF2 -> SF1 */}
+            <div className="h-[230px] w-full flex items-center">
+              <svg
+                className="w-full h-full text-lol-gold-500/60 drop-shadow-[0_0_8px_rgba(200,170,110,0.3)]"
+                viewBox="0 0 40 100"
+                fill="none"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M 0 25 H 22 V 75 H 0"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M 22 50 H 40"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                />
+                <circle cx="0" cy="25" r="3.5" fill="#c8aa6e" />
+                <circle cx="0" cy="75" r="3.5" fill="#c8aa6e" />
+                <circle cx="40" cy="50" r="3.5" fill="#c8aa6e" />
+              </svg>
+            </div>
+
+            {/* Fork 2: QF3/QF4 -> SF2 */}
+            <div className="h-[230px] w-full flex items-center pt-4">
+              <svg
+                className="w-full h-full text-lol-gold-500/60 drop-shadow-[0_0_8px_rgba(200,170,110,0.3)]"
+                viewBox="0 0 40 100"
+                fill="none"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M 0 25 H 22 V 75 H 0"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                />
+                <path
+                  d="M 22 50 H 40"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                />
+                <circle cx="0" cy="25" r="3.5" fill="#c8aa6e" />
+                <circle cx="0" cy="75" r="3.5" fill="#c8aa6e" />
+                <circle cx="40" cy="50" r="3.5" fill="#c8aa6e" />
+              </svg>
             </div>
           </div>
 
           {/* Coluna 2: Semifinais (MD3) */}
-          <div className="space-y-6">
-            <div className="text-center pb-2 border-b border-lol-gold-500/30">
+          <div className="flex-1 flex flex-col justify-between">
+            <div className="text-center pb-2 border-b border-lol-gold-500/30 mb-6">
               <h4 className="font-cinzel text-sm font-bold text-lol-gold-300">
                 SEMIFINAIS
               </h4>
@@ -210,15 +269,50 @@ export function TournamentBracketView({
                 Melhor de 3 (MD3)
               </span>
             </div>
-            <div className="space-y-24 pt-10">
-              {renderSeriesCard(sfMatches[0], "SF1: Venc. QF1 x Venc. QF2")}
-              {renderSeriesCard(sfMatches[1], "SF2: Venc. QF3 x Venc. QF4")}
+
+            <div className="space-y-4">
+              <div className="h-[230px] flex items-center">
+                <div className="w-full">
+                  {renderSeriesCard(sfMatches[0], "SF1: Venc. QF1 x Venc. QF2")}
+                </div>
+              </div>
+              <div className="h-[230px] flex items-center pt-4">
+                <div className="w-full">
+                  {renderSeriesCard(sfMatches[1], "SF2: Venc. QF3 x Venc. QF4")}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Conectores SF -> Final */}
+          <div className="w-8 sm:w-12 flex flex-col justify-center pt-12 pb-2">
+            <div className="h-[480px] w-full flex items-center">
+              <svg
+                className="w-full h-full text-lol-gold-400 drop-shadow-[0_0_12px_rgba(200,170,110,0.5)]"
+                viewBox="0 0 40 100"
+                fill="none"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M 0 25 H 22 V 75 H 0"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                />
+                <path
+                  d="M 22 50 H 40"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                />
+                <circle cx="0" cy="25" r="4" fill="#e4c885" />
+                <circle cx="0" cy="75" r="4" fill="#e4c885" />
+                <circle cx="40" cy="50" r="4.5" fill="#f0e6d2" />
+              </svg>
             </div>
           </div>
 
           {/* Coluna 3: Grande Final (MD5) */}
-          <div className="space-y-6">
-            <div className="text-center pb-2 border-b border-lol-gold-500/30">
+          <div className="flex-1 flex flex-col justify-between">
+            <div className="text-center pb-2 border-b border-lol-gold-500/30 mb-6">
               <h4 className="font-cinzel text-sm font-bold text-lol-gold-300">
                 GRANDE FINAL
               </h4>
@@ -226,8 +320,11 @@ export function TournamentBracketView({
                 Melhor de 5 (MD5)
               </span>
             </div>
-            <div className="pt-32">
-              {renderSeriesCard(finalsMatches[0], "FINAL: Venc. SF1 x Venc. SF2")}
+
+            <div className="h-[480px] flex items-center">
+              <div className="w-full">
+                {renderSeriesCard(finalsMatches[0], "FINAL: Venc. SF1 x Venc. SF2")}
+              </div>
             </div>
           </div>
         </div>
