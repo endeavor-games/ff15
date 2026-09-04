@@ -1,0 +1,54 @@
+"""Implementação SQLAlchemy de RunRepo."""
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from src.manager.application.ports import ROLES
+from src.manager.domain.entities import ManagerRun, ManagerRunSlot
+
+_INITIAL_REROLLS = 3
+
+
+class SqlAlchemyRunRepo:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def active_drafting(self) -> ManagerRun | None:
+        return self._session.scalar(
+            select(ManagerRun)
+            .where(ManagerRun.status == "DRAFTING")
+            .order_by(ManagerRun.id.desc())
+            .options(selectinload(ManagerRun.slots))
+            .limit(1)
+        )
+
+    def create(self, seed: int) -> ManagerRun:
+        run = ManagerRun(
+            seed=seed,
+            status="DRAFTING",
+            rerolls_remaining=_INITIAL_REROLLS,
+            slots=[ManagerRunSlot(role=role, reroll_count=0) for role in ROLES],
+        )
+        self._session.add(run)
+        self._session.flush()
+        return run
+
+    def get(self, run_id: int) -> ManagerRun | None:
+        return self._session.scalar(
+            select(ManagerRun)
+            .where(ManagerRun.id == run_id)
+            .options(selectinload(ManagerRun.slots))
+        )
+
+    def list_all(self) -> list[ManagerRun]:
+        return list(
+            self._session.scalars(
+                select(ManagerRun).order_by(
+                    ManagerRun.created_at.desc(), ManagerRun.id.desc()
+                )
+            )
+        )
+
+    def save(self, run: ManagerRun) -> None:
+        self._session.flush()
