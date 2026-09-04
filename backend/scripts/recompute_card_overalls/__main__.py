@@ -1,0 +1,54 @@
+"""python -m scripts.recompute_card_overalls — (re)computa o overall de cada carta.
+
+    python -m scripts.recompute_card_overalls
+    python -m scripts.recompute_card_overalls --season-id 3
+"""
+from __future__ import annotations
+
+import argparse
+
+from sqlalchemy.orm import Session
+
+from src.performance.infrastructure.sqlalchemy.player_season_repository import (
+    SqlAlchemyPlayerSeasonRepository,
+)
+from src.rating.application.card_rating_service import (
+    CardRatingService,
+    CardRecomputeReport,
+)
+from src.rating.infrastructure.sqlalchemy.card_directory import SqlAlchemyCardDirectory
+from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
+    SqlAlchemyCardOverallCacheRepo,
+)
+from src.shared_kernel.database import SessionLocal
+
+
+def run(session: Session, season_id: int | None) -> CardRecomputeReport:
+    service = CardRatingService(
+        SqlAlchemyPlayerSeasonRepository(session),
+        SqlAlchemyCardDirectory(session),
+        SqlAlchemyCardOverallCacheRepo(session),
+    )
+    return service.recompute(season_id)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="scripts.recompute_card_overalls")
+    parser.add_argument("--season-id", type=int, default=None)
+    args = parser.parse_args(argv)
+
+    session = SessionLocal()
+    try:
+        report = run(session, args.season_id)
+        session.commit()
+    finally:
+        session.close()
+
+    print(f"recomputed: {report.recomputed}")
+    print(f"cohorts_queried: {report.cohorts_queried}")
+    for ps_id, reason in report.skipped:
+        print(f"  skipped player_season {ps_id}: {reason}")
+
+
+if __name__ == "__main__":
+    main()
