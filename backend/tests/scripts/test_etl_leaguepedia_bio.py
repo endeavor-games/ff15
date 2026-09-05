@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+
+import pytest
+from sqlalchemy import text
+
+import scripts.etl_leaguepedia_bio.__main__ as cli
+from src.roster.domain.entities import Player, Region
+from src.shared_kernel.database import SessionLocal, engine
+
+pytestmark = pytest.mark.db
+
+# A CLI abre a própria Session e COMMITa — o rollback do db_session não
+# alcança. Mesmo padrão de test_etl_riot_soloq: TRUNCATE real antes/depois.
+_TOUCHED = "external_identity, players, regions"
+
+
+@pytest.fixture
+def clean_tables() -> Iterator[None]:
+    stmt = text(f"TRUNCATE {_TOUCHED} RESTART IDENTITY CASCADE")
+    with engine.begin() as conn:
+        conn.execute(stmt)
+    yield
+    with engine.begin() as conn:
+        conn.execute(stmt)
+
+
+class _FakeCargoClient:
+    def __init__(self, *a, **k) -> None:
+        pass
+
+    def close(self) -> None:
+        pass
+
+    def query(self, tables, fields, *, where=None, order_by=None):
+        if tables == "PlayerRedirects":
+            return [{"AllName": "Faker", "OverviewPage": "Faker"}]
+        return [{
+            "OverviewPage": "Faker", "Name": "Lee Sang-hyeok",
+            "Country": "South Korea", "Birthdate": "1996-05-07",
+        }]
+
+
+def test_main_all_backfills_bio(clean_tables, monkeypatch, capsys):
+    seed = SessionLocal()
+    try:
+        seed.add(Region(name="Korea", code="KR"))
+        p = Player(handle="Faker", real_name=None, country=None, home_region_id=None,
+                   birth_year=None, primary_role=None, debut_year=None)
+        seed.add(p)
+        seed.commit()
+        pid = p.id
+    finally:
+        seed.close()
+
+    monkeypatch.setattr(cli, "CargoClient", _FakeCargoClient)
+
+    cli.main(["--all"])
+
+    out = capsys.readouterr().out
+    assert "matched: 1/1" in out
+
+    check = SessionLocal()
+    try:
+        p = check.get(Player, pid)
+        assert p.country == "South Korea"
+        assert p.birth_year == 1996
+        assert p.real_name == "Lee Sang-hyeok"
+        assert p.home_region_id is not None
+    finally:
+        check.close()
+
+
+def test_main_reports_unmatched_and_exits_zero(clean_tables, monkeypatch, capsys):
+    seed = SessionLocal()
+    try:
+        p = Player(handle="NobodyKnows", real_name=None, country=None, home_region_id=None,
+                   birth_year=None, primary_role=None, debut_year=None)
+        seed.add(p)
+        seed.commit()
+    finally:
+        seed.close()
+
+    class _EmptyClient(_FakeCargoClient):
+        def query(self, tables, fields, *, where=None, order_by=None):
+            return []
+
+    monkeypatch.setattr(cli, "CargoClient", _EmptyClient)
+
+    cli.main(["--all"])  # não levanta
+
+    out = capsys.readouterr().out
+    assert "matched: 0/1" in out
+    assert "unmatched: 1" in out
