@@ -215,10 +215,55 @@ usuário (não é bloqueio técnico, é priorização de produto).
 
 1. **E2 — ETL Riot API (solo queue):** Planejado ⏳ — chave de API já criada. Popula `player_soloq_snapshots` / `player_champion_pool_soloq`, o sinal "solo queue" que hoje fica vazio pra todo jogador ingerido via E1.
 2. **E3 — ETL Leaguepedia/Cargo (bio de jogador):** Planejado ⏳ — traz país, região de origem e idade real. Destrava **TD-2** (nacionalidade espúria no chemistry) e **TD-24** (`home_region_id`/`country` NULL pós-E1); faz `UPDATE` nos `players` já criados por E1 via `external_identity`.
-3. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
+3. **Rating v2 — ponderação por liga + critérios novos + bônus de premiação:** Mapeado em 2026-09-05, ainda sem spec. Ver detalhe abaixo.
+4. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
    - Histórico de temporadas e títulos acumulados da carreira do usuário.
    - Efeitos sonoros / animações de glória de vitória no torneio.
    - Ajustes de UX e refinamentos pós-torneio.
+
+### Rating v2 — mapeamento (feedback do usuário, 2026-09-05)
+
+**Sintoma relatado:** jogadores de ligas minor (CBLOL, LCS) aparecem com overall
+alto demais; nomes grandes de ligas principais (LCK/LPL/LEC) aparecem com nota
+mais baixa do que o esperado pra reputação deles.
+
+**Mecanismo confirmado no código** (`rating/domain/services.py`):
+`OverallCalculator._shrunk_cohort_stats` faz z-score do jogador contra o cohort
+LOCAL (role + season + região) e encolhe (`weight_local = n/(n+15)`) na direção
+de `GLOBAL_BASELINE` — mas **o encolhimento é só por TAMANHO do cohort, nunca
+por FORÇA da liga**. Um jogador dominante numa liga minor tem z-score alto
+contra um pool localmente mais fraco, e nada no cálculo hoje sabe que "CBLOL é
+mais fácil que LCK" — os dois cohorts encolhem na mesma proporção se tiverem o
+mesmo tamanho. Efeito colateral: **TD-29** (o `GLOBAL_BASELINE` real,
+calculado sobre todo o dataset ingerido) já ia atenuar parte disso — um cohort
+minor pull mais forte pra uma média global "dura" — mas não resolve a causa
+raiz, que é a ausência de um coeficiente de força-de-liga explícito.
+
+**Os 3 pedidos do usuário:**
+1. **Ponderar por liga** — algum fator de força de liga (calibrado por
+   resultado competitivo real: performance em Worlds/MSI, cross-region play)
+   aplicado além do shrinkage estatístico atual.
+2. **Mais critérios** — a Oracle's Elixir tem colunas não-ingeridas hoje
+   (first blood %, controle de dragão/arauto, gold em 10/15 min, etc.) que
+   dariam sinal adicional além dos 7 `METRICS` atuais.
+3. **Flexibilizar pesos** — `ROLE_WEIGHTS` são fixos no código; considerar
+   recalibração ou tornar configurável.
+4. **Bônus de premiação** — MVP, título, top-2 (finalista) deveriam somar ao
+   overall. **Não existe hoje nenhum dado de prêmio/colocação no schema** —
+   `team_seasons.final_standing` só é escrito por liga simulada (TD-25 cobre a
+   lacuna do lado OE). Prêmios individuais (MVP, All-Pro) e colocação de playoff
+   real vêm de Leaguepedia/Cargo — **isso amarra o item 4 à fatia E3**.
+
+**Fora de escopo até virar spec:** nenhuma mudança de código feita agora — é
+mapeamento. Quando entrar em brainstorm, decidir: (a) se o fator de liga é uma
+tabela nova (`league_strength`) calibrada manualmente ou derivada de resultado
+internacional real; (b) quais colunas da OE valem a pena virar `METRICS` novos
+(cada um exige recomputar `player_season_overall` de todo o histórico); (c) se
+o bônus de premiação é aditivo no overall final ou um modificador tipo o
+`ChemistryCalculator` (±%).
+
+**Dependências:** TD-29 (`GLOBAL_BASELINE` real, precisa ≥3 regiões — E1
+expandido) e E3 (dados de prêmio/colocação real). Não bloqueia E2.
 
 ### Modo Manager — histórico de marcos (M1 → M3, todos concluídos)
 
