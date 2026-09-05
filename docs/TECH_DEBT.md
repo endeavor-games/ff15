@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-05 (E3a — ETL Leaguepedia/Cargo bio de jogador — concluído; TD-2 e TD-24 resolvidos, TD-E3a-1..4 abertos na seção 🟡).
+Última atualização: 2026-09-05 (E3b — ETL Leaguepedia/Cargo prêmios e colocações — concluído; TD-25 e TD-6 resolvidos).
 
 ---
 
@@ -40,11 +40,6 @@ _(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
 - **Concorrência (Ruling M2-A):** rodar duas suítes `db`-marcadas de `pytest` contra o MESMO Postgres em paralelo quebra os testes de estado committado — `test_main_ingests_and_commits` (`tests/scripts/test_etl_oracles_elixir.py`) faz um `TRUNCATE ... RESTART IDENTITY CASCADE` committado, fora de qualquer transação, que corre com o `_db_baseline` de uma suíte paralela. Não é ordenação aleatória; é contenção de banco. Rodar as suítes `db` em série contra um Postgres.
 - **Origem:** sub-projeto A (fix wave) / C (review final) / M2 (review final).
 
-### TD-6 — `interfaces/api/deps.py::get_session` não faz `rollback()` no erro
-- **Onde:** `get_session` yield + `close()` no `finally`, sem `except: rollback()`.
-- **Impacto:** `close()` descarta trabalho não-commitado, então não há corrupção. Mas um erro no meio de um handler que já fez `session.add(...)` sem `flush` deixa a sessão suja pro `close`.
-- **Fix:** `try: yield / except: session.rollback(); raise / finally: session.close()`.
-- **Origem:** pré-existente, notado nos reviews de C e B.
 
 ### TD-20 — `wipe_league` deleta `games` sem apagar os filhos de `games.id`
 - **Onde:** `competition/infrastructure/sqlalchemy/league_repository.py::wipe_league` — `delete(Game).where(Game.match_id.in_(match_ids))` sem antes apagar `game_player_stats` / `game_player_timeline_snapshots` / `game_objectives` (todos FK `games.id`).
@@ -58,11 +53,6 @@ _(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
 - **Fix:** persistir a associação grupo→time explicitamente (coluna em `matches` ou tabela de bracket), em vez de derivar do grafo de jogos.
 - **Origem:** sub-projeto D, review final.
 
-### TD-25 — `team_seasons.final_standing` = NULL pra dados OE
-- **Onde:** `loader.py::_get_team_season_id` — sempre `final_standing=None`.
-- **Impacto:** nenhum consumidor em `rating`/`simulation` lê standings reais (só liga simulada escreve/lê). Um futuro "histórico de títulos" ou features de manager precisariam.
-- **Fix:** derivar de resultados de playoff no próprio CSV OE, ou do W-L de regular season (a OE tem `playoffs` e `result` por game).
-- **Origem:** sub-projeto E1.
 
 ### TD-26 — `champions.primary_class` = `DEFAULT_CLASS` fora do mapa curado
 - **Onde:** `performance/infrastructure/etl/oracles_elixir/champion_class.py` — `CHAMPION_CLASS` cobre ~70 campeões; o resto cai em `FIGHTER`.
@@ -275,6 +265,14 @@ TD-E2-1..6 (seção 🟡).
 
 Fix do `ChemistryCalculator` (`is not None` guard antes de comparar nacionalidade) feito no E3a (fix do ChemistryCalculator na Task 9); e o dado real de `country` agora vem do Leaguepedia via `etl_leaguepedia_bio`, então o caminho `None == None` deixa de ser o caso comum.
 
+### TD-25 — `team_seasons.final_standing` = NULL pra dados OE — RESOLVIDO no E3b
+
+`python -m scripts.etl_leaguepedia_awards` puxa `TournamentResults.Place_Number` da Leaguepedia Cargo API e atualiza a coluna `final_standing` de `team_seasons` para os playoffs de cada season.
+
+### TD-6 — `interfaces/api/deps.py::get_session` não faz `rollback()` no erro — RESOLVIDO no E3b
+
+Adicionado bloco `except Exception: session.rollback(); raise` em `deps.py::get_session()` garantindo que a sessão seja limpa antes do fechamento em caso de erro não tratado.
+
 ---
 
 ## Backlog geral (pós-M3)
@@ -283,7 +281,8 @@ Ordem combinada em 2026-09-05 — **M4 rebaixado pro fim da fila** a pedido do
 usuário (não é bloqueio técnico, é priorização de produto).
 
 - **E3a — bio de jogador (Leaguepedia/Cargo):** ✅ (resolvido) — trouxe país, região de origem, idade e nome real; `UPDATE` nos `players` do E1. Destravou **TD-2** e **TD-24**. Débitos residuais: TD-E3a-1..4.
-1. **E3b — prêmios individuais + colocação de playoff real:** Planejado ⏳ — spec própria, junto do Rating v2; resolve **TD-25**. MVP/All-Pro/título e `final_standing` real de Leaguepedia/Cargo, amarrando o bônus de premiação do Rating v2.
+- **E3b — prêmios individuais + colocação de playoff real:** ✅ (resolvido) — tabela de catálogo `awards` e `player_awards` para MVP/All-Pro/Rookie e `final_standing` real de Leaguepedia/Cargo. Destravou **TD-25** e **TD-6**.
+1. **Polimentos do Torneio Manager (M3) + Novo Mapa do Summoner's Rift:** Em andamento ⏳ (TD-M3-1, TD-M3-2 e atualização visual do `RiftBoard`).
 2. **Rating v2 — ponderação por liga + critérios novos + bônus de premiação:** Mapeado em 2026-09-05, ainda sem spec. Ver detalhe abaixo.
 3. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
    - Histórico de temporadas e títulos acumulados da carreira do usuário.

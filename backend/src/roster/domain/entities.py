@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Numeric,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -126,3 +127,44 @@ class Player(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Award(Base):
+    """Catálogo parametrizado de prêmios (MVP, All-Pro, Rookie)."""
+
+    __tablename__ = "awards"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    name: Mapped[str] = mapped_column(String(64))
+    default_weight: Mapped[float] = mapped_column(
+        Numeric(4, 2, asdecimal=False), server_default="1.0"
+    )
+    description: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class PlayerAward(Base):
+    """Premiação individual conquistada por um pro-player numa season."""
+
+    __tablename__ = "player_awards"
+    __table_args__ = (
+        UniqueConstraint("player_id", "season_id", "award_id", name="uq_player_season_award"),
+        Index("idx_player_awards_player", "player_id"),
+        Index("idx_player_awards_season", "season_id"),
+        Index("idx_player_awards_award", "award_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id", ondelete="CASCADE"))
+    award_id: Mapped[int] = mapped_column(ForeignKey("awards.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    player: Mapped[Player] = relationship()
+    season: Mapped[Season] = relationship()
+    award: Mapped[Award] = relationship()
