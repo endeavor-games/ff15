@@ -7,18 +7,13 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-05 (E2 — ETL Riot API solo queue — concluído; TD-E2-1..6 abertos na seção 🟡 pós-review final).
+Última atualização: 2026-09-05 (E3a — ETL Leaguepedia/Cargo bio de jogador — concluído; TD-2 e TD-24 resolvidos, TD-E3a-1..4 abertos na seção 🟡).
 
 ---
 
 ## 🔴 Load-bearing — resolver antes de consumir dado real (destrava no ETL)
 
-### TD-2 — `ChemistryCalculator` trata `country=None` como mesma nacionalidade
-- **Onde:** `simulation/domain/services.py::ChemistryCalculator._pair_score` — `if p1["country"] == p2["country"]` com `None == None` → `True` → concede `points_same_nationality`.
-- **Impacto:** `Player.country` é nullable. Um roster com países desconhecidos ganha bônus de mesma-nacionalidade espúrio no modificador de entrosamento. Benigno no seed (country setado por região).
-- **Fix:** o domínio trata `None` como "sem match" (`p1["country"] is not None and p1["country"] == p2["country"]`), ou o adapter usa um sentinela. Toca o `ChemistryCalculator` (matemática validada) — mudança consciente + re-validação.
-- **Destrava em:** ETL (E) ou sub-projeto D-b (torneio internacional, muitos imports).
-- **Origem:** sub-projeto B, review final.
+_(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
 
 ---
 
@@ -62,13 +57,6 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Impacto:** correto pro formato atual (todo par intra-grupo joga). Quebra silenciosamente se o formato de grupo virar parcial (nem todo par se enfrenta) — grupos se fundem ou racham no grafo.
 - **Fix:** persistir a associação grupo→time explicitamente (coluna em `matches` ou tabela de bracket), em vez de derivar do grafo de jogos.
 - **Origem:** sub-projeto D, review final.
-
-### TD-24 — Dados OE não têm bio de jogador: `home_region_id` = região de competição, `country` = NULL
-- **Onde:** `performance/infrastructure/etl/oracles_elixir/loader.py::_get_player_id` — `Player` criado com `country=None`, `home_region_id=<região da liga>`, `birth_year`/`debut_year` = NULL.
-- **Impacto:** `ChemistryCalculator` (contexto `simulation`) trata todo jogador como nativo — some o bônus/penalidade de import, e o de mesma-nacionalidade fica indefinido (`None == None`; ver TD-2). Import detection do roster fica cega.
-- **Fix:** fatia E3 (Leaguepedia/Cargo) traz país, região de origem e idade; o loader de E3 faz `UPDATE` nos `players` já criados por E1, casando por `external_identity` (Leaguepedia adiciona a sua própria linha; precisa de um join playername ou uma etapa de reconciliação).
-- **Destrava em:** E3.
-- **Origem:** sub-projeto E1.
 
 ### TD-25 — `team_seasons.final_standing` = NULL pra dados OE
 - **Onde:** `loader.py::_get_team_season_id` — sempre `final_standing=None`.
@@ -143,6 +131,30 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Impacto:** E2 depende da estrutura interna de E1 pra uma tabela de classe de campeão que deveria ser compartilhada. Mover/renomear o módulo de E1 quebra E2.
 - **Fix:** promover `champion_class.py` pra `etl/champion_class.py` (comum aos dois ETLs). Deferido — a mudança toca as linhas de import de E1, fora do escopo de E2.
 - **Origem:** sub-projeto E2, review final.
+
+### TD-E3a-1 — `overrides.json` / `COUNTRY_TO_REGION` mantidos à mão
+- **Onde:** `performance/infrastructure/etl/leaguepedia/overrides.json` (match player→página) e `region_map.py::COUNTRY_TO_REGION` (país→código de região).
+- **Impacto:** todo país que a Leaguepedia reporta e não está no mapa cai como `home_region_id=NULL` (reportado em `no_region`); toda colisão de nome que o `PlayerRedirects` não resolve cai como `unmatched`. Nenhum é erro (exit 0), mas exige uma passada humana lendo o relatório da CLI e completando os dois arquivos.
+- **Fix:** derivar `COUNTRY_TO_REGION` de uma fonte canônica (ISO 3166 → continente/região competitiva) em vez do dict curado; para o match, uma etapa de reconciliação fuzzy que proponha candidatos.
+- **Origem:** sub-projeto E3a.
+
+### TD-E3a-2 — match player→página depende do `PlayerRedirects`
+- **Onde:** `performance/infrastructure/etl/leaguepedia/redirects.py::fetch_redirect_map` — resolve `handle → OverviewPage` pela tabela Cargo `PlayerRedirects`; aliases ambíguos (mesmo texto, 2 jogadores) são omitidos de propósito.
+- **Impacto:** um player cujo `handle` no nosso banco não aparece em nenhuma linha de `PlayerRedirects` (grafia diferente, jogador obscuro, alias ambíguo omitido) não casa e vai pra `unmatched` — só resolve com override manual em `overrides.json`.
+- **Fix:** fallback de busca direta na tabela `Players` por `Name`/`ID` quando o redirect falha; ou casar por `external_identity` já gravada por outro ETL.
+- **Origem:** sub-projeto E3a.
+
+### TD-E3a-3 — `home_region_id` fica NULL pra país fora do `COUNTRY_TO_REGION`
+- **Onde:** `service.py::sync` — quando `derive_region(country)` devolve `None` (ou a região derivada não existe em `regions`), o `BioUpdate` grava `home_region_id=NULL` e o par entra em `no_region`.
+- **Impacto:** `country` e `birth_year`/`real_name` são backfillados mesmo assim, mas o `ChemistryCalculator` continua sem sinal de import pra esse jogador até o mapa ser completado e o ETL re-rodado (idempotente).
+- **Fix:** completar `COUNTRY_TO_REGION` a partir do relatório `no_region`; ou o fix estrutural do TD-E3a-1.
+- **Origem:** sub-projeto E3a.
+
+### TD-E3a-4 — `Residency` do Leaguepedia é ignorado (por design)
+- **Onde:** `service.py` puxa `Players.Residency` no `_PLAYERS_FIELDS` mas só usa `Country` para derivar região; `Residency` (a região onde o jogador tem cota de residente) não é persistido.
+- **Impacto:** `home_region_id` reflete a nacionalidade/origem, não a residência competitiva — que é a intenção (TD-24 era exatamente "região de competição ≠ origem"). Mas um jogador com residência naturalizada (ex: coreano com anos de LEC contando como residente EU) não tem esse fato registrado em lugar nenhum.
+- **Fix:** se algum consumidor precisar de "conta como import nesta liga?", adicionar uma coluna `residency_region_id` nullable e populá-la aqui — hoje nada lê isso.
+- **Origem:** sub-projeto E3a.
 
 ## 🟢 Performance — ok em escala de portfólio, revisitar sob carga
 
@@ -255,6 +267,14 @@ por dia (`UniqueConstraint(player_id, snapshot_date)`), e CLI
 (sem rate limit) faz o bootstrap do mapa `championId -> nome`. Débitos abertos:
 TD-E2-1..6 (seção 🟡).
 
+### TD-24 — Dados OE não têm bio: `home_region_id` = competição, `country` = NULL — RESOLVIDO no E3a
+
+`python -m scripts.etl_leaguepedia_bio` faz `UPDATE` nos `players` do E1 com `country`, `birth_year`, `real_name` e `home_region_id` derivado da nacionalidade (Cargo `Players` do Leaguepedia) — `home_region_id` agora é região de ORIGEM, não de competição. Débitos residuais: TD-E3a-1..4 (seção 🟡).
+
+### TD-2 — `ChemistryCalculator` trata `country=None` como mesma nacionalidade — RESOLVIDO no E3a
+
+Fix do `ChemistryCalculator` (`is not None` guard antes de comparar nacionalidade) feito no E3a (fix do ChemistryCalculator na Task 9); e o dado real de `country` agora vem do Leaguepedia via `etl_leaguepedia_bio`, então o caminho `None == None` deixa de ser o caso comum.
+
 ---
 
 ## Backlog geral (pós-M3)
@@ -262,7 +282,8 @@ TD-E2-1..6 (seção 🟡).
 Ordem combinada em 2026-09-05 — **M4 rebaixado pro fim da fila** a pedido do
 usuário (não é bloqueio técnico, é priorização de produto).
 
-1. **E3 — ETL Leaguepedia/Cargo (bio de jogador):** Planejado ⏳ — traz país, região de origem e idade real. Destrava **TD-2** (nacionalidade espúria no chemistry) e **TD-24** (`home_region_id`/`country` NULL pós-E1); faz `UPDATE` nos `players` já criados por E1 via `external_identity`.
+- **E3a — bio de jogador (Leaguepedia/Cargo):** ✅ (resolvido) — trouxe país, região de origem, idade e nome real; `UPDATE` nos `players` do E1. Destravou **TD-2** e **TD-24**. Débitos residuais: TD-E3a-1..4.
+1. **E3b — prêmios individuais + colocação de playoff real:** Planejado ⏳ — spec própria, junto do Rating v2; resolve **TD-25**. MVP/All-Pro/título e `final_standing` real de Leaguepedia/Cargo, amarrando o bônus de premiação do Rating v2.
 2. **Rating v2 — ponderação por liga + critérios novos + bônus de premiação:** Mapeado em 2026-09-05, ainda sem spec. Ver detalhe abaixo.
 3. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
    - Histórico de temporadas e títulos acumulados da carreira do usuário.

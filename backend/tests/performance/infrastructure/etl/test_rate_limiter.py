@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.performance.infrastructure.etl.riot.rate_limiter import RateLimiter
+from src.performance.infrastructure.etl.rate_limiter import RateLimiter
 
 
 def _fake_clock(start: float = 0.0):

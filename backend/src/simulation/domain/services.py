@@ -86,9 +86,12 @@ class ChemistryCalculator:
         if p1["team_id"] == p2["team_id"]:
             shared_splits = min(p1["splits_together"], p2["splits_together"])
             score += min(shared_splits, self.splits_together_cap) * self.points_per_split
-        if p1["country"] == p2["country"]:
+        if p1["country"] is not None and p1["country"] == p2["country"]:
             score += self.points_same_nationality
-        elif p1["home_region_id"] == p2["home_region_id"]:
+        elif (
+            p1["home_region_id"] is not None
+            and p1["home_region_id"] == p2["home_region_id"]
+        ):
             score += self.points_same_region
         return score
 

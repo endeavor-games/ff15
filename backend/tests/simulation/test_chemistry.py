@@ -34,3 +34,16 @@ def test_modifier_always_within_bounds():
     for roster in (VETERANO, FRANKEN_ROSTER):
         modifier = calc.team_modifier(roster)
         assert -0.05 <= modifier <= 0.05
+
+
+NO_BIO_ROSTER = [
+    {"team_id": 9, "splits_together": 0, "country": None, "home_region_id": None}
+    for _ in range(5)
+]
+
+
+def test_missing_bio_gives_no_nationality_or_region_bonus():
+    calc = ChemistryCalculator()
+    modifier = calc.team_modifier(NO_BIO_ROSTER)
+    # sem splits, sem país, sem região → score par-a-par 0 → modificador no piso
+    assert modifier == pytest.approx(-0.05, abs=1e-6)
