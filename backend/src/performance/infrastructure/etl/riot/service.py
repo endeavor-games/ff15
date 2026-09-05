@@ -34,6 +34,7 @@ class SyncStatus(str, Enum):
     SYNCED = "SYNCED"
     SKIPPED_NO_IDENTITY = "SKIPPED_NO_IDENTITY"
     SKIPPED_NOT_FOUND = "SKIPPED_NOT_FOUND"
+    SKIPPED_ERROR = "SKIPPED_ERROR"
 
 
 @dataclass(frozen=True)
@@ -85,10 +86,14 @@ def build_snapshot(
 
 
 def build_pool(mastery_entries: list[dict], champion_map: dict[int, str]) -> list[PoolEntryDraft]:
+    """Campeões sem entrada no `champion_map` (lançados depois do cache) são
+    ignorados — `champions` é tabela de referência compartilhada com o pool PRO,
+    não pode receber placeholders."""
     drafts = []
     for entry in mastery_entries:
-        champion_id = entry["championId"]
-        name = champion_map.get(champion_id, f"Unknown#{champion_id}")
+        name = champion_map.get(entry["championId"])
+        if name is None:
+            continue
         drafts.append(PoolEntryDraft(champion_name=name, mastery_points=entry["championPoints"]))
     return drafts
 
@@ -128,7 +133,9 @@ class RiotSoloQService:
         snapshot = build_snapshot(player_id, ident.platform, league_entries, self._today_fn())
         pool = build_pool(mastery_entries, self._champion_map)
         self._loader.upsert(snapshot, pool)
-        return SyncOutcome(player_id, SyncStatus.SYNCED)
+        skipped = len(mastery_entries) - len(pool)
+        detail = f"{skipped} champ(s) fora do mapa" if skipped > 0 else None
+        return SyncOutcome(player_id, SyncStatus.SYNCED, detail)
 
     def sync_many(self, player_ids: list[int]) -> SyncReport:
         outcomes: list[SyncOutcome] = []
@@ -136,5 +143,8 @@ class RiotSoloQService:
             try:
                 outcomes.append(self.sync_player(player_id))
             except RiotApiAuthError as e:
+                # key morta — insistir nos próximos jogadores é inútil, aborta a rodada
                 return SyncReport(outcomes, aborted_reason=str(e))
+            except Exception as e:  # noqa: BLE001 — erro isolado não derruba a rodada
+                outcomes.append(SyncOutcome(player_id, SyncStatus.SKIPPED_ERROR, str(e)))
         return SyncReport(outcomes)

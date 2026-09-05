@@ -17,10 +17,12 @@ from src.performance.infrastructure.etl.riot.rate_limiter import RateLimiter
 # platform (Summoner-v4/League-v4/Champion-Mastery-v4) -> regional (Account-v1)
 REGIONAL_BY_PLATFORM: dict[str, str] = {
     "na1": "americas", "br1": "americas", "la1": "americas", "la2": "americas",
-    "oc1": "americas",
+    "oc1": "americas",  # TODO: pós-fusão OCE→NA o roteamento americas/asia é ambíguo
     "euw1": "europe", "eun1": "europe", "tr1": "europe", "ru": "europe",
     "kr": "asia", "jp1": "asia",
-    "sg2": "sea", "th2": "sea", "tw2": "sea", "vn2": "sea",
+    # Account-v1 (regional) não tem rota "sea" — 404aria e viraria falso "conta
+    # não encontrada". SEA usa o cluster "asia" no roteamento regional.
+    "sg2": "asia", "th2": "asia", "tw2": "asia", "vn2": "asia",
 }
 
 _MAX_429_RETRIES = 3

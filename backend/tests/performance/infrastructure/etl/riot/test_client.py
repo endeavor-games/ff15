@@ -35,6 +35,7 @@ def test_get_puuid_returns_none_on_404():
 def test_get_league_entries_returns_list_on_200():
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.host == "kr.api.riotgames.com"
+        assert "/lol/league/v4/entries/by-puuid/puuid-x" in str(request.url)
         return httpx.Response(200, json=[{"queueType": "RANKED_SOLO_5x5", "tier": "CHALLENGER"}])
 
     client = RiotApiClient(
@@ -54,12 +55,28 @@ def test_get_league_entries_returns_empty_list_on_404():
 
 def test_get_champion_mastery_returns_list_on_200():
     def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "kr.api.riotgames.com"
+        assert (
+            "/lol/champion-mastery/v4/champion-masteries/by-puuid/puuid-x"
+            in str(request.url)
+        )
         return httpx.Response(200, json=[{"championId": 1, "championPoints": 99999}])
 
     client = RiotApiClient(
         "test-key", transport=httpx.MockTransport(handler), rate_limiter=_no_wait_limiter()
     )
     assert client.get_champion_mastery("puuid-x", "kr")[0]["championPoints"] == 99999
+
+
+def test_get_puuid_routes_sea_platform_to_asia_regional():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.host == "asia.api.riotgames.com"
+        return httpx.Response(200, json={"puuid": "vn-puuid"})
+
+    client = RiotApiClient(
+        "test-key", transport=httpx.MockTransport(handler), rate_limiter=_no_wait_limiter()
+    )
+    assert client.get_puuid("Someone#VN2", "vn2") == "vn-puuid"
 
 
 def test_raises_auth_error_on_401():

@@ -41,8 +41,19 @@ def test_build_pool_maps_mastery_entries_via_champion_map():
     }
 
 
-def test_build_pool_falls_back_to_placeholder_name_for_unknown_champion():
+def test_build_pool_skips_champions_missing_from_map():
     pool = build_pool([{"championId": 9999, "championPoints": 1}], champion_map={})
 
-    assert pool[0].champion_name == "Unknown#9999"
-    assert pool[0].mastery_points == 1
+    assert pool == []
+
+
+def test_build_pool_keeps_only_mapped_entries_in_mixed_case():
+    pool = build_pool(
+        [
+            {"championId": 103, "championPoints": 500000},
+            {"championId": 9999, "championPoints": 1},
+        ],
+        champion_map={103: "Ahri"},
+    )
+
+    assert [(p.champion_name, p.mastery_points) for p in pool] == [("Ahri", 500000)]

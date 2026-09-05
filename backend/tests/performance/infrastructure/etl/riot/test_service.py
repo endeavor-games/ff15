@@ -141,3 +141,34 @@ def test_sync_many_stops_and_reports_partial_progress_on_auth_error(db_session):
     assert report.outcomes[0].status == SyncStatus.SYNCED
     assert report.aborted_reason is not None
     assert report.synced_count() == 1
+
+
+def test_sync_many_isolates_non_auth_error_and_continues(db_session):
+    p1 = _make_player(db_session, "keep1")
+    p2 = _make_player(db_session, "explodes")
+    p3 = _make_player(db_session, "keep2")
+    identity = _FakeIdentity({
+        p1: RiotIdentity("A#1", "kr"), p2: RiotIdentity("B#2", "kr"), p3: RiotIdentity("C#3", "kr"),
+    })
+
+    class _BoomForOneClient(_FakeClient):
+        def get_puuid(self, riot_id, platform):
+            return f"puuid-{riot_id}"
+
+        def get_league_entries(self, puuid, platform):
+            if puuid == "puuid-B#2":
+                raise RuntimeError("boom")
+            return []
+
+    service = RiotSoloQService(
+        identity, _BoomForOneClient(), {}, PuuidCache(db_session), _FakeLoader()
+    )
+    report = service.sync_many([p1, p2, p3])
+
+    by_id = {o.player_id: o for o in report.outcomes}
+    assert by_id[p2].status == SyncStatus.SKIPPED_ERROR
+    assert by_id[p2].detail == "boom"
+    assert by_id[p1].status == SyncStatus.SYNCED
+    assert by_id[p3].status == SyncStatus.SYNCED
+    assert report.aborted_reason is None
+    assert report.synced_count() == 2
