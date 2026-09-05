@@ -50,6 +50,7 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["src", "interfaces"]
+combine-as-imports = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src", "interfaces"]

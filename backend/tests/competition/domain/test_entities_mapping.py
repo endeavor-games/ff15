@@ -1,4 +1,8 @@
+# `perf` / `roster` importados só pelo efeito colateral: registram os FK
+# targets em Base.metadata antes de resolver as ForeignKey.
 from src.competition.domain import entities as e
+from src.performance.domain import entities as perf  # noqa: F401
+from src.roster.domain import entities as roster  # noqa: F401
 from src.shared_kernel.database import Base
 
 
