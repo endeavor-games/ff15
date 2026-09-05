@@ -208,7 +208,19 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ---
 
-## Roadmap dos Marcos do Modo Manager (M1 → M4)
+## Backlog geral (pós-M3)
+
+Ordem combinada em 2026-09-05 — **M4 rebaixado pro fim da fila** a pedido do
+usuário (não é bloqueio técnico, é priorização de produto).
+
+1. **E2 — ETL Riot API (solo queue):** Planejado ⏳ — chave de API já criada. Popula `player_soloq_snapshots` / `player_champion_pool_soloq`, o sinal "solo queue" que hoje fica vazio pra todo jogador ingerido via E1.
+2. **E3 — ETL Leaguepedia/Cargo (bio de jogador):** Planejado ⏳ — traz país, região de origem e idade real. Destrava **TD-2** (nacionalidade espúria no chemistry) e **TD-24** (`home_region_id`/`country` NULL pós-E1); faz `UPDATE` nos `players` já criados por E1 via `external_identity`.
+3. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
+   - Histórico de temporadas e títulos acumulados da carreira do usuário.
+   - Efeitos sonoros / animações de glória de vitória no torneio.
+   - Ajustes de UX e refinamentos pós-torneio.
+
+### Modo Manager — histórico de marcos (M1 → M3, todos concluídos)
 
 1. **M1 — Overall por Carta (Ratings Individuais de Pro-Players):** Concluído ✅
    - Tabela `player_season_overall`, `CardRatingService`, script `recompute_card_overalls`. Permite avaliar o poder relativo de cada pro-player por role e split.
@@ -220,8 +232,4 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
    - **Formato:** Fase de Grupos (MD1, 3 rodadas com simulação rodada a rodada) $\rightarrow$ Seeding cruzado $\rightarrow$ Playoffs com Quartas (MD3), Semifinais (MD3) e Grande Final (MD5).
    - **Backend:** Tabela `manager_run_tournaments`, adapters de força/química para o time do manager (`TournamentSimulator`, `ManagerTeamStrengthAdapter`, `ManagerChemistryAdapter`), serviço de torneio (`TournamentService`), endpoints `POST /runs/{id}/tournament/start`, `POST /runs/{id}/tournament/play-round`, `GET /runs/{id}/tournament`.
    - **Frontend:** Painel do Torneio (`TournamentDashboard`), tabelas dos Grupos A e B (`GroupStageView`), chave visual de mata-mata (`TournamentBracketView`) e modal de partida narrativo (`MatchResultModal`). Integração com `RosterLockedView` e fluxo do `manager/page.tsx`.
-4. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳
-   - Histórico de temporadas e títulos acumulados da carreira do usuário.
-   - Efeitos sonoros / animações de glória de vitória no torneio.
-   - Ajustes de UX e refinamentos pós-torneio.
 
