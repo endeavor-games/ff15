@@ -3,8 +3,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
+from src.performance.infrastructure.etl.rate_limiter import RateLimiter
 from src.performance.infrastructure.etl.riot.client import RiotApiAuthError, RiotApiClient
-from src.performance.infrastructure.etl.riot.rate_limiter import RateLimiter
 
 
 def _no_wait_limiter() -> RateLimiter:

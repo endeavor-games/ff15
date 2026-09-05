@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 import httpx
 
-from src.performance.infrastructure.etl.riot.rate_limiter import RateLimiter
+from src.performance.infrastructure.etl.rate_limiter import RateLimiter
 
 # platform (Summoner-v4/League-v4/Champion-Mastery-v4) -> regional (Account-v1)
 REGIONAL_BY_PLATFORM: dict[str, str] = {
