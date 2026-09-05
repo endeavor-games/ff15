@@ -2,7 +2,7 @@
 fases e do carry-over de estado. Ver histórico completo na página do FF15."""
 import pytest
 
-from src.shared_kernel.value_objects import Role, Phase
+from src.shared_kernel.value_objects import Phase, Role
 from src.simulation.domain.services import CarryOverEngine
 
 TEAM_EARLY = {Role.TOP: 85, Role.JUNGLE: 82, Role.MID: 80, Role.ADC: 55, Role.SUPPORT: 58}

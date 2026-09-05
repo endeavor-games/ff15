@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from src.performance.application.ports import PlayerSeasonRepository
 from src.rating.application.ports import OverallCacheRepo, TeamSeasonDirectory
@@ -170,7 +170,7 @@ class RatingService:
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _from_cache(row: TeamSeasonOverall) -> TeamOverall:

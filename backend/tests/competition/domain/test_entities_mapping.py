@@ -1,6 +1,4 @@
 from src.competition.domain import entities as e
-from src.performance.domain import entities as perf  # FK targets
-from src.roster.domain import entities as roster     # FK targets
 from src.shared_kernel.database import Base
 
 

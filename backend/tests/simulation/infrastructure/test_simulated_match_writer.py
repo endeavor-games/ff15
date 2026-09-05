@@ -1,7 +1,7 @@
 import datetime as dt
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from src.competition.domain.entities import Game, Match
 from src.roster.domain.entities import League, Region, Season, Team, TeamSeason

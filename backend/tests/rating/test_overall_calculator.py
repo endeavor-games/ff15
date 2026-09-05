@@ -3,8 +3,8 @@ Ver histórico completo de validação na página do FF15 no Notion."""
 import numpy as np
 import pytest
 
+from src.rating.domain.services import GLOBAL_BASELINE, METRICS, OverallCalculator
 from src.shared_kernel.value_objects import Role
-from src.rating.domain.services import OverallCalculator, METRICS, GLOBAL_BASELINE
 
 
 def _make_cohort(n: int, archetype_offset: float, seed: int) -> tuple[dict, dict]:

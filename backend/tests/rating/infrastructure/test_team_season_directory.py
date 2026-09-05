@@ -12,7 +12,7 @@ from src.shared_kernel.value_objects import Role
 
 pytestmark = pytest.mark.db
 
-_UTC = dt.timezone.utc
+_UTC = dt.UTC
 
 
 @pytest.fixture

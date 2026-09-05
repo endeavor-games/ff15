@@ -1,5 +1,4 @@
 from src.performance.domain import entities as e
-from src.roster.domain import entities as roster  # garante FK targets registrados
 from src.shared_kernel.database import Base
 
 

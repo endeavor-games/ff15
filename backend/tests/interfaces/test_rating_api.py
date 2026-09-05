@@ -19,7 +19,7 @@ SMALL = SeedConfig(regions=("KR", "EU"), seasons_per_league=2, teams_per_season=
 
 pytestmark = pytest.mark.db
 
-_UTC = dt.timezone.utc
+_UTC = dt.UTC
 _ROLES = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
 
 

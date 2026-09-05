@@ -1,19 +1,19 @@
 """Ambiente Alembic — metadata vem dos models; URL vem de Settings."""
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from src.shared_kernel.config import get_settings
-from src.shared_kernel.database import Base
+import src.competition.domain.entities  # noqa: F401,E402
+import src.manager.domain.entities  # noqa: F401,E402
+import src.performance.domain.entities  # noqa: F401,E402
+import src.rating.domain.entities  # noqa: F401,E402
 
 # Importar todos os módulos de models registra as tabelas em Base.metadata.
 import src.roster.domain.entities  # noqa: F401,E402
-import src.performance.domain.entities  # noqa: F401,E402
-import src.competition.domain.entities  # noqa: F401,E402
-import src.rating.domain.entities  # noqa: F401,E402
 import src.shared_kernel.identity  # noqa: F401,E402
-import src.manager.domain.entities  # noqa: F401,E402
+from alembic import context
+from src.shared_kernel.config import get_settings
+from src.shared_kernel.database import Base
 
 config = context.config
 if config.config_file_name is not None:

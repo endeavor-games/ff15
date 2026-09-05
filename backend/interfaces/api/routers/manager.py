@@ -21,13 +21,14 @@ from src.manager.application.run_service import (
 )
 from src.manager.application.tournament_service import (
     NotEnoughOpponents,
-    RoundPlayResult,
-    RunNotFound as TournamentRunNotFound,
     TournamentAlreadyCompleted,
     TournamentAlreadyExists,
     TournamentNotFound,
     TournamentService,
     TournamentStartInvalidStatus,
+)
+from src.manager.application.tournament_service import (
+    RunNotFound as TournamentRunNotFound,
 )
 from src.manager.domain.entities import ManagerRunTournament
 from src.manager.domain.tournament import TournamentMatch

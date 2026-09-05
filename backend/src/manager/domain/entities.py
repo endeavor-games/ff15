@@ -39,7 +39,7 @@ class ManagerRun(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
-    slots: Mapped[list["ManagerRunSlot"]] = relationship(
+    slots: Mapped[list[ManagerRunSlot]] = relationship(
         back_populates="run",
         cascade="all, delete-orphan",
         order_by="ManagerRunSlot.role",

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from sqlalchemy import func, select
 
 from scripts.seed.config import SeedConfig
 from scripts.seed.generate import generate
@@ -8,7 +9,6 @@ from scripts.seed.load import load
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.rating.infrastructure.sqlalchemy.card_directory import SqlAlchemyCardDirectory
 from src.roster.domain.entities import Season, Team, TeamSeason
-from sqlalchemy import func, select
 
 pytestmark = pytest.mark.db
 

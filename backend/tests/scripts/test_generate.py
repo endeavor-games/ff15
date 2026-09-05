@@ -1,7 +1,7 @@
 from collections import Counter
 
 from scripts.seed.config import DEFAULT_CONFIG, SeedConfig
-from scripts.seed.generate import SeedData, generate
+from scripts.seed.generate import generate
 
 
 def test_structural_counts_match_config():
