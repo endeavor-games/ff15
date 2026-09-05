@@ -17,6 +17,7 @@ python -m scripts.recompute_card_overalls            # (re)computa o overall con
 python -m scripts.etl_oracles_elixir --league LCK --years 2024,2025   # ingere CSV real da Oracle's Elixir (precisa do CSV em backend/data/oracles_elixir/)
 python -m scripts.etl_riot_soloq --all               # sincroniza solo queue via Riot API (RIOT_API_KEY no .env)
 python -m scripts.etl_leaguepedia_bio --all           # backfill de bio (país/região/idade) via Leaguepedia Cargo
+python -m scripts.etl_leaguepedia_awards --all        # prêmios individuais e colocações de playoff via Leaguepedia Cargo
 pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo

@@ -23,8 +23,8 @@ execução SDD própria.
 | **D-b** | **Torneio internacional / cross-região (Time Machine cheio)** | ⏳ **nunca executado** | — (fora de escopo no D-a §8; ver abaixo) |
 | **E1** | ETL Oracle's Elixir (CSV real → `player_seasons`) | ✅ | `*-etl-oracles-elixir` |
 | **E2** | ETL Riot API (solo queue → `player_soloq_snapshots` / pool) | ✅ | `*-etl-riot-soloq` |
-| **E3a** | ETL Leaguepedia/Cargo — bio (`country`, `home_region_id`, `birth_year`, `real_name`) | 📋 spec + plano prontos | `*-etl-leaguepedia-bio` |
-| **E3b** | ETL Leaguepedia/Cargo — prêmios individuais (MVP/All-Pro) + colocação real de playoff | ⏳ (fatiado do E3 em 2026-09-05) | — |
+| **E3a** | ETL Leaguepedia/Cargo — bio (`country`, `home_region_id`, `birth_year`, `real_name`) | ✅ | `*-etl-leaguepedia-bio` |
+| **E3b** | ETL Leaguepedia/Cargo — prêmios individuais (MVP/All-Pro) + colocação real de playoff | ✅ | `*-etl-leaguepedia-awards` |
 | **M1** | Overall por carta (Modo Manager) | ✅ | `*-card-overalls` (parte) / `*-manager-*` |
 | **M2** | Run & draft backend + adiantamento de frontend | ✅ | `*-manager-run-draft`, `*-frontend-manager-draft` |
 | **M3** | Torneio da run (Mundial dos Campeões: grupos MD1 + playoff MD3/MD5) | ✅ | `*-manager-tournament` |
@@ -52,11 +52,12 @@ Ordem combinada em 2026-09-05 (M4 rebaixado a pedido do usuário — priorizaç�
 de produto, não bloqueio técnico). D-b e E3b resgatados pra fila em
 2026-09-05; posição a combinar.
 
-1. **E3a** — ETL Leaguepedia bio. Spec + plano prontos, pronto pra SDD. Resolve TD-24 e TD-2.
-2. **E3b** — ETL Leaguepedia prêmios + colocação. Sem spec. Projetar junto do Rating v2 (é quem consome). Resolve TD-25.
-3. **Rating v2** — ponderação por liga + critérios novos + pesos flexíveis + bônus de premiação. Mapeado em `docs/TECH_DEBT.md → ### Rating v2 — mapeamento`. Sem spec.
-4. **D-b** — torneio internacional / cross-região. Sem spec. Posição na fila a combinar.
-5. **M4** — sala de troféus / histórico / polimentos.
+1. **E3a** — ETL Leaguepedia bio. ✅ (concluído e integrado). Resolveu TD-24 e TD-2.
+2. **E3b** — ETL Leaguepedia prêmios + colocação. ✅ (concluído e integrado). Resolveu TD-25 e TD-6.
+3. **Polimentos do Torneio Manager (M3) + Novo Mapa do Summoner's Rift:** Em andamento ⏳ (TD-M3-1, TD-M3-2 e novo mapa `rift.png`).
+4. **Rating v2** — ponderação por liga + critérios novos + pesos flexíveis + bônus de premiação. Mapeado em `docs/TECH_DEBT.md → ### Rating v2 — mapeamento`. Sem spec.
+5. **D-b** — torneio internacional / cross-região. Sem spec. Posição na fila a combinar.
+6. **M4** — sala de troféus / histórico / polimentos.
 
 ---
 
