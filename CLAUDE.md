@@ -15,6 +15,7 @@ python -m scripts.seed                               # popula dataset sintético
 python -m scripts.recompute_ratings                  # recomputa/cacheia overall dos times (team_season_overall)
 python -m scripts.recompute_card_overalls            # (re)computa o overall congelado de cada carta (player_season_overall — Modo Manager)
 python -m scripts.etl_oracles_elixir --league LCK --years 2024,2025   # ingere CSV real da Oracle's Elixir (precisa do CSV em backend/data/oracles_elixir/)
+python -m scripts.etl_riot_soloq --all               # sincroniza solo queue via Riot API (RIOT_API_KEY no .env)
 pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo

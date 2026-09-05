@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-05 (após review de código pós-M3: 10 bugs corrigidos, débito de duplicação registrado).
+Última atualização: 2026-09-05 (E2 — ETL Riot API solo queue — concluído e movido pra Resolvidos; TD-E2-1..4 abertos).
 
 ---
 
@@ -206,6 +206,24 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Implementado:** Mecânica de 5 rodadas com 5 cartas por rodada e re-roll global determinístico (`draft_round_hand`), orquestrado por `RunService` e exposto em `POST /runs/{id}/pick` e `POST /runs/{id}/reroll`. Frontend completo com Summoner's Rift tático (`RiftBoard`), cards (`PlayerCard`), gaveta de rodada (`DraftHand`), fechamento de elenco com química (`RosterLockedView`), hub de simulação (`MatchViewer`) e explorador de ligas (`Standings` e `Bracket`).
 - **Eliminação de Seeds no Frontend:** Removida qualquer exibição ou solicitação de seeds na interface (em `MatchViewer`, `simulation/page.tsx` e `manager/page.tsx`). O usuário agora experiencia aleatoriedade total automática, sem atrito de configuração técnica.
 
+### E2 — ETL Riot API (solo queue) — RESOLVIDO
+
+Popula `player_soloq_snapshots` / `player_champion_pool_soloq` (o sinal "solo
+queue" que ficava vazio pra todo jogador ingerido via E1): identidade por porta
+(`PlayerRiotIdentityRepo`) com fixture curada à mão (`fixture_identity.py`),
+cache de PUUID reusando `external_identity` (source `RIOT_API`), ingestão
+mastery-only (rank/LP + pool de campeões por mastery points), upsert idempotente
+por dia (`UniqueConstraint(player_id, snapshot_date)`), e CLI
+`python -m scripts.etl_riot_soloq --all` que abre a própria Session e commita.
+`RIOT_API_KEY` via `Settings`/`get_settings` (dev key expira em 24h). Data Dragon
+(sem rate limit) faz o bootstrap do mapa `championId -> nome`.
+
+Débitos deixados abertos:
+- **TD-E2-1** — games/wins reais de solo queue não são ingeridos (só mastery como proxy de pool); Match-v5 fica pra depois.
+- **TD-E2-2** — rebrand de Riot ID não é detectado: se a fonte de identidade trocar o `riot_id` de um `player_id`, o PUUID cacheado antigo continua sendo servido até a linha em `external_identity` ser apagada à mão (`puuid_cache.py`).
+- **TD-E2-3** — LPL/China fora de alcance: a Riot não expõe endpoint público de solo queue pro servidor chinês, então jogadores da LPL não sincronizam.
+- **TD-E2-4** — identidade 1:1: `FixtureIdentityRepo` mapeia um `player_id` pra um único Riot ID/platform; smurfs e contas por região não são modelados.
+
 ---
 
 ## Backlog geral (pós-M3)
@@ -213,10 +231,9 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 Ordem combinada em 2026-09-05 — **M4 rebaixado pro fim da fila** a pedido do
 usuário (não é bloqueio técnico, é priorização de produto).
 
-1. **E2 — ETL Riot API (solo queue):** Planejado ⏳ — chave de API já criada. Popula `player_soloq_snapshots` / `player_champion_pool_soloq`, o sinal "solo queue" que hoje fica vazio pra todo jogador ingerido via E1.
-2. **E3 — ETL Leaguepedia/Cargo (bio de jogador):** Planejado ⏳ — traz país, região de origem e idade real. Destrava **TD-2** (nacionalidade espúria no chemistry) e **TD-24** (`home_region_id`/`country` NULL pós-E1); faz `UPDATE` nos `players` já criados por E1 via `external_identity`.
-3. **Rating v2 — ponderação por liga + critérios novos + bônus de premiação:** Mapeado em 2026-09-05, ainda sem spec. Ver detalhe abaixo.
-4. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
+1. **E3 — ETL Leaguepedia/Cargo (bio de jogador):** Planejado ⏳ — traz país, região de origem e idade real. Destrava **TD-2** (nacionalidade espúria no chemistry) e **TD-24** (`home_region_id`/`country` NULL pós-E1); faz `UPDATE` nos `players` já criados por E1 via `external_identity`.
+2. **Rating v2 — ponderação por liga + critérios novos + bônus de premiação:** Mapeado em 2026-09-05, ainda sem spec. Ver detalhe abaixo.
+3. **M4 — Sala de Troféus, Histórico de Carreira e Polimentos:** Planejado ⏳ — **último da fila**.
    - Histórico de temporadas e títulos acumulados da carreira do usuário.
    - Efeitos sonoros / animações de glória de vitória no torneio.
    - Ajustes de UX e refinamentos pós-torneio.
