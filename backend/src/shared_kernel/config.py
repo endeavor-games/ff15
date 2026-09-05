@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql://ff15:ff15@localhost:5432/ff15"
+    riot_api_key: str | None = None
 
 
 @lru_cache

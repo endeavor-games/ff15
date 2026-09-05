@@ -99,6 +99,11 @@ class SoloQSnapshot(Base):
             text("player_id"),
             text("snapshot_date DESC"),
         ),
+        # E2: upsert idempotente por dia — rodar a ETL 2x no mesmo dia
+        # atualiza a mesma linha em vez de duplicar.
+        UniqueConstraint(
+            "player_id", "snapshot_date", name="uq_soloq_snapshots_player_date"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
