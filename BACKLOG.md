@@ -1,0 +1,109 @@
+# FF15 — Backlog & Histórico
+
+Planejamento de alto nível. Débito técnico fino fica em `docs/TECH_DEBT.md`;
+specs e planos de execução em `docs/superpowers/`.
+
+Última atualização: 2026-09-05.
+
+---
+
+## Histórico de sub-projetos
+
+Os sub-projetos foram nomeados por letra (A→E) antes do Modo Manager; M1→M4
+foram desenvolvidos depois / em paralelo. Cada um teve spec + plano +
+execução SDD própria.
+
+| Label | Nome | Status | Spec / Plano (`docs/superpowers/`) |
+|---|---|---|---|
+| **A** | Persistência + seed sintético | ✅ | `*-persistencia-seed-sintetico` |
+| **B** | Pipeline de rating (`OverallCalculator`, `RatingService`, `team_season_overall`) | ✅ | `*-pipeline-rating` |
+| **B'** | Orquestração de partida (`MatchSimulator`, narrative log, `matches`/`games`) | ✅ | `*-orquestracao-partida` |
+| **C** | Card overalls (`player_season_overall`, `CardRatingService`) | ✅ | `*-card-overalls` |
+| **D-a** | Liga completa (fase de grupos + playoff, `LeagueOrchestrator`, `league_runs`) | ✅ | `*-liga-completa` |
+| **D-b** | **Torneio internacional / cross-região (Time Machine cheio)** | ⏳ **nunca executado** | — (fora de escopo no D-a §8; ver abaixo) |
+| **E1** | ETL Oracle's Elixir (CSV real → `player_seasons`) | ✅ | `*-etl-oracles-elixir` |
+| **E2** | ETL Riot API (solo queue → `player_soloq_snapshots` / pool) | ✅ | `*-etl-riot-soloq` |
+| **E3a** | ETL Leaguepedia/Cargo — bio (`country`, `home_region_id`, `birth_year`, `real_name`) | 📋 spec + plano prontos | `*-etl-leaguepedia-bio` |
+| **E3b** | ETL Leaguepedia/Cargo — prêmios individuais (MVP/All-Pro) + colocação real de playoff | ⏳ (fatiado do E3 em 2026-09-05) | — |
+| **M1** | Overall por carta (Modo Manager) | ✅ | `*-card-overalls` (parte) / `*-manager-*` |
+| **M2** | Run & draft backend + adiantamento de frontend | ✅ | `*-manager-run-draft`, `*-frontend-manager-draft` |
+| **M3** | Torneio da run (Mundial dos Campeões: grupos MD1 + playoff MD3/MD5) | ✅ | `*-manager-tournament` |
+| **M4** | Sala de troféus / histórico de carreira / polimentos pós-torneio | ⏳ | — |
+
+### D-b — o que ficou pendente
+
+Referenciado só em `TD-2` ("Destrava em: ... D-b, torneio internacional,
+muitos imports") e na spec do D-a §8 ("Fora de escopo: torneio internacional /
+cross-região — precisa de tabela `tournaments`, modelagem cross-região e a
+semântica de 'região' resolvida, ver TD-1").
+
+O M3 (Mundial dos Campeões do Manager) entregou o **espírito** do D-b dentro de
+uma run do Manager — chave fixa de 8 times contra adversários enlatados. Um
+torneio geral cross-era / cross-região **fora** do Manager (montar um "Worlds"
+com times de eras e regiões diferentes à escolha) nunca foi construído.
+Dependências: tabela `tournaments`, TD-1 (semântica de região no cohort de
+rating).
+
+---
+
+## Fila atual
+
+Ordem combinada em 2026-09-05 (M4 rebaixado a pedido do usuário — priorização
+de produto, não bloqueio técnico). D-b e E3b resgatados pra fila em
+2026-09-05; posição a combinar.
+
+1. **E3a** — ETL Leaguepedia bio. Spec + plano prontos, pronto pra SDD. Resolve TD-24 e TD-2.
+2. **E3b** — ETL Leaguepedia prêmios + colocação. Sem spec. Projetar junto do Rating v2 (é quem consome). Resolve TD-25.
+3. **Rating v2** — ponderação por liga + critérios novos + pesos flexíveis + bônus de premiação. Mapeado em `docs/TECH_DEBT.md → ### Rating v2 — mapeamento`. Sem spec.
+4. **D-b** — torneio internacional / cross-região. Sem spec. Posição na fila a combinar.
+5. **M4** — sala de troféus / histórico / polimentos.
+
+---
+
+## Ideias / pontos de discussão (não priorizados)
+
+Anotações do usuário pra discussão futura. Nada aqui tem spec ou compromisso
+de fila.
+
+### Estética & UX — visual League of Legends
+
+- **Aprofundar o design LoL do site.** Referências:
+  - https://github.com/doceazedo/hextech-css
+  - https://github.com/craftersmine/Ui.League
+  - https://github.com/danmatlam/league-of-legends
+- **Imagens que remetam ao universo Runeterra** — splash arts, paisagens/backgrounds padrão, ícones. Aproximar a UX do jogo.
+- **Bordas / molduras de elo por faixa de Overall** (player e time):
+  | Elo | Faixa de Overall |
+  |---|---|
+  | Ferro | 0–20 |
+  | Bronze | 21–30 |
+  | Prata | 31–40 |
+  | Ouro | 41–50 |
+  | Platina | 51–60 |
+  | Esmeralda | 61–70 |
+  | Mestre | 71–80 |
+  | Grandmaster | 81–90 |
+  | Challenger | 91–100 |
+- **Chaveamento e fase de grupos mais dinâmicos e visuais** — animações, estruturas mais envolventes.
+- **Melhorar o visual e a estrutura do mapa do Summoner's Rift** (`RiftBoard`).
+- **Fotos** — times, jogadores, bandeiras de nacionalidade, logos de liga. Agrega muito à UX.
+
+### Dados
+
+- **Retirar jogadores aleatórios da base** — limpar o dataset sintético / o que não é dado real.
+- **Adicionar mais ligas e mais jogadores** (depende de E1 expandido / E3).
+
+### Modos & mecânicas
+
+- **Visão administradora** — CRUDs, configurar variáveis, dados e ambientes pela UI.
+- **Níveis de dificuldade (Fácil / Médio / Difícil)** — uma ou mais variáveis que afetam:
+  - o seed / a variância de "zebra" (upset) na simulação;
+  - as chances de carta boa nos rolls do draft;
+  - esconder o Overall durante o draft;
+  - (várias formas de impacto possíveis — a definir).
+- **Modo de simulação por Ligas** — montar um time focado na região e simular a liga no formato da competição. v1: formato genérico focado nos dados; depois evolui pro formato real de cada liga.
+- **Modo rápido vs prolongado** — controla a quantidade de narrative logs e a velocidade da dinâmica. Redistribui o formato das séries: MD3 → MD1, MD5 → MD3 (exceto finais). "Prolongado" mantém/aumenta.
+
+### Plataforma
+
+- **Versão Online Multiplayer.**
