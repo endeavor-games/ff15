@@ -237,7 +237,7 @@ class RunService:
         slots = [
             SlotView(
                 role=s.role,
-                picked=hydrated_cards.get(s.picked_player_season_id) if s.picked_player_season_id else None,
+                picked=hydrated_cards.get(s.picked_player_season_id) if s.picked_player_season_id is not None else None,
             )
             for s in _ordered_slots(run)
         ]
