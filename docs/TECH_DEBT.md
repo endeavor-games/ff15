@@ -140,6 +140,19 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **TD-18** — `_SPLIT_RANK` (`chemistry_roster_source.py`) assume calendário Winter→Spring→Summer; sem teste pro fallback. `SqlAlchemyChemistryRosterSource` sem teste pra propagação de `IncompleteRoster`.
 - **TD-23** — `POST /leagues/{id}/simulate`: a resposta relabela `groups` por menor `team_season_id` (pra bater com `GET /standings`), mas os nomes de `slot` em `playoff` ("QF1"=A2vB3 etc.) ainda refletem os grupos A/B internos (snake por rating). `slot` é string opaca e os endpoints GET não são afetados, mas a letra em `groups` e a implícita em `slot` podem divergir na mesma resposta. **Fix:** derivar `slot` do label relabelado, ou documentar `slot` como opaco. **Origem:** sub-projeto D, re-review do fix wave.
 - **TD-22** — `scripts.seed.generate()` levanta (`rng.choice([])`) pra um `SeedConfig` de região única no `import_rate=0.15` default — não consegue sortear região de origem distinta pro import. Duas fixtures de teste do sub-projeto D contornam com `import_rate=0.0`. **Onde:** `scripts/seed/generate.py::_make_player`. **Impacto:** limitação pré-existente do gerador, agora load-bearing pros testes. **Fix:** `_make_player` cair pra `home = region_id` quando não há outra região, em vez de sortear sobre lista vazia. **Origem:** sub-projeto D, review final.
+- **TD-M3-1** — Exibição dos overalls médios dos times adversários na interface do Mundial:
+  - **Onde:** `frontend/components/manager/tournament/` (`GroupStageView.tsx`, `TournamentBracketView.tsx`, `MatchResultModal.tsx`).
+  - **Contexto:** Os times adversários já possuem `overall` e `chemistry` persistidos em `TournamentTeam` no estado do torneio, mas a interface ainda não exibe esses atributos nos cards de confronto ou tabelas de grupos.
+  - **Impacto:** O jogador não consegue antecipar visualmente o nível de desafio ou a força do adversário antes de simular a partida.
+  - **Fix:** Exibir badge com Overall médio (ex: `OVR 79.4`) nos cards de partida, tabela de grupos e comparativo pré-jogo do modal.
+  - **Origem:** Marco M3, playtest.
+- **TD-M3-2** — Alinhamento das linhas SVG conectoras da árvore de playoffs:
+  - **Onde:** `frontend/components/manager/tournament/TournamentBracketView.tsx`.
+  - **Contexto:** Os conectores SVG utilizam alturas estimadas (`h-[230px]` e `h-[480px]`) que podem sofrer ligeiro desalinhamento em relação ao ponto médio exato da borda dos cards de série em determinadas resoluções de tela.
+  - **Impacto:** O traçado da chave pode não bater pixel a pixel perfeitamente no centro dos cards de Quartas, Semifinais e Final.
+  - **Fix:** Refatorar o encadeamento dos conectores para usar ramificações CSS relativas (`before`/`after` com `top: 50%`) ou cálculo dinâmico via `ResizeObserver` / refs.
+  - **Origem:** Marco M3, playtest.
+
 
 ---
 
