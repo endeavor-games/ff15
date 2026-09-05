@@ -54,29 +54,23 @@ def draft_pack(
     return [c.player_season_id for c in pack]
 
 
-def draft_round_hand(
+def _one_hand(
     seed: int,
     round_number: int,
-    rerolls_used: int,
+    reroll_index: int,
     open_roles: list[Role],
     pools_by_role: dict[Role, list[PoolCard]],
-    already_picked_player_ids: set[int],
+    excluded_player_ids: set[int],
 ) -> list[PoolCard]:
-    """Retorna as 5 cartas (ou menos se esgotado) oferecidas na rodada atual.
+    """Uma única mão de 5 cartas pra (round_number, reroll_index), excluindo
+    `excluded_player_ids`. Helper puro de `draft_round_hand` — sem dedup entre
+    re-rolls (isso é responsabilidade da chamadora)."""
+    rng = np.random.default_rng(_seed_for_round(seed, round_number, reroll_index))
 
-    Determinístico sobre (seed, round_number, rerolls_used).
-    Garante representação para as roles vagas e deduplicação por player_id.
-    """
-    if not open_roles:
-        return []
-
-    rng = np.random.default_rng(_seed_for_round(seed, round_number, rerolls_used))
-
-    # Montar o pool elegível de cartas para as roles abertas
     available_by_role: dict[Role, list[PoolCard]] = {}
     for r in open_roles:
         role_cards = sorted(pools_by_role.get(r, []), key=lambda c: c.player_season_id)
-        available_by_role[r] = [c for c in role_cards if c.player_id not in already_picked_player_ids]
+        available_by_role[r] = [c for c in role_cards if c.player_id not in excluded_player_ids]
 
     hand: list[PoolCard] = []
     seen_in_hand: set[int] = set()
@@ -107,5 +101,37 @@ def draft_round_hand(
         picked = remaining[idx]
         hand.append(picked)
         seen_in_hand.add(picked.player_id)
+
+    return hand
+
+
+def draft_round_hand(
+    seed: int,
+    round_number: int,
+    rerolls_used: int,
+    open_roles: list[Role],
+    pools_by_role: dict[Role, list[PoolCard]],
+    already_picked_player_ids: set[int],
+) -> list[PoolCard]:
+    """Retorna as 5 cartas (ou menos se esgotado) oferecidas na rodada atual.
+
+    Determinístico sobre (seed, round_number, rerolls_used). Garante
+    representação para as roles vagas e deduplicação por player_id — tanto
+    contra jogadores já pickados quanto entre re-rolls sucessivos DA MESMA
+    rodada: regenera as mãos 0..rerolls_used em sequência, acumulando quem já
+    foi mostrado nesta rodada, pra um re-roll nunca devolver a carta que
+    acabou de ser recusada.
+    """
+    if not open_roles:
+        return []
+
+    hand: list[PoolCard] = []
+    seen_this_round: set[int] = set()
+    for reroll_index in range(rerolls_used + 1):
+        hand = _one_hand(
+            seed, round_number, reroll_index, open_roles, pools_by_role,
+            already_picked_player_ids | seen_this_round,
+        )
+        seen_this_round.update(c.player_id for c in hand)
 
     return hand

@@ -20,6 +20,7 @@ from src.manager.application.run_service import (
     SlotAlreadyPicked,
 )
 from src.manager.application.tournament_service import (
+    NotEnoughOpponents,
     RoundPlayResult,
     RunNotFound as TournamentRunNotFound,
     TournamentAlreadyCompleted,
@@ -308,6 +309,8 @@ def start_tournament(run_id: int, session: Session = Depends(get_session)) -> To
         raise HTTPException(status_code=404, detail="run não existe") from None
     except (TournamentStartInvalidStatus, TournamentAlreadyExists) as e:
         raise HTTPException(status_code=409, detail=str(e)) from None
+    except NotEnoughOpponents as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
 
 
 @router.get("/{run_id}/tournament", response_model=TournamentOut)

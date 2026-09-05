@@ -40,9 +40,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("manager_run_tournaments")
-    op.alter_column(
-        "manager_runs",
-        "status",
-        existing_type=sa.String(length=32),
-        type_=sa.String(length=16),
-    )
+    # NÃO encolhe manager_runs.status de volta pra VARCHAR(16): o código grava
+    # status como "TOURNAMENT_GROUPS"/"TOURNAMENT_PLAYOFFS" (17/19 chars) desde
+    # esta mesma revisão pra frente, e uma run que já passou por isso faria o
+    # ALTER COLUMN falhar com "value too long". Encolher a coluna não desfaz
+    # nada de funcional — o que importa reverter é a tabela do torneio.

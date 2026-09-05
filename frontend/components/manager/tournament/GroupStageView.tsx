@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { GroupStandingRow, Tournament, TournamentMatch } from "@/lib/types";
 
 export interface GroupStageViewProps {
@@ -16,6 +16,13 @@ export function GroupStageView({
   const [selectedRound, setSelectedRound] = useState<number>(
     Math.min(currentRound, 3)
   );
+
+  // useState só roda o inicializador na 1ª renderização — sem isso, simular
+  // uma rodada avança tournament.state_data.current_round mas a aba
+  // selecionada ficava presa na rodada anterior até o clique manual.
+  useEffect(() => {
+    setSelectedRound(Math.min(currentRound, 3));
+  }, [currentRound]);
 
   const standingsA: GroupStandingRow[] =
     tournament.state_data.standings["A"] || [];

@@ -12,10 +12,19 @@ export interface MatchResultModalProps {
 
 export function MatchResultModal({
   match,
-  userTeamId = 0,
+  userTeamId,
   teamsById,
   onClose,
 }: MatchResultModalProps) {
+  // TournamentDashboard não passa userTeamId — sem isso o banner de
+  // VITÓRIA/DERROTA nunca acendia (comparava contra o default 0 fixo).
+  // teamsById já carrega is_user por time; resolve o id do time do jogador
+  // a partir dele quando o caller não informar explicitamente.
+  const resolvedUserTeamId =
+    userTeamId ??
+    Number(
+      Object.entries(teamsById).find(([, t]) => t.is_user)?.[0] ?? Number.NaN
+    );
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -36,15 +45,16 @@ export function MatchResultModal({
 
   const teamA = teamsById[match.team_a_id] || {
     name: `Time ${match.team_a_id}`,
-    is_user: match.team_a_id === userTeamId,
+    is_user: match.team_a_id === resolvedUserTeamId,
   };
   const teamB = teamsById[match.team_b_id] || {
     name: `Time ${match.team_b_id}`,
-    is_user: match.team_b_id === userTeamId,
+    is_user: match.team_b_id === resolvedUserTeamId,
   };
 
-  const userInMatch = match.team_a_id === userTeamId || match.team_b_id === userTeamId;
-  const userWon = userInMatch && match.winner_id === userTeamId;
+  const userInMatch =
+    match.team_a_id === resolvedUserTeamId || match.team_b_id === resolvedUserTeamId;
+  const userWon = userInMatch && match.winner_id === resolvedUserTeamId;
 
   return (
     <div

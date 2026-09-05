@@ -91,11 +91,23 @@ def test_pick_with_role_compatibility(svc):
     v = svc.start_run(seed=15)
     assert v.hand is not None
     card = v.hand[0]
-    # Positional legacy call: svc.pick(run_id, role, player_season_id)
-    v2 = svc.pick(v.id, card.role, card.player_season_id)
+    # role é opcional e, quando informado, só serve de checagem extra —
+    # a ordem do parâmetro é sempre (run_id, player_season_id, role).
+    v2 = svc.pick(v.id, card.player_season_id, card.role)
     slot = next(s for s in v2.slots if s.role == card.role)
     assert slot.picked is not None
     assert slot.picked.player_season_id == card.player_season_id
+
+
+def test_pick_already_picked_slot_raises_409_not_422(svc):
+    v = svc.start_run(seed=15)
+    assert v.hand is not None
+    card = v.hand[0]
+    v = svc.pick(v.id, card.player_season_id, card.role)
+    # tentar pickar de novo pro MESMO role (a carta já nem está mais na mão
+    # atual) tem que dar SlotAlreadyPicked (409), não CardNotInPack (422).
+    with pytest.raises(SlotAlreadyPicked):
+        svc.pick(v.id, card.player_season_id)
 
 
 def test_pick_with_mismatched_role_raises(svc):
@@ -153,9 +165,34 @@ def test_reroll_exhausts_budget(svc):
 
 def test_reroll_with_role_compatibility(svc):
     v = svc.start_run(seed=15)
-    # Passing role is ignored but allowed for backwards compatibility
+    # role é opcional; quando o slot daquele role ainda está aberto, o re-roll
+    # regenera a mão da rodada inteira normalmente (mecânica é global).
     v = svc.reroll(v.id, Role.TOP)
     assert v.rerolls_remaining == 2
+
+
+def test_reroll_on_already_picked_role_raises(svc):
+    v = svc.start_run(seed=15)
+    assert v.hand is not None
+    card = v.hand[0]
+    v = svc.pick(v.id, card.player_season_id, card.role)
+    # re-rolar um role já pickado não faz sentido (não há mais pacote pra ele)
+    with pytest.raises(SlotAlreadyPicked):
+        svc.reroll(v.id, card.role)
+
+
+def test_reroll_within_same_round_never_repeats_a_player(svc):
+    v = svc.start_run(seed=15)
+    assert v.hand is not None
+    seen: set[int] = {c.player_season_id for c in v.hand}
+    # 3 re-rolls seguidos NA MESMA rodada (nenhum pick entre eles) — cada mão
+    # nova não pode reoferecer ninguém já mostrado nesta rodada.
+    for _ in range(3):
+        v = svc.reroll(v.id)
+        assert v.hand is not None
+        hand_ids = {c.player_season_id for c in v.hand}
+        assert hand_ids.isdisjoint(seen)
+        seen |= hand_ids
 
 
 def test_reroll_on_locked_run(svc):

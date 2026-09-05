@@ -119,6 +119,26 @@ def test_draft_round_hand_reroll_changes_cards():
     assert [c.player_season_id for c in h0] != [c.player_season_id for c in h1]
 
 
+def test_draft_round_hand_reroll_never_repeats_a_player_shown_earlier_this_round():
+    # pool pequeno de propósito — sem o dedup entre re-rolls, a mesma carta
+    # recusada tinha chance real de voltar no re-roll seguinte.
+    pools: dict[Role, list[PoolCard]] = {
+        Role.MID: [
+            PoolCard(player_season_id=i, player_id=i, overall=70.0 + i, role=Role.MID)
+            for i in range(1, 7)
+        ],
+    }
+    for seed in range(30):
+        seen: set[int] = set()
+        for reroll_idx in range(3):
+            hand = draft_round_hand(seed, 1, reroll_idx, [Role.MID], pools, set())
+            hand_players = {c.player_id for c in hand}
+            assert hand_players.isdisjoint(seen), (
+                f"seed={seed} reroll={reroll_idx} repetiu jogador já mostrado nesta rodada"
+            )
+            seen |= hand_players
+
+
 def test_draft_round_hand_respects_already_picked_players():
     pools = _make_pool_by_role()
     open_roles = [Role.TOP, Role.JUNGLE]

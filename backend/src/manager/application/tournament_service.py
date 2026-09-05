@@ -1,8 +1,11 @@
 """TournamentService — orquestra o ciclo de vida do Mundial dos Campeões do Manager."""
 from __future__ import annotations
 
+import zlib
 from dataclasses import dataclass
 from typing import Any, Callable
+
+import numpy as np
 
 from src.manager.application.ports import CardPoolRepo, RunRepo, TournamentRepo
 from src.manager.application.tournament_simulator import TournamentSimulator
@@ -47,6 +50,29 @@ class TournamentStartInvalidStatus(Exception):
 class TournamentAlreadyCompleted(Exception):
     def __init__(self, run_id: int) -> None:
         super().__init__(f"torneio para a run {run_id} já foi finalizado")
+
+
+class NotEnoughOpponents(Exception):
+    def __init__(self, available: int, needed: int) -> None:
+        self.available = available
+        self.needed = needed
+        super().__init__(
+            f"apenas {available} adversários elegíveis no banco, precisa de {needed} "
+            f"(rode scripts.seed / scripts.recompute_card_overalls)"
+        )
+
+
+_MASK63 = 0x7FFFFFFFFFFFFFFF
+
+
+def _derive_match_seed(root: int, match_id: str) -> int:
+    """Deriva um seed independente por partida a partir de um seed-raiz de
+    rodada — mesmo padrão de `competition.application.league_orchestrator`.
+    Sem isso, todas as partidas de uma rodada rodavam com o MESMO seed
+    (correlacionadas: dois confrontos parelhos resolviam sempre igual)."""
+    h = zlib.crc32(f"match:{match_id}".encode())
+    state = np.random.SeedSequence([root & _MASK63, h]).generate_state(1, dtype=np.uint64)[0]
+    return int(state) & _MASK63
 
 
 @dataclass(frozen=True)
@@ -109,6 +135,8 @@ class TournamentService:
         )
 
         opp_ids = self._tournaments.sample_opponent_team_seasons(count=7, seed=seed)
+        if len(opp_ids) != 7:
+            raise NotEnoughOpponents(len(opp_ids), 7)
         opponents: list[TournamentTeam] = []
         for opp_id in opp_ids:
             label = self._strength_source.label(opp_id)
@@ -188,6 +216,12 @@ class TournamentService:
             )
 
         last_user_match: TournamentMatch | None = None
+        # Raiz da rodada: se o caller não passou um seed, sorteia uma raiz nova
+        # (reprodutível a partir dela); cada partida deriva o SEU PRÓPRIO seed
+        # a partir dessa raiz — nunca reusa o mesmo seed em 2+ partidas.
+        round_seed_root = (
+            seed if seed is not None else int(np.random.SeedSequence().entropy) & _MASK63
+        )
 
         if state.phase == "GROUPS":
             cur_round = state.current_round
@@ -197,7 +231,7 @@ class TournamentService:
                 if m.phase == "GROUPS" and m.round_num == cur_round and not m.played
             ]
             for m in round_matches:
-                simulator.simulate_match(m, seed=seed)
+                simulator.simulate_match(m, seed=_derive_match_seed(round_seed_root, m.id))
                 if m.team_a_id == 0 or m.team_b_id == 0:
                     last_user_match = m
 
@@ -239,7 +273,7 @@ class TournamentService:
                 m for m in state.matches if m.phase == cur_phase and not m.played
             ]
             for m in phase_matches:
-                simulator.simulate_match(m, seed=seed)
+                simulator.simulate_match(m, seed=_derive_match_seed(round_seed_root, m.id))
                 if m.team_a_id == 0 or m.team_b_id == 0:
                     last_user_match = m
 

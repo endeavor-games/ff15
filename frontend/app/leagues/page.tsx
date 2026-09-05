@@ -135,12 +135,16 @@ export default function LeaguesPage() {
   // 3. Handle Simulate League
   const handleSimulateLeague = async (force: boolean = false) => {
     if (!selectedSeasonId) return;
+    // Trocar a season no <select> enquanto a simulação está em voo não pode
+    // deixar o resultado da season antiga sobrescrever a tela da nova.
+    const requestedSeasonId = selectedSeasonId;
 
     try {
       setSimulating(true);
       setError(null);
 
-      const result = await api.simulateLeague(selectedSeasonId, null, force);
+      const result = await api.simulateLeague(requestedSeasonId, null, force);
+      if (requestedSeasonId !== selectedSeasonId) return;
 
       // Populate standings and bracket from result
       setStandingsData({
@@ -153,13 +157,14 @@ export default function LeaguesPage() {
       });
       setNotSimulated(false);
     } catch (err: unknown) {
+      if (requestedSeasonId !== selectedSeasonId) return;
       const msg =
         err instanceof Error
           ? err.message
           : "Erro ao simular temporada completa.";
       setError(msg);
     } finally {
-      setSimulating(false);
+      if (requestedSeasonId === selectedSeasonId) setSimulating(false);
     }
   };
 
@@ -202,7 +207,8 @@ export default function LeaguesPage() {
           <select
             value={selectedSeasonId ?? ""}
             onChange={(e) => setSelectedSeasonId(Number(e.target.value))}
-            className="bg-slate-900 border border-slate-700 text-slate-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 font-medium"
+            disabled={simulating}
+            className="bg-slate-900 border border-slate-700 text-slate-100 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {seasons.map((s) => (
               <option key={s.id} value={s.id}>

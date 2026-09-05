@@ -27,6 +27,14 @@ class ManagerRun(Base):
     seed: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(32))
     rerolls_remaining: Mapped[int] = mapped_column(SmallInteger)
+    # rerolls_remaining (global, INICIAL - atual) no instante em que a rodada
+    # corrente começou. rerolls_used_nesta_rodada = (INICIAL - rerolls_remaining)
+    # - round_start_reroll_count. Sem isso, um re-roll não sabia distinguir
+    # "primeira mão da rodada" de "N-ésimo re-roll da mesma rodada" e podia
+    # devolver a carta que acabou de ser recusada.
+    round_start_reroll_count: Mapped[int] = mapped_column(
+        SmallInteger, server_default="0", default=0
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

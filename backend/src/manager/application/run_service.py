@@ -103,16 +103,9 @@ class RunService:
     def pick(
         self,
         run_id: int,
-        player_season_id: int | Role,
-        role: Role | int | None = None,
+        player_season_id: int,
+        role: Role | None = None,
     ) -> RunView:
-        if isinstance(player_season_id, Role):
-            actual_role: Role | None = player_season_id
-            actual_psid: int = role  # type: ignore
-        else:
-            actual_psid = player_season_id
-            actual_role = role if isinstance(role, Role) else None
-
         run = self._require(run_id)
         if run.status != _DRAFTING:
             raise RunNotDrafting(run_id, run.status)
@@ -120,22 +113,34 @@ class RunService:
         round_num = 1 + sum(1 for s in run.slots if s.picked_player_season_id is not None)
         open_roles = [s.role for s in _ordered_slots(run) if s.picked_player_season_id is None]
         pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
-        hand_pool_cards = self._current_hand_pool_cards(run, round_num, open_roles, pools_by_role)
 
-        card = next((c for c in hand_pool_cards if c.player_season_id == actual_psid), None)
-        if card is None:
-            raise CardNotInPack(actual_psid, actual_role)
+        # Resolve o role da carta pelo pool INTEIRO (não só a mão da rodada) —
+        # é o que permite distinguir "role já pickado" (409) de "carta não
+        # existe" (422) mesmo quando a carta não está mais na mão atual.
+        target_role = role or next(
+            (r for r, cards in pools_by_role.items()
+             if any(c.player_season_id == player_season_id for c in cards)),
+            None,
+        )
+        if target_role is None:
+            raise CardNotInPack(player_season_id, role)
 
-        if actual_role is not None and actual_role != card.role:
-            raise CardNotInPack(actual_psid, actual_role)
-
-        slot = self._slot(run, card.role)
+        slot = self._slot(run, target_role)
         if slot.picked_player_season_id is not None:
-            raise SlotAlreadyPicked(card.role)
+            raise SlotAlreadyPicked(target_role)
 
-        slot.picked_player_season_id = actual_psid
+        hand_pool_cards = self._current_hand_pool_cards(run, round_num, open_roles, pools_by_role)
+        card = next((c for c in hand_pool_cards if c.player_season_id == player_season_id), None)
+        if card is None or card.role != target_role:
+            raise CardNotInPack(player_season_id, target_role)
+
+        slot.picked_player_season_id = player_season_id
         if all(s.picked_player_season_id is not None for s in run.slots):
             run.status = _ROSTER_LOCKED
+        else:
+            # a rodada avança: o próximo re-roll conta a partir daqui, não do
+            # total gasto desde o início do draft (ver round_start_reroll_count).
+            run.round_start_reroll_count = _INITIAL_REROLLS - run.rerolls_remaining
 
         self._runs.save(run)
         return self._view(run, pools_by_role=pools_by_role)
@@ -144,6 +149,10 @@ class RunService:
         run = self._require(run_id)
         if run.status != _DRAFTING:
             raise RunNotDrafting(run_id, run.status)
+        if role is not None:
+            slot = self._slot(run, role)
+            if slot.picked_player_season_id is not None:
+                raise SlotAlreadyPicked(role)
         if run.rerolls_remaining <= 0:
             raise NoRerollsLeft()
         run.rerolls_remaining -= 1
@@ -177,7 +186,9 @@ class RunService:
         open_roles: list[Role],
         pools_by_role: dict[Role, list[PoolCard]],
     ) -> list[PoolCard]:
-        rerolls_used = _INITIAL_REROLLS - run.rerolls_remaining
+        rerolls_used_this_round = (
+            (_INITIAL_REROLLS - run.rerolls_remaining) - run.round_start_reroll_count
+        )
         already_picked_psids = {
             s.picked_player_season_id
             for s in run.slots
@@ -196,7 +207,7 @@ class RunService:
         return draft_round_hand(
             run.seed,
             round_num,
-            rerolls_used,
+            rerolls_used_this_round,
             open_roles,
             pools_by_role,
             already_picked_player_ids,

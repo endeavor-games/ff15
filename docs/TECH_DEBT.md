@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-04 (após conclusão do Torneio Mundial dos Campeões do Modo Manager — M3).
+Última atualização: 2026-09-05 (após review de código pós-M3: 10 bugs corrigidos, débito de duplicação registrado).
 
 ---
 
@@ -153,6 +153,22 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
   - **Fix:** Refatorar o encadeamento dos conectores para usar ramificações CSS relativas (`before`/`after` com `top: 50%`) ou cálculo dinâmico via `ResizeObserver` / refs.
   - **Origem:** Marco M3, playtest.
 
+### TD-31 — `manager/domain/tournament.py` reimplementa standings/tiebreak/bracket que já existem em `competition/domain/league.py`
+- **Onde:** `src/manager/domain/tournament.py` (`calculate_group_standings`, `create_playoff_bracket`, `advance_playoffs`) vs `src/competition/domain/league.py` (`StandingsCalculator`, `PlayoffBracket`, `GroupStage`).
+- **Impacto:** duas implementações independentes da mesma matemática (wins → H2H → game-diff, bracket cruzado) — divergência de comportamento entre "liga real simulada" (D) e "Mundial do Manager" (M3) não é intencional, é acidente de não ter reusado. Custo de manutenção dobrado se a fórmula de desempate mudar.
+- **Fix:** avaliar se `competition/domain/league.py` dá pra generalizar (o Mundial é MD1/rodada-a-rodada em vez de BO3 tudo-de-uma-vez, e playoff de 4 times top-2 em vez de 6 times top-3 — os formatos hoje divergem o bastante pra não ser um reuse trivial). Se não compensar unificar agora, ao menos documentar a divergência de propósito nos dois arquivos.
+- **Origem:** M3, review de código pós-implementação.
+
+### TD-32 — `tournament_simulator.py` reimplementa o gerador de narrative log de `simulation/domain/narrative.py`
+- **Onde:** `src/manager/application/tournament_simulator.py::build_manager_narrative_log` vs `src/simulation/domain/narrative.py::build_narrative_log`.
+- **Impacto:** mesmo problema do TD-31 em menor escala — dois templates de narrativa pra manter em sincronia.
+- **Fix:** extrair o núcleo comum (frases por fase/dominância) e parametrizar os rótulos de time, ou aceitar a duplicação como intencional (o Mundial pode querer um tom mais "arcade" que a liga real) e só documentar.
+- **Origem:** M3, review de código pós-implementação.
+
+### TD-33 — Cosméticos achados no review pós-M3 (baixo risco, não corrigidos)
+- Falsy-zero check em `picked_player_season_id` (`run_service.py`, antes da linha do `_view`): comparações tipo `if s.picked_player_season_id else None` tratam id `0` como "vazio". Risco real baixo — `player_seasons.id` é `SERIAL` a partir de 1, nunca 0.
+- Import não-usado de `GameResult` em `tournament_simulator.py` (mascarado por `from __future__ import annotations`, então nada quebra em runtime).
+- **Origem:** M3, review de código pós-implementação.
 
 ---
 
@@ -163,6 +179,27 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ### TD-19 — warnings de `pytest_asyncio` DeprecationWarning — RESOLVIDO em M1
 `filterwarnings = ["ignore::DeprecationWarning:pytest_asyncio.*"]` em `backend/pyproject.toml` (10218 → 0).
+
+### TD-M3-3 — Draft por rodadas: re-roll perdia o guard de slot-já-pickado, ignorava o `role`, e não deduplicava contra a mão recusada na mesma rodada — RESOLVIDO
+- `RunService.reroll`: guard `SlotAlreadyPicked` restaurado quando um `role` já pickado é passado (endpoint legado `/slots/{role}/reroll`).
+- `ManagerRun.round_start_reroll_count` (migration 0009) guarda o total de re-rolls gastos no início da rodada corrente; `draft_round_hand` agora regenera as mãos `0..N` em sequência acumulando quem já foi mostrado NESTA rodada — um re-roll nunca mais devolve a carta que acabou de ser recusada.
+- `RunService.pick`: removida a dispatch por `isinstance()` que distinguia ordem de argumento (`(run_id, role, psid)` vs `(run_id, psid, role)`) — nenhum caller real usava a ordem invertida; a assinatura agora é só `(run_id, player_season_id, role=None)`.
+- Re-pick de um slot já preenchido agora resolve o role pelo pool inteiro (não só a mão aberta) e responde `409 SlotAlreadyPicked`, não mais `422 CardNotInPack`.
+- **Origem:** M3, review de código pós-implementação. **Commit:** ver fix pós-review de M3.
+
+### TD-M3-4 — Torneio: todas as partidas de uma rodada rodavam com o MESMO seed — RESOLVIDO
+`TournamentService.play_next_round` deriva um seed independente por partida (`_derive_match_seed`, mesmo padrão de `competition.application.league_orchestrator._derive`) a partir de uma raiz de rodada — confrontos com força parecida deixam de resolver sempre do mesmo jeito.
+
+### TD-M3-5 — Torneio: menos de 7 adversários elegíveis no banco causava 500 cru — RESOLVIDO
+`TournamentService.start_tournament` valida a contagem e levanta `NotEnoughOpponents`, mapeado pro router como `422` com mensagem acionável.
+
+### TD-M3-6 — Migration 0008: `downgrade()` encolhia `manager_runs.status` de volta pra VARCHAR(16) e quebrava com os status novos — RESOLVIDO
+`ALTER COLUMN` removido do `downgrade()` (ver 0008); a coluna maior é aditiva, não precisa ser desfeita pra "reverter" a 0008 de verdade — o que reverte é a tabela do torneio.
+
+### TD-M3-7 — Frontend: 3 bugs de estado descobertos no review pós-M3 — RESOLVIDOS
+- `MatchResultModal`: `userTeamId` nunca era passado por `TournamentDashboard` (default fixo `0`); resolvido internamente a partir de `teamsById` (`is_user`).
+- `leagues/page.tsx`: trocar a season durante uma simulação em voo deixava o resultado antigo sobrescrever a tela da nova; guarda de season "stale" + `<select>` desabilitado durante `simulating`.
+- `GroupStageView`: `selectedRound` não resincronizava quando o torneio avançava de rodada; `useEffect` adicionado.
 
 ### TD-M3-FE — Frontend, Mecânica de Draft por Rodadas e UI Runeterra — RESOLVIDO
 - **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/` + `interfaces/api/`.

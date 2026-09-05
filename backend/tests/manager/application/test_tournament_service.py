@@ -6,6 +6,7 @@ import pytest
 
 from src.manager.application.ports import Card, CardPoolRepo, RunRepo, TournamentRepo
 from src.manager.application.tournament_service import (
+    NotEnoughOpponents,
     RoundPlayResult,
     RunNotFound,
     TournamentAlreadyCompleted,
@@ -253,6 +254,18 @@ def test_start_tournament_already_exists(service_setup):
         service.start_tournament(run.id)
 
 
+def test_start_tournament_not_enough_opponents(service_setup):
+    service = service_setup["service"]
+    run = service_setup["run"]
+    tournament_repo = service_setup["tournament_repo"]
+
+    # banco com só 3 team_seasons elegíveis em vez dos 7 exigidos
+    tournament_repo.sample_opponent_team_seasons = lambda count=7, seed=None: [101, 102, 103]
+
+    with pytest.raises(NotEnoughOpponents):
+        service.start_tournament(run.id)
+
+
 def test_play_next_round_groups_progression(service_setup):
     service = service_setup["service"]
     run = service_setup["run"]
@@ -298,6 +311,19 @@ def test_play_next_round_groups_progression(service_setup):
     qf_matches = [m for m in res3.state.matches if m.phase == "QUARTERS"]
     assert len(qf_matches) == 4
     assert all(not m.played for m in qf_matches)
+
+
+def test_play_next_round_uses_independent_seed_per_match(service_setup):
+    service = service_setup["service"]
+    run = service_setup["run"]
+    mock_sim = service_setup["mock_sim"]
+
+    service.start_tournament(run.id)
+    service.play_next_round(run.id, seed=12345)
+
+    seeds_used = [call.kwargs["seed"] for call in mock_sim.simulate_match.call_args_list]
+    assert len(seeds_used) == 4
+    assert len(set(seeds_used)) == 4, "todas as partidas da rodada usaram o MESMO seed"
 
 
 def test_play_next_round_playoffs_through_completion(service_setup):

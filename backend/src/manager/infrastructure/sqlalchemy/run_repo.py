@@ -28,6 +28,7 @@ class SqlAlchemyRunRepo:
             seed=seed,
             status="DRAFTING",
             rerolls_remaining=_INITIAL_REROLLS,
+            round_start_reroll_count=0,
             slots=[ManagerRunSlot(role=role, reroll_count=0) for role in ROLES],
         )
         self._session.add(run)
