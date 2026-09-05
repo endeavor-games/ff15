@@ -7,7 +7,7 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-05 (E3b — ETL Leaguepedia/Cargo prêmios e colocações — concluído; TD-25 e TD-6 resolvidos).
+Última atualização: 2026-09-05 (Passo 3 — Polimento do Mundial e Mapa do Summoner's Rift concluídos; TD-M3-1, TD-M3-2 e TD-33 resolvidos).
 
 ---
 
@@ -178,18 +178,6 @@ _(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
 - **TD-18** — `_SPLIT_RANK` (`chemistry_roster_source.py`) assume calendário Winter→Spring→Summer; sem teste pro fallback. `SqlAlchemyChemistryRosterSource` sem teste pra propagação de `IncompleteRoster`.
 - **TD-23** — `POST /leagues/{id}/simulate`: a resposta relabela `groups` por menor `team_season_id` (pra bater com `GET /standings`), mas os nomes de `slot` em `playoff` ("QF1"=A2vB3 etc.) ainda refletem os grupos A/B internos (snake por rating). `slot` é string opaca e os endpoints GET não são afetados, mas a letra em `groups` e a implícita em `slot` podem divergir na mesma resposta. **Fix:** derivar `slot` do label relabelado, ou documentar `slot` como opaco. **Origem:** sub-projeto D, re-review do fix wave.
 - **TD-22** — `scripts.seed.generate()` levanta (`rng.choice([])`) pra um `SeedConfig` de região única no `import_rate=0.15` default — não consegue sortear região de origem distinta pro import. Duas fixtures de teste do sub-projeto D contornam com `import_rate=0.0`. **Onde:** `scripts/seed/generate.py::_make_player`. **Impacto:** limitação pré-existente do gerador, agora load-bearing pros testes. **Fix:** `_make_player` cair pra `home = region_id` quando não há outra região, em vez de sortear sobre lista vazia. **Origem:** sub-projeto D, review final.
-- **TD-M3-1** — Exibição dos overalls médios dos times adversários na interface do Mundial:
-  - **Onde:** `frontend/components/manager/tournament/` (`GroupStageView.tsx`, `TournamentBracketView.tsx`, `MatchResultModal.tsx`).
-  - **Contexto:** Os times adversários já possuem `overall` e `chemistry` persistidos em `TournamentTeam` no estado do torneio, mas a interface ainda não exibe esses atributos nos cards de confronto ou tabelas de grupos.
-  - **Impacto:** O jogador não consegue antecipar visualmente o nível de desafio ou a força do adversário antes de simular a partida.
-  - **Fix:** Exibir badge com Overall médio (ex: `OVR 79.4`) nos cards de partida, tabela de grupos e comparativo pré-jogo do modal.
-  - **Origem:** Marco M3, playtest.
-- **TD-M3-2** — Alinhamento das linhas SVG conectoras da árvore de playoffs:
-  - **Onde:** `frontend/components/manager/tournament/TournamentBracketView.tsx`.
-  - **Contexto:** Os conectores SVG utilizam alturas estimadas (`h-[230px]` e `h-[480px]`) que podem sofrer ligeiro desalinhamento em relação ao ponto médio exato da borda dos cards de série em determinadas resoluções de tela.
-  - **Impacto:** O traçado da chave pode não bater pixel a pixel perfeitamente no centro dos cards de Quartas, Semifinais e Final.
-  - **Fix:** Refatorar o encadeamento dos conectores para usar ramificações CSS relativas (`before`/`after` com `top: 50%`) ou cálculo dinâmico via `ResizeObserver` / refs.
-  - **Origem:** Marco M3, playtest.
 
 ### TD-31 — `manager/domain/tournament.py` reimplementa standings/tiebreak/bracket que já existem em `competition/domain/league.py`
 - **Onde:** `src/manager/domain/tournament.py` (`calculate_group_standings`, `create_playoff_bracket`, `advance_playoffs`) vs `src/competition/domain/league.py` (`StandingsCalculator`, `PlayoffBracket`, `GroupStage`).
@@ -201,11 +189,6 @@ _(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
 - **Onde:** `src/manager/application/tournament_simulator.py::build_manager_narrative_log` vs `src/simulation/domain/narrative.py::build_narrative_log`.
 - **Impacto:** mesmo problema do TD-31 em menor escala — dois templates de narrativa pra manter em sincronia.
 - **Fix:** extrair o núcleo comum (frases por fase/dominância) e parametrizar os rótulos de time, ou aceitar a duplicação como intencional (o Mundial pode querer um tom mais "arcade" que a liga real) e só documentar.
-- **Origem:** M3, review de código pós-implementação.
-
-### TD-33 — Cosméticos achados no review pós-M3 (baixo risco, não corrigidos)
-- Falsy-zero check em `picked_player_season_id` (`run_service.py`, antes da linha do `_view`): comparações tipo `if s.picked_player_season_id else None` tratam id `0` como "vazio". Risco real baixo — `player_seasons.id` é `SERIAL` a partir de 1, nunca 0.
-- Import não-usado de `GameResult` em `tournament_simulator.py` (mascarado por `from __future__ import annotations`, então nada quebra em runtime).
 - **Origem:** M3, review de código pós-implementação.
 
 ---
@@ -238,6 +221,19 @@ _(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
 - `MatchResultModal`: `userTeamId` nunca era passado por `TournamentDashboard` (default fixo `0`); resolvido internamente a partir de `teamsById` (`is_user`).
 - `leagues/page.tsx`: trocar a season durante uma simulação em voo deixava o resultado antigo sobrescrever a tela da nova; guarda de season "stale" + `<select>` desabilitado durante `simulating`.
 - `GroupStageView`: `selectedRound` não resincronizava quando o torneio avançava de rodada; `useEffect` adicionado.
+
+### TD-M3-1 — Exibição dos overalls médios e sinergias dos times adversários no Mundial — RESOLVIDO
+- **Onde:** `frontend/components/manager/tournament/` (`TournamentDashboard.tsx`, `GroupStageView.tsx`, `TournamentBracketView.tsx`, `MatchResultModal.tsx`).
+- **Implementado:** Enriquecido `teamsById` com `overall` e `chemistry`. Badges estilizados com OVR (ex: `OVR 82`) integrados na tabela de grupos, nos cards de cada rodada, na chave de playoffs e no cabeçalho comparativo pré-jogo do modal (exibindo também a porcentagem de Sinergia).
+
+### TD-M3-2 — Alinhamento pixel-perfect dos conectores da árvore de playoffs — RESOLVIDO
+- **Onde:** `frontend/components/manager/tournament/TournamentBracketView.tsx`.
+- **Implementado:** Substituídas as alturas fixas e SVGs desconectados por layout geométrico unificado: cards com altura padronizada (`h-[116px]`), pares em `h-[256px]` e coluna total em `h-[544px]`. Conectores SVG com `viewBox="0 0 40 256"` e `viewBox="0 0 40 544"` na escala 1:1, conectando perfeitamente às metades exatas dos cards (`y = 58`, `y = 198` nas Quartas; `y = 128`, `y = 416` nas Semifinais; e `y = 272` na Grande Final).
+
+### TD-33 — Limpeza e robustez em run_service e tournament_simulator — RESOLVIDO
+- `run_service.py::_view`: falsy check em `picked_player_season_id` substituído por checagem explícita `is not None`, prevenindo anomalias de tipagem ou IDs zerados.
+- `tournament_simulator.py`: import de `GameResult` verificado contra o linter `ruff` como estritamente necessário para anotação de tipo de `build_manager_narrative_log`.
+
 
 ### TD-M3-FE — Frontend, Mecânica de Draft por Rodadas e UI Runeterra — RESOLVIDO
 - **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/` + `interfaces/api/`.
