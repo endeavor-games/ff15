@@ -38,9 +38,22 @@ export function TournamentDashboard({
   const isCompleted = phase === "COMPLETED";
 
   const teamsById = (tournament.state_data.teams || []).reduce<
-    Record<number, { name: string; is_user: boolean }>
+    Record<
+      number,
+      {
+        name: string;
+        is_user: boolean;
+        overall: number;
+        chemistry: number;
+      }
+    >
   >((acc, t) => {
-    acc[t.id] = { name: t.name, is_user: t.is_user };
+    acc[t.id] = {
+      name: t.name,
+      is_user: t.is_user,
+      overall: t.overall,
+      chemistry: t.chemistry,
+    };
     return acc;
   }, {});
 

@@ -3,10 +3,17 @@
 import React, { useEffect } from "react";
 import { TournamentMatch } from "@/lib/types";
 
+export interface MatchResultTeamInfo {
+  name: string;
+  is_user: boolean;
+  overall?: number;
+  chemistry?: number;
+}
+
 export interface MatchResultModalProps {
   match: TournamentMatch | null;
   userTeamId?: number;
-  teamsById: Record<number, { name: string; is_user: boolean }>;
+  teamsById: Record<number, MatchResultTeamInfo>;
   onClose: () => void;
 }
 
@@ -142,6 +149,18 @@ export function MatchResultModal({
               <span className="text-xs text-slate-400">
                 {match.winner_id === match.team_a_id ? "Vencedor" : "Derrotado"}
               </span>
+              {teamA.overall !== undefined && (
+                <div className="flex items-center justify-center gap-1.5 pt-1">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                    OVR {Math.round(teamA.overall)}
+                  </span>
+                  {teamA.chemistry !== undefined && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded font-mono text-lol-cyan-300 bg-lol-cyan-500/20 border border-lol-cyan-500/30">
+                      {Math.round(teamA.chemistry)}% Sinergia
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Placar */}
@@ -193,6 +212,18 @@ export function MatchResultModal({
               <span className="text-xs text-slate-400">
                 {match.winner_id === match.team_b_id ? "Vencedor" : "Derrotado"}
               </span>
+              {teamB.overall !== undefined && (
+                <div className="flex items-center justify-center gap-1.5 pt-1">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                    OVR {Math.round(teamB.overall)}
+                  </span>
+                  {teamB.chemistry !== undefined && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded font-mono text-lol-cyan-300 bg-lol-cyan-500/20 border border-lol-cyan-500/30">
+                      {Math.round(teamB.chemistry)}% Sinergia
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

@@ -34,9 +34,22 @@ export function GroupStageView({
   );
 
   const teamsById = (tournament.state_data.teams || []).reduce<
-    Record<number, { name: string; is_user: boolean }>
+    Record<
+      number,
+      {
+        name: string;
+        is_user: boolean;
+        overall: number;
+        chemistry: number;
+      }
+    >
   >((acc, t) => {
-    acc[t.id] = { name: t.name, is_user: t.is_user };
+    acc[t.id] = {
+      name: t.name,
+      is_user: t.is_user,
+      overall: t.overall,
+      chemistry: t.chemistry,
+    };
     return acc;
   }, {});
 
@@ -95,6 +108,11 @@ export function GroupStageView({
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2">
                         <span className="truncate">{row.team_name}</span>
+                        {teamsById[row.team_id]?.overall !== undefined && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                            OVR {Math.round(teamsById[row.team_id].overall)}
+                          </span>
+                        )}
                         {row.is_user && (
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_8px_rgba(200,170,110,0.6)]">
                             VOCÊ
@@ -169,6 +187,11 @@ export function GroupStageView({
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2">
                         <span className="truncate">{row.team_name}</span>
+                        {teamsById[row.team_id]?.overall !== undefined && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-cyan-500/20 text-lol-cyan-300 border border-lol-cyan-500/30">
+                            OVR {Math.round(teamsById[row.team_id].overall)}
+                          </span>
+                        )}
                         {row.is_user && (
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_8px_rgba(200,170,110,0.6)]">
                             VOCÊ
@@ -281,6 +304,11 @@ export function GroupStageView({
                       >
                         {teamA.name}
                       </span>
+                      {teamA.overall !== undefined && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                          OVR {Math.round(teamA.overall)}
+                        </span>
+                      )}
                       {teamA.is_user && (
                         <span className="px-1 py-0.2 rounded text-[9px] font-extrabold bg-lol-gold-400 text-lol-stone-950">
                           VOCÊ
@@ -314,6 +342,11 @@ export function GroupStageView({
                       >
                         {teamB.name}
                       </span>
+                      {teamB.overall !== undefined && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                          OVR {Math.round(teamB.overall)}
+                        </span>
+                      )}
                       {teamB.is_user && (
                         <span className="px-1 py-0.2 rounded text-[9px] font-extrabold bg-lol-gold-400 text-lol-stone-950">
                           VOCÊ

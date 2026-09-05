@@ -17,9 +17,22 @@ export function TournamentBracketView({
   const userFinalRank = tournament.state_data.user_final_rank;
 
   const teamsById = (tournament.state_data.teams || []).reduce<
-    Record<number, { name: string; is_user: boolean }>
+    Record<
+      number,
+      {
+        name: string;
+        is_user: boolean;
+        overall: number;
+        chemistry: number;
+      }
+    >
   >((acc, t) => {
-    acc[t.id] = { name: t.name, is_user: t.is_user };
+    acc[t.id] = {
+      name: t.name,
+      is_user: t.is_user,
+      overall: t.overall,
+      chemistry: t.chemistry,
+    };
     return acc;
   }, {});
 
@@ -77,9 +90,9 @@ export function TournamentBracketView({
         <div className="space-y-2">
           {/* Time A */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
               <span
-                className={`text-sm font-semibold truncate max-w-[140px] ${
+                className={`text-sm font-semibold truncate max-w-[125px] ${
                   match.played && match.winner_id === match.team_a_id
                     ? "text-lol-gold-200 font-bold"
                     : match.played
@@ -89,8 +102,13 @@ export function TournamentBracketView({
               >
                 {teamA.name}
               </span>
+              {teamA.overall !== undefined && (
+                <span className="text-[10px] px-1 py-0.2 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30 flex-shrink-0">
+                  {Math.round(teamA.overall)}
+                </span>
+              )}
               {teamA.is_user && (
-                <span className="px-1 py-0.2 rounded text-[9px] font-extrabold bg-lol-gold-400 text-lol-stone-950">
+                <span className="px-1 py-0.2 rounded text-[9px] font-extrabold bg-lol-gold-400 text-lol-stone-950 flex-shrink-0">
                   VOCÊ
                 </span>
               )}
@@ -108,9 +126,9 @@ export function TournamentBracketView({
 
           {/* Time B */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
               <span
-                className={`text-sm font-semibold truncate max-w-[140px] ${
+                className={`text-sm font-semibold truncate max-w-[125px] ${
                   match.played && match.winner_id === match.team_b_id
                     ? "text-lol-gold-200 font-bold"
                     : match.played
@@ -120,8 +138,13 @@ export function TournamentBracketView({
               >
                 {teamB.name}
               </span>
+              {teamB.overall !== undefined && (
+                <span className="text-[10px] px-1 py-0.2 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30 flex-shrink-0">
+                  {Math.round(teamB.overall)}
+                </span>
+              )}
               {teamB.is_user && (
-                <span className="px-1 py-0.2 rounded text-[9px] font-extrabold bg-lol-gold-400 text-lol-stone-950">
+                <span className="px-1 py-0.2 rounded text-[9px] font-extrabold bg-lol-gold-400 text-lol-stone-950 flex-shrink-0">
                   VOCÊ
                 </span>
               )}
