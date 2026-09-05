@@ -71,6 +71,7 @@ de fila.
   - https://github.com/doceazedo/hextech-css
   - https://github.com/craftersmine/Ui.League
   - https://github.com/danmatlam/league-of-legends
+  - https://github.com/Aaron-Lim00/LOLdle
 - **Imagens que remetam ao universo Runeterra** — splash arts, paisagens/backgrounds padrão, ícones. Aproximar a UX do jogo.
 - **Bordas / molduras de elo por faixa de Overall** (player e time):
   | Elo | Faixa de Overall |
@@ -100,6 +101,7 @@ de fila.
   - o seed / a variância de "zebra" (upset) na simulação;
   - as chances de carta boa nos rolls do draft;
   - esconder o Overall durante o draft;
+  - ir aumentando a dificuldade (chances vitória) a cada avanço em fases e partidas playoffs
   - (várias formas de impacto possíveis — a definir).
 - **Modo de simulação por Ligas** — montar um time focado na região e simular a liga no formato da competição. v1: formato genérico focado nos dados; depois evolui pro formato real de cada liga.
 - **Modo rápido vs prolongado** — controla a quantidade de narrative logs e a velocidade da dinâmica. Redistribui o formato das séries: MD3 → MD1, MD5 → MD3 (exceto finais). "Prolongado" mantém/aumenta.
