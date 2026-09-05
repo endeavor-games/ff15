@@ -21,7 +21,6 @@ from src.manager.application.run_service import (
 )
 from src.manager.application.tournament_service import (
     NotEnoughOpponents,
-    RoundPlayResult,
     RunNotFound as TournamentRunNotFound,
     TournamentAlreadyCompleted,
     TournamentAlreadyExists,

@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import select
 
-from src.manager.domain.entities import ManagerRun, ManagerRunTournament
 from src.manager.infrastructure.sqlalchemy.run_repo import SqlAlchemyRunRepo
 from src.manager.infrastructure.sqlalchemy.tournament_repo import SqlAlchemyTournamentRepo
 

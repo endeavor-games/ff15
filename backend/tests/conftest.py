@@ -76,8 +76,9 @@ def _db_baseline(request) -> None:
     if not any("db" in item.keywords for item in request.session.items):
         return
 
-    from alembic import command
     from alembic.config import Config
+
+    from alembic import command
 
     command.upgrade(Config("alembic.ini"), "head")
     with engine.begin() as conn:

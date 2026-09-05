@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock
+
 import pytest
 
-from src.manager.application.ports import Card, CardPoolRepo, RunRepo, TournamentRepo
+from src.manager.application.ports import Card
 from src.manager.application.tournament_service import (
     NotEnoughOpponents,
     RoundPlayResult,
@@ -17,7 +18,7 @@ from src.manager.application.tournament_service import (
 )
 from src.manager.application.tournament_simulator import TournamentSimulator
 from src.manager.domain.entities import ManagerRun, ManagerRunSlot, ManagerRunTournament
-from src.manager.domain.tournament import TournamentMatch, to_dict
+from src.manager.domain.tournament import TournamentMatch
 from src.shared_kernel.value_objects import MatchFormat, Role
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
 from src.simulation.domain.entities import GameResult, SimulatedMatch
@@ -196,8 +197,6 @@ def service_setup():
 def test_start_tournament_success(service_setup):
     service = service_setup["service"]
     run = service_setup["run"]
-    run_repo = service_setup["run_repo"]
-    tournament_repo = service_setup["tournament_repo"]
 
     record = service.start_tournament(run.id)
 

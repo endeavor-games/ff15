@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 

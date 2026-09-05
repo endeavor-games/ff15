@@ -1,10 +1,11 @@
 from datetime import date
 
 import pytest
+from sqlalchemy import select
 
+from scripts.seed.config import SeedConfig
 from scripts.seed.generate import generate
 from scripts.seed.load import load
-from scripts.seed.config import SeedConfig
 from src.competition.application.league_orchestrator import (
     LeagueAlreadySimulated,
     LeagueNotReady,
@@ -15,16 +16,16 @@ from src.competition.domain.entities import Match, MatchStage
 from src.competition.infrastructure.sqlalchemy.league_repository import (
     SqlAlchemyLeagueRepository,
 )
+from src.performance.domain.entities import PlayerSeasonProfile
+from src.performance.infrastructure.sqlalchemy.player_season_repository import (
+    SqlAlchemyPlayerSeasonRepository,
+)
 from src.rating.application.rating_service import RatingService
 from src.rating.infrastructure.sqlalchemy.overall_cache_repo import (
     SqlAlchemyOverallCacheRepo,
 )
 from src.rating.infrastructure.sqlalchemy.team_season_directory import (
     SqlAlchemyTeamSeasonDirectory,
-)
-from src.performance.domain.entities import PlayerSeasonProfile
-from src.performance.infrastructure.sqlalchemy.player_season_repository import (
-    SqlAlchemyPlayerSeasonRepository,
 )
 from src.roster.domain.entities import TeamSeason
 from src.simulation.application.match_simulator import MatchSimulator
@@ -37,7 +38,6 @@ from src.simulation.infrastructure.sqlalchemy.simulated_match_writer import (
 from src.simulation.infrastructure.sqlalchemy.team_strength_source import (
     SqlAlchemyTeamStrengthSource,
 )
-from sqlalchemy import select
 
 pytestmark = pytest.mark.db
 

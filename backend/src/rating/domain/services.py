@@ -14,8 +14,8 @@ from typing import Protocol
 import numpy as np
 from scipy.stats import norm
 
+from src.rating.domain.value_objects import CohortStats, Overall
 from src.shared_kernel.value_objects import Role
-from src.rating.domain.value_objects import Overall, CohortStats
 
 # Pesos por métrica, por role. Somam 1.0 em cada coluna.
 ROLE_WEIGHTS: dict[Role, dict[str, float]] = {

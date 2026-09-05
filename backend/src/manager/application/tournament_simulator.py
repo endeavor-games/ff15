@@ -5,7 +5,7 @@ from src.manager.domain.tournament import TournamentMatch
 from src.shared_kernel.value_objects import MatchFormat, Role
 from src.simulation.application.match_simulator import MatchSimulator
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
-from src.simulation.domain.entities import SimulatedMatch
+from src.simulation.domain.entities import GameResult, SimulatedMatch
 
 
 class ManagerTeamStrengthAdapter:
@@ -118,7 +118,6 @@ def build_manager_narrative_log(
 
     # Resumo da série
     winner_team = label_a if wins_a > wins_b else label_b
-    loser_team = label_b if wins_a > wins_b else label_a
     max_wins = max(wins_a, wins_b)
     min_wins = min(wins_a, wins_b)
     lines.append(f"🏆 Resultado da Série: {winner_team} venceu por {max_wins}x{min_wins}!")

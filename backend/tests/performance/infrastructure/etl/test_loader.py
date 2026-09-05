@@ -5,12 +5,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy import delete, func, select
 
-from src.performance.domain.etl import aggregate
 from src.performance.domain.entities import (
     Champion,
     PlayerChampionPoolPro,
     PlayerSeasonProfile,
 )
+from src.performance.domain.etl import aggregate
 from src.performance.infrastructure.etl.identity import ExternalIdentityResolver
 from src.performance.infrastructure.etl.oracles_elixir.config import OEConfig
 from src.performance.infrastructure.etl.oracles_elixir.loader import OracleElixirLoader

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from sqlalchemy import select
 
-from src.performance.domain.entities import PlayerChampionPoolSoloq, SoloQSnapshot, Champion
+from src.performance.domain.entities import Champion, PlayerChampionPoolSoloq, SoloQSnapshot
 from src.performance.infrastructure.etl.riot.loader import RiotSoloQLoader
 from src.performance.infrastructure.etl.riot.service import PoolEntryDraft, SnapshotDraft
 from src.roster.domain.entities import Player

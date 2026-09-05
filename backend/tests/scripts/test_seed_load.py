@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from scripts.seed.config import SeedConfig
 from scripts.seed.generate import generate
 from scripts.seed.load import load
-from src.performance.domain.entities import PlayerChampionPoolPro, PlayerSeasonProfile
+from src.performance.domain.entities import PlayerSeasonProfile
 from src.roster.domain.entities import Player, Region, Season, TeamSeason
 
 pytestmark = pytest.mark.db

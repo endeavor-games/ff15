@@ -10,7 +10,7 @@ from src.roster.domain.entities import League, Region, Season, Team, TeamSeason
 
 pytestmark = pytest.mark.db
 
-_UTC = dt.timezone.utc
+_UTC = dt.UTC
 _WM = dt.datetime(2024, 1, 1, tzinfo=_UTC)
 _NOW = dt.datetime(2024, 5, 1, tzinfo=_UTC)
 _ROLES = {"TOP": 78.2, "JUNGLE": 71.0, "MID": 80.1, "ADC": 66.5, "SUPPORT": 60.0}

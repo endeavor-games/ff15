@@ -15,7 +15,7 @@ from src.simulation.infrastructure.sqlalchemy.team_strength_source import (
 pytestmark = pytest.mark.db
 
 _ROLES = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
-_UTC = dt.timezone.utc
+_UTC = dt.UTC
 
 
 def _metrics(i):
