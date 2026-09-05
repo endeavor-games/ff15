@@ -20,6 +20,7 @@ pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo
 pytest tests/rating/test_overall_calculator.py::test_shrinkage_pulls_small_cohort_toward_global_baseline
+ruff check .                                         # lint (mesmo gate do CI)
 python -m uvicorn interfaces.api.main:app --reload
 ```
 
@@ -31,7 +32,9 @@ Modo Manager (Draft no Rift por Rodadas & Mundial dos Campeões): `POST /runs` i
 
 Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. `pytest` esvazia o banco via o fixture de sessão (`_db_baseline` faz `TRUNCATE ... CASCADE`) — re-rode `python -m scripts.seed && python -m scripts.recompute_ratings && python -m scripts.recompute_card_overalls` antes de usar a API localmente. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings && python -m scripts.recompute_card_overalls`.
 
-`pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Não há linter/formatter configurado.
+`pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Lint via `ruff` (`[tool.ruff]` no `pyproject.toml`, escopo enxuto: F/E4/E7/E9/I/UP); não há formatter configurado (`ruff format` não adotado).
+
+CI em `.github/workflows/ci.yml` (dispara em push pra `main` e em todo PR): job **backend** (Postgres 16 de serviço → `pip install -e ".[dev]"` → `ruff check` → `alembic upgrade head` + `alembic check` → `pytest -q` com os `@pytest.mark.db`) e job **frontend** (`npm ci` → `npm run lint` → `npm run build`).
 
 Frontend (rodar de dentro de `frontend/`):
 
