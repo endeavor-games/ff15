@@ -78,4 +78,4 @@ League of Legends e Riot Games são marcas registradas da Riot Games, Inc.
 
 ## Status
 
-MVP do motor de simulação foi fechado: dataset → overall → simulação → resultado + narrative log. A fórmula de overall, a agregação por fase, o carry-over de estado e o sistema de entrosamento foram validados com dados sintéticos (ver `backend/tests/`). O ETL de ingestão da Oracle's Elixir está implementado (`python -m scripts.etl_oracles_elixir`, CSVs anuais em `backend/data/oracles_elixir/`); os ETLs de Riot API e Leaguepedia seguem como trabalho futuro.
+MVP do motor de simulação foi fechado: dataset → overall → simulação → resultado + narrative log. A fórmula de overall, a agregação por fase, o carry-over de estado e o sistema de entrosamento foram validados com dados sintéticos (ver `backend/tests/`). Os ETLs de ingestão da Oracle's Elixir (`python -m scripts.etl_oracles_elixir`, CSVs anuais em `backend/data/oracles_elixir/`) e da Riot API para solo queue (`python -m scripts.etl_riot_soloq`, rank/LP + pool de campeões) estão implementados; o ETL de Leaguepedia segue como trabalho futuro.

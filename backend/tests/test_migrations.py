@@ -57,3 +57,11 @@ def test_matches_has_stage_round():
     cols = {c["name"]: c for c in inspect(engine).get_columns("matches")}
     assert "stage" in cols and cols["stage"]["nullable"] is True
     assert "round" in cols and cols["round"]["nullable"] is True
+
+
+def test_soloq_snapshots_has_unique_player_date_constraint():
+    from src.shared_kernel.database import engine
+
+    constraints = inspect(engine).get_unique_constraints("player_soloq_snapshots")
+    names = {c["name"] for c in constraints}
+    assert "uq_soloq_snapshots_player_date" in names
