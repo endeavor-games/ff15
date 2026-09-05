@@ -1,0 +1,112 @@
+"""Cliente HTTP pra Cargo API do Leaguepedia (MediaWiki cargoquery).
+
+Sem auth. Paginação interna de 500 linhas. `maxlag=5` em todo request —
+MediaWiki devolve 200 + {"error": {"code": "maxlag"}} + Retry-After quando o
+banco está atrás; a gente espera e re-tenta. 503/429 idem. Erro de API
+(tabela/campo inválido) vira CargoApiError e propaga — insistir não ajuda.
+
+Fonte não-comercial, CC BY-SA 3.0. Projeto não endossado pela Riot/Leaguepedia."""
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+
+import httpx
+
+from src.performance.infrastructure.etl.rate_limiter import RateLimiter
+
+_API_URL = "https://lol.fandom.com/api.php"
+_PAGE_SIZE = 500
+_MAX_PAGES = 20
+_MAX_RETRIES = 3
+_BACKOFF_SECONDS = 3.0
+
+
+class CargoApiError(Exception):
+    """Erro reportado pela API do Cargo (tabela/campo inválido, sintaxe de where)."""
+
+
+def _retry_after(resp: httpx.Response, default: float) -> float:
+    raw = resp.headers.get("Retry-After")
+    if raw is None:
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
+class CargoClient:
+    def __init__(
+        self,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        rate_limiter: RateLimiter | None = None,
+        timeout: float = 10.0,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._client = httpx.Client(transport=transport, timeout=timeout)
+        self._rate_limiter = rate_limiter or RateLimiter(2.0)
+        self._sleep = sleep
+
+    def close(self) -> None:
+        self._client.close()
+
+    def _get(self, params: dict[str, str]) -> dict:
+        attempts = 0
+        while True:
+            self._rate_limiter.wait()
+            resp = self._client.get(_API_URL, params=params)
+            if resp.status_code == 429 or resp.status_code >= 500:
+                attempts += 1
+                if attempts > _MAX_RETRIES:
+                    resp.raise_for_status()
+                self._sleep(_retry_after(resp, _BACKOFF_SECONDS))
+                continue
+            resp.raise_for_status()
+            data = resp.json()
+            err = data.get("error")
+            if err:
+                if err.get("code") == "maxlag" and attempts < _MAX_RETRIES:
+                    attempts += 1
+                    self._sleep(_retry_after(resp, 5.0))
+                    continue
+                raise CargoApiError(err.get("info") or str(err))
+            return data
+
+    def query(
+        self,
+        tables: str,
+        fields: str,
+        *,
+        where: str | None = None,
+        order_by: str | None = None,
+    ) -> list[dict]:
+        rows: list[dict] = []
+        offset = 0
+        for _page in range(_MAX_PAGES):
+            params: dict[str, str] = {
+                "action": "cargoquery",
+                "format": "json",
+                "maxlag": "5",
+                "tables": tables,
+                "fields": fields,
+                "limit": str(_PAGE_SIZE),
+                "offset": str(offset),
+            }
+            if where:
+                params["where"] = where
+            if order_by:
+                params["order_by"] = order_by
+
+            data = self._get(params)
+            batch = [item["title"] for item in data.get("cargoquery", [])]
+            rows.extend(batch)
+            if len(batch) < _PAGE_SIZE:
+                return rows
+            offset += _PAGE_SIZE
+
+        raise CargoApiError(
+            f"query excedeu {_MAX_PAGES} páginas ({_MAX_PAGES * _PAGE_SIZE} linhas) — "
+            f"where suspeito: {where!r}"
+        )
