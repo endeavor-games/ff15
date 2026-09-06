@@ -53,21 +53,32 @@ $$Z_{weighted} = \sum_{m} w_{role, m} \cdot \frac{x_m - \mu_{eff, m}}{\sigma_{ef
 $$OVR_{base} = \Phi(Z_{weighted}) \times 100$$
 
 ### 3.2 Camada 2: Fator de Força da Liga ($\gamma_{league}$)
-A força da liga pondera a facilidade de gerar métricas superiores. Para não aniquilar destaques regionais (permitindo que lendas locais ainda alcancem elos altos como Mestre/Grão-Mestre), aplicamos um multiplicador suave ancorado no ponto neutro (50 OVR):
+A força da liga pondera a facilidade de gerar métricas superiores em nível doméstico com base no histórico competitivo internacional (MSI e Worlds). Para preservar o brilho de destaques regionais sem descalibrar o cenário global, aplicamos um multiplicador ancorado na mediana neutra (50 OVR):
 
 $$OVR_{regional} = 50 + (OVR_{base} - 50) \times \gamma_{league}$$
 
-| Região / Liga | Tier Competitivo | Fator de Força ($\gamma_{league}$) | Teto Teórico Pré-Bônus (Base 95) |
-| :--- | :--- | :--- | :--- |
-| **LCK** (Coreia) | Tier 1 | **1.00** | 95.0 |
-| **LPL** (China) | Tier 1 | **1.00** | 95.0 |
-| **LEC** (Europa) | Tier 1.5 | **0.94** | 92.3 |
-| **LCS** (América do Norte) | Tier 2 | **0.90** | 90.5 |
-| **CBLOL** (Brasil) | Tier 2.5 | **0.86** | 88.7 |
-| **LLA / PCS / Outros** | Tier 3 | **0.82** | 86.9 |
+A hierarquia é calibrada pelo histórico de dominância internacional:
+1. **LCK (Coreia):** Isolada no topo (9 títulos mundiais — SKT/T1, Samsung/Gen.G, DWG, DRX; hegemonia absoluta).
+2. **LPL (China):** Imediatamente abaixo, sem distanciamento excessivo (IG, FPX, EDG, múltiplos títulos de MSI com RNG e BLG).
+3. **LEC (Europa):** Distanciamento moderado (finais mundiais de Fnatic e G2, campeã de MSI 2019, mas abaixo do duo asiático).
+4. **LCS / LTA-N (América do Norte):** Distanciamento considerável da Europa (presença em playoffs internacionais, vices de MSI).
+5. **CBLOL (Brasil):** Distanciamento ainda mais acentuado (região emergente/wildcard tradicional, presença em Play-Ins/fase de grupos).
+6. **Demais Wildcards (LLA, PCS, VCS, LJL):** Nível de entrada internacional.
+
+| Região / Liga | Tier Competitivo | Fator ($\gamma_{league}$) | Teto Base (95 OVR) | Com Título + MVP (+5.5) | Referência Histórica |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **LCK** (Coreia) | **Tier S (Isolado)** | **1.00** | **95.0** | **99 - 100** *(Desafiante Supremo)* | Faker, Chovy, Ruler, Canyon |
+| **LPL** (China) | **Tier A+ (Próximo)** | **0.96** | **93.2** | **98 - 99** *(Desafiante de Elite)* | Rookie, TheShy, Knight, Uzi |
+| **LEC** (Europa) | **Tier A (Distanciado)** | **0.88** | **89.6** | **95 - 96** *(Desafiante Consagrado)* | Caps, Perkz, Jankos, Rekkles |
+| **LCS** (América do Norte) | **Tier B (Maior Distância)** | **0.78** | **85.1** | **90 - 91** *(Desafiante de Entrada)* | Bjergsen, Doublelift, CoreJJ |
+| **CBLOL** (Brasil) | **Tier C (Distância Ampla)** | **0.72** | **82.4** | **87 - 88** *(Grão-Mestre de Topo)* | Tinowns, Robo, BrTT, Robo |
+| **Outras (LLA, PCS, VCS)**| **Tier D (Wildcards)** | **0.68** | **80.6** | **85 - 86** *(Mestre / Grão-Mestre)* | Destaques de Play-Ins |
 
 > [!NOTE]
-> Com este ajuste, o melhor jogador do CBLOL parte de ~88 (Grão-Mestre). Ele só alcançará **Desafiante (91+)** se somar premiações oficiais (MVP, Título, All-Pro), espelhando com precisão campanhas dominantes e históricas.
+> **Impacto no Draft e Mundial:**
+> - Um titular dominante do CBLOL (base 95) parte de **82 OVR (Grão-Mestre)**. Ele só belisca **Desafiante (90-91)** se fizer uma temporada lendária irretocável somando **MVP do Split + MVP das Finais + 1st All-Pro + Título (+7.5 teto)** ($82.4 + 7.5 = 89.9 \approx 90$).
+> - Na LCK e LPL, craques mundiais já operam nativamente entre 93 e 99.
+> - Isso elimina a anomalia do v1 onde times do CBLOL sorteavam elencos com 96-98 de overall idênticos à T1 ou Gen.G.
 
 ### 3.3 Camada 3: Bônus de Premiações e Playoffs ($B_{awards}$)
 Adiciona o peso da consagração competitiva da temporada (integração E3b):
