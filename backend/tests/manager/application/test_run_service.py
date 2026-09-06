@@ -47,6 +47,14 @@ def test_start_run_creates_and_abandons_previous(svc):
     assert svc.get_run(v1.id).status == "ABANDONED"
 
 
+def test_start_run_stores_difficulty(svc):
+    v = svc.start_run(seed=42, difficulty="challenger")
+    assert v.difficulty == "challenger"
+    v_loaded = svc.get_run(v.id)
+    assert v_loaded.difficulty == "challenger"
+
+
+
 def test_get_run_hydrates_hand(svc):
     v = svc.start_run(seed=15)
     run_view = svc.get_run(v.id)

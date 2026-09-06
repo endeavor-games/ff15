@@ -26,6 +26,9 @@ class ManagerRun(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     seed: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(32))
+    difficulty: Mapped[str] = mapped_column(
+        String(32), server_default="normal", default="normal"
+    )
     rerolls_remaining: Mapped[int] = mapped_column(SmallInteger)
     # rerolls_remaining (global, INICIAL - atual) no instante em que a rodada
     # corrente começou. rerolls_used_nesta_rodada = (INICIAL - rerolls_remaining)

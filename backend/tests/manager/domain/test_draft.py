@@ -294,3 +294,45 @@ def test_custom_rarity_config_is_respected():
             rarity_config=zero_challenger_cfg,
         )
         assert hand[0].overall == 60.0
+
+
+def test_challenger_rarity_reduces_high_tier_frequency():
+    from src.manager.domain.draft import CHALLENGER_DRAFT_RARITY
+
+    pool = [
+        PoolCard(player_season_id=i, player_id=i, overall=92.0, role=Role.MID)
+        for i in range(1, 10)
+    ] + [
+        PoolCard(player_season_id=i, player_id=i, overall=65.0, role=Role.MID)
+        for i in range(10, 60)
+    ]
+    pools = {r: pool for r in [Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT]}
+
+    high_normal = 0
+    high_challenger = 0
+    for s in range(50):
+        h_norm = draft_round_hand(
+            seed=s,
+            round_number=1,
+            rerolls_used=0,
+            open_roles=[Role.MID],
+            pools_by_role=pools,
+            already_picked_player_ids=set(),
+            rarity_config=DEFAULT_DRAFT_RARITY,
+        )
+        h_chal = draft_round_hand(
+            seed=s,
+            round_number=1,
+            rerolls_used=0,
+            open_roles=[Role.MID],
+            pools_by_role=pools,
+            already_picked_player_ids=set(),
+            rarity_config=CHALLENGER_DRAFT_RARITY,
+        )
+        if any(c.overall >= 90.0 for c in h_norm):
+            high_normal += 1
+        if any(c.overall >= 90.0 for c in h_chal):
+            high_challenger += 1
+
+    assert high_challenger < high_normal
+

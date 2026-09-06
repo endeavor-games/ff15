@@ -23,10 +23,11 @@ class SqlAlchemyRunRepo:
             .limit(1)
         )
 
-    def create(self, seed: int) -> ManagerRun:
+    def create(self, seed: int, difficulty: str = "normal") -> ManagerRun:
         run = ManagerRun(
             seed=seed,
             status="DRAFTING",
+            difficulty=difficulty,
             rerolls_remaining=_INITIAL_REROLLS,
             round_start_reroll_count=0,
             slots=[ManagerRunSlot(role=role, reroll_count=0) for role in ROLES],

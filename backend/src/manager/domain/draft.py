@@ -35,6 +35,19 @@ class DraftRarityConfig:
 
 DEFAULT_DRAFT_RARITY = DraftRarityConfig()
 
+CHALLENGER_DRAFT_RARITY = DraftRarityConfig(
+    weight_below_70=120.0,
+    weight_70_to_78=40.0,
+    weight_79_to_89=10.0,
+    weight_90_plus=3.0,
+)
+
+
+def get_rarity_config_for_difficulty(difficulty: str) -> DraftRarityConfig:
+    if difficulty == "challenger":
+        return CHALLENGER_DRAFT_RARITY
+    return DEFAULT_DRAFT_RARITY
+
 
 def card_rarity_weight(
     ovr: float, config: DraftRarityConfig = DEFAULT_DRAFT_RARITY

@@ -11,6 +11,7 @@ from datetime import datetime
 
 from src.manager.application.ports import ROLES, Card, CardPoolRepo, RunRepo
 from src.manager.domain.draft import (
+    CHALLENGER_DRAFT_RARITY,
     DEFAULT_DRAFT_RARITY,
     DraftRarityConfig,
     PoolCard,
@@ -69,6 +70,7 @@ class RunView:
     id: int
     seed: int
     status: str
+    difficulty: str
     round: int
     rerolls_remaining: int
     slots: list[SlotView]
@@ -80,6 +82,7 @@ class RunSummary:
     id: int
     seed: int
     status: str
+    difficulty: str
     created_at: datetime
 
 
@@ -96,7 +99,7 @@ class RunService:
 
     # --- comandos --------------------------------------------------------
 
-    def start_run(self, seed: int | None) -> RunView:
+    def start_run(self, seed: int | None, difficulty: str = "normal") -> RunView:
         active = self._runs.active_drafting()
         if active is not None:
             active.status = _ABANDONED
@@ -105,7 +108,7 @@ class RunService:
             seed if seed is not None
             else int.from_bytes(os.urandom(8), "big") & _MASK63
         )
-        run = self._runs.create(real_seed)
+        run = self._runs.create(real_seed, difficulty=difficulty)
         return self._view(run)
 
     def get_run(self, run_id: int) -> RunView:
@@ -172,7 +175,13 @@ class RunService:
 
     def list_runs(self) -> list[RunSummary]:
         return [
-            RunSummary(id=r.id, seed=r.seed, status=r.status, created_at=r.created_at)
+            RunSummary(
+                id=r.id,
+                seed=r.seed,
+                status=r.status,
+                difficulty=getattr(r, "difficulty", "normal"),
+                created_at=r.created_at,
+            )
             for r in self._runs.list_all()
         ]
 
@@ -215,6 +224,11 @@ class RunService:
             for psid in already_picked_psids
             if psid in psid_to_pid
         }
+        rarity_cfg = (
+            CHALLENGER_DRAFT_RARITY
+            if getattr(run, "difficulty", "normal") == "challenger"
+            else self._rarity_config
+        )
         return draft_round_hand(
             run.seed,
             round_num,
@@ -222,7 +236,7 @@ class RunService:
             open_roles,
             pools_by_role,
             already_picked_player_ids,
-            rarity_config=self._rarity_config,
+            rarity_config=rarity_cfg,
         )
 
     def _view(
@@ -263,6 +277,7 @@ class RunService:
             id=run.id,
             seed=run.seed,
             status=run.status,
+            difficulty=getattr(run, "difficulty", "normal"),
             round=round_num,
             rerolls_remaining=run.rerolls_remaining,
             slots=slots,
