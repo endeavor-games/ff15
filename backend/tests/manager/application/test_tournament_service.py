@@ -212,11 +212,13 @@ def test_start_tournament_success(service_setup):
     assert user_t["is_user"] is True
     assert user_t["name"] == "Seu Time"
     assert user_t["overall"] == 80.0
+    assert 25.0 <= user_t["chemistry"] <= 100.0
 
     # Opponent teams
     opponents = [t for t in state_data["teams"] if t["id"] != 0]
     assert len(opponents) == 7
     assert all(not t["is_user"] for t in opponents)
+    assert all(25.0 <= t["chemistry"] <= 100.0 for t in opponents)
 
     # 12 group matches generated
     assert len(state_data["matches"]) == 12

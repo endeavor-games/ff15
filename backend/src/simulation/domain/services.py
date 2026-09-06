@@ -95,6 +95,40 @@ class ChemistryCalculator:
             score += self.points_same_region
         return score
 
+    def calculate_synergy_score(self, roster: list[dict]) -> float:
+        """Calcula a pontuação de sinergia do elenco em escala 0.0 a 100.0%.
+
+        Usada na interface do usuário (Manager e Torneios) para refletir
+        a química e coesão das escolhas (vínculos de time, país e região).
+        """
+        if not roster or len(roster) < 2:
+            return 30.0
+
+        pairs = list(combinations(roster, 2))
+        base_score = 30.0  # Base neutra para 5 pro-players sem vínculos prévios
+        bonus = 0.0
+
+        for p1, p2 in pairs:
+            # Vínculo de mesma organização / time
+            if p1.get("team_id") and p2.get("team_id") and p1["team_id"] == p2["team_id"]:
+                splits = min(p1.get("splits_together", 1), p2.get("splits_together", 1))
+                if splits > 0:
+                    bonus += 14.0 + min(splits, self.splits_together_cap) * 4.0
+
+            # Vínculo de mesma nacionalidade
+            if p1.get("country") and p2.get("country") and p1["country"] == p2["country"]:
+                bonus += 6.0
+            # Vínculo de mesma região / liga
+            elif (
+                p1.get("home_region_id") is not None
+                and p2.get("home_region_id") is not None
+                and p1["home_region_id"] == p2["home_region_id"]
+            ):
+                bonus += 3.0
+
+        total = base_score + bonus
+        return max(25.0, min(100.0, round(total, 1)))
+
     def team_modifier(self, roster: list[dict]) -> float:
         """roster: lista de 5 dicts com team_id, splits_together, country, home_region_id."""
         pairs = list(combinations(roster, 2))
@@ -102,3 +136,4 @@ class ChemistryCalculator:
         max_possible = self.points_per_split * self.splits_together_cap + self.points_same_nationality
         normalized = avg_score / max_possible
         return -self.modifier_range + 2 * self.modifier_range * normalized
+

@@ -47,3 +47,26 @@ def test_missing_bio_gives_no_nationality_or_region_bonus():
     modifier = calc.team_modifier(NO_BIO_ROSTER)
     # sem splits, sem país, sem região → score par-a-par 0 → modificador no piso
     assert modifier == pytest.approx(-0.05, abs=1e-6)
+
+
+def test_calculate_synergy_score_veteran_and_franken():
+    calc = ChemistryCalculator()
+    # Time veterano da mesma organização e país atinge sinergia máxima (100%)
+    vet_score = calc.calculate_synergy_score(VETERANO)
+    assert vet_score == 100.0
+
+    # Time franken sem sinergia fica em torno do baseline básico (35-45%)
+    franken_score = calc.calculate_synergy_score(FRANKEN_ROSTER)
+    assert 25.0 <= franken_score <= 45.0
+
+    # Time com 2 jogadores do mesmo time e mesma região tem boa sinergia (>= 60%)
+    good_draft = [
+        {"team_id": 10, "splits_together": 1, "country": "US", "home_region_id": 4},
+        {"team_id": 10, "splits_together": 1, "country": "US", "home_region_id": 4},
+        {"team_id": 12, "splits_together": 1, "country": "US", "home_region_id": 4},
+        {"team_id": 14, "splits_together": 1, "country": "CA", "home_region_id": 4},
+        {"team_id": 15, "splits_together": 1, "country": "KR", "home_region_id": 1},
+    ]
+    good_score = calc.calculate_synergy_score(good_draft)
+    assert good_score >= 65.0
+

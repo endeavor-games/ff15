@@ -67,6 +67,12 @@ export function MatchResultModal({
     match.team_a_id === resolvedUserTeamId || match.team_b_id === resolvedUserTeamId;
   const userWon = userInMatch && match.winner_id === resolvedUserTeamId;
 
+  const formatSynergy = (chem: number | undefined): number => {
+    if (chem === undefined) return 50;
+    if (chem > 1 || chem < -1) return Math.round(chem);
+    return Math.max(25, Math.min(100, Math.round(50 + chem * 1000)));
+  };
+
   return (
     <div
       onClick={onClose}
@@ -176,7 +182,7 @@ export function MatchResultModal({
                   )}
                   {teamA.chemistry !== undefined && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded font-mono text-lol-cyan-300 bg-lol-cyan-500/20 border border-lol-cyan-500/30">
-                      {Math.round(teamA.chemistry)}% Sinergia
+                      {formatSynergy(teamA.chemistry)}% Sinergia
                     </span>
                   )}
                 </div>
@@ -255,7 +261,7 @@ export function MatchResultModal({
                   )}
                   {teamB.chemistry !== undefined && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded font-mono text-lol-cyan-300 bg-lol-cyan-500/20 border border-lol-cyan-500/30">
-                      {Math.round(teamB.chemistry)}% Sinergia
+                      {formatSynergy(teamB.chemistry)}% Sinergia
                     </span>
                   )}
                 </div>

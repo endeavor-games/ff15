@@ -123,7 +123,7 @@ class TournamentService:
                 {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
                 for _ in range(5)
             ]
-        user_chem = round(ChemistryCalculator().team_modifier(user_roster), 3)
+        user_chem = round(ChemistryCalculator().calculate_synergy_score(user_roster), 1)
 
         user_team = TournamentTeam(
             id=0,
@@ -143,7 +143,7 @@ class TournamentService:
             roles_ov = self._strength_source.role_overalls(opp_id)
             avg_ov = round(sum(roles_ov.values()) / max(len(roles_ov), 1), 1)
             roster = self._chemistry_source.roster(opp_id)
-            chem = round(ChemistryCalculator().team_modifier(roster), 3)
+            chem = round(ChemistryCalculator().calculate_synergy_score(roster), 1)
             opponents.append(
                 TournamentTeam(
                     id=opp_id,
