@@ -87,7 +87,7 @@ de fila.
 - **Navegação Global LoL Client:** ✅ (Entregue: abas unificadas conectando Modo Manager, Simulador Rápido e Ligas Oficiais, com remoção do indicador invasivo de API).
 - **Melhorar o visual e a estrutura do mapa do Summoner's Rift** (`RiftBoard`): ✅ (Entregue: mapa em alta resolução 4K sem labels redundantes).
 - **Fotos e Assets adicionais:** ⏳ (Bandeiras de país entregues via `flags.ts`; fotos de times/logos de ligas futuros).
-- **Footer Informativo & Detalhes da Solução (Inspiração 7a0.com.br):** ⏳
+- **Footer Informativo & Detalhes da Solução (Inspiração 7a0.com.br):** ✅ (Entregue: Footer global responsivo com métricas do acervo, links institucionais, `/como-jogar`, `/sobre`, `/faq`, `/termos`, `/privacidade`, disclaimer oficial Riot Games e atalho admin).
   Footer global integrado no layout com métricas do acervo e páginas dedicadas sucintas e objetivas:
   - **Métricas do Acervo:** `5 ligas oficiais · 50 equipes reais · 261+ pro-players autênticos · 173 campeões canônicos`.
   - **Como Jogar (`/como-jogar`):** Explicação do ciclo em 3 passos (*01 Drafte* nas 5 rotas, *02 Entrose* por região/sinergia, *03 Conquiste* no Mundial), regras das séries (MD1/MD3/MD5) e guia dos 9 elos de Overall.
@@ -103,7 +103,7 @@ de fila.
 
 ### Modos & mecânicas
 
-- **Visão administradora** — CRUDs, configurar variáveis, dados e ambientes pela UI.
+- **Visão administradora** — CRUDs, configurar variáveis, dados e ambientes pela UI. ⏳ (Sub-projeto 1 entregue: Shell `/admin` protegido por token, abas LoL Client, painel de balanceamento de raridades do draft normal/blind, calibrador de Rating V2 persistido via Alembic e recomputação em tempo real. Sub-projetos 2 e 3 futuros: Jogadores/Times e Operações ETL).
 - **Níveis de dificuldade (Fácil / Médio / Difícil)** — uma ou mais variáveis que afetam:
   - o seed / a variância de "zebra" (upset) na simulação;
   - as chances de carta boa nos rolls do draft;
