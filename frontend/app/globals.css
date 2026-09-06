@@ -276,6 +276,100 @@
     background-size: 200% 100%;
     animation: hextech-shimmer 2.5s infinite;
   }
+
+  /* Challenger Special Aesthetic: Celestial Aura, Prismatic Sweep & Radiant Corners */
+  .challenger-card-glow {
+    animation: challenger-celestial-pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes challenger-celestial-pulse {
+    0%, 100% {
+      box-shadow: 0 0 25px rgba(0, 240, 255, 0.75), 0 0 10px rgba(240, 230, 210, 0.5), inset 0 0 14px rgba(0, 240, 255, 0.3);
+      border-color: #00f0ff;
+    }
+    50% {
+      box-shadow: 0 0 45px rgba(0, 240, 255, 0.95), 0 0 22px rgba(250, 204, 21, 0.75), inset 0 0 22px rgba(0, 240, 255, 0.45);
+      border-color: #f0e6d2;
+    }
+  }
+
+  .challenger-hologram-sweep {
+    position: absolute;
+    inset: -50%;
+    background: linear-gradient(
+      115deg,
+      transparent 35%,
+      rgba(0, 240, 255, 0.18) 46%,
+      rgba(255, 255, 255, 0.45) 50%,
+      rgba(250, 204, 21, 0.28) 54%,
+      transparent 65%
+    );
+    transform: rotate(22deg);
+    animation: challenger-sweep 4.5s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  @keyframes challenger-sweep {
+    0% {
+      transform: translateX(-130%) rotate(22deg);
+    }
+    35%, 100% {
+      transform: translateX(130%) rotate(22deg);
+    }
+  }
+
+  .challenger-corner-tl {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: 9px;
+    height: 9px;
+    border-top: 2.5px solid #f0e6d2;
+    border-left: 2.5px solid #00f0ff;
+    filter: drop-shadow(0 0 6px #00f0ff);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .challenger-corner-tr {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 9px;
+    height: 9px;
+    border-top: 2.5px solid #f0e6d2;
+    border-right: 2.5px solid #00f0ff;
+    filter: drop-shadow(0 0 6px #00f0ff);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .challenger-corner-bl {
+    position: absolute;
+    bottom: -2px;
+    left: -2px;
+    width: 9px;
+    height: 9px;
+    border-bottom: 2.5px solid #00f0ff;
+    border-left: 2.5px solid #f0e6d2;
+    filter: drop-shadow(0 0 6px #00f0ff);
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .challenger-corner-br {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 9px;
+    height: 9px;
+    border-bottom: 2.5px solid #00f0ff;
+    border-right: 2.5px solid #f0e6d2;
+    filter: drop-shadow(0 0 6px #00f0ff);
+    pointer-events: none;
+    z-index: 20;
+  }
 }
 
 @keyframes hextech-shimmer {

@@ -149,6 +149,7 @@ export const PlayerCard = React.memo(function PlayerCard({
 }: PlayerCardProps) {
   const tier: RankedTierConfig = getRankedTier(card.overall);
   const flag = getCountryFlag(card.country);
+  const isChallenger = tier.id === "CHALLENGER";
 
   // Compact size: used for Summoner's Rift tactical pedestals
   if (size === "compact") {
@@ -156,7 +157,7 @@ export const PlayerCard = React.memo(function PlayerCard({
       <div
         onMouseEnter={() => onHover?.(true)}
         onMouseLeave={() => onHover?.(false)}
-        className={`relative w-24 sm:w-28 p-2 rounded-lg border-2 backdrop-blur-md transition-all duration-200 select-none bg-gradient-to-b from-lol-stone-800/95 via-lol-stone-900/95 to-lol-stone-950/95 ${
+        className={`relative w-24 sm:w-28 p-2 rounded-lg border-2 backdrop-blur-md transition-all duration-200 select-none overflow-hidden bg-gradient-to-b from-lol-stone-800/95 via-lol-stone-900/95 to-lol-stone-950/95 ${
           tier.cardBorder
         } ${tier.cardGlow} ${
           highlighted ? "ring-2 ring-lol-gold-300 scale-105" : ""
@@ -166,14 +167,17 @@ export const PlayerCard = React.memo(function PlayerCard({
             : "hover:scale-105 shadow-lg cursor-pointer"
         }`}
       >
+        {/* Challenger Holographic Sweep */}
+        {isChallenger && <div className="challenger-hologram-sweep" />}
+
         {/* Filigree corner brackets */}
-        <div className="lol-corner-tl" />
-        <div className="lol-corner-tr" />
-        <div className="lol-corner-bl" />
-        <div className="lol-corner-br" />
+        <div className={isChallenger ? "challenger-corner-tl" : "lol-corner-tl"} />
+        <div className={isChallenger ? "challenger-corner-tr" : "lol-corner-tr"} />
+        <div className={isChallenger ? "challenger-corner-bl" : "lol-corner-bl"} />
+        <div className={isChallenger ? "challenger-corner-br" : "lol-corner-br"} />
 
         {/* Top: Role Badge & Overall Medal */}
-        <div className="flex items-center justify-between w-full mb-1">
+        <div className="relative z-10 flex items-center justify-between w-full mb-1">
           <span
             className={`inline-flex items-center space-x-0.5 px-1 py-0.5 rounded text-[9px] font-cinzel font-bold border ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
           >
@@ -181,7 +185,9 @@ export const PlayerCard = React.memo(function PlayerCard({
             <span>{ROLE_ACRONYMS[card.role]}</span>
           </span>
           <span
-            className={`px-1.5 py-0.5 rounded border border-white/20 text-[10px] sm:text-xs font-cinzel font-black tracking-tight bg-gradient-to-br ${tier.medalBg} ${tier.medalText} shadow-sm`}
+            className={`px-1.5 py-0.5 rounded border border-white/20 text-[10px] sm:text-xs font-cinzel font-black tracking-tight bg-gradient-to-br ${tier.medalBg} ${tier.medalText} ${
+              isChallenger ? "shadow-[0_0_8px_rgba(0,240,255,0.7)]" : "shadow-sm"
+            }`}
           >
             {Math.round(card.overall)}
           </span>
@@ -189,7 +195,7 @@ export const PlayerCard = React.memo(function PlayerCard({
 
         {/* Center: Flag & Handle */}
         <div
-          className="w-full text-center font-cinzel font-bold text-[11px] sm:text-xs text-lol-gold-100 truncate leading-tight uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] flex items-center justify-center gap-1 my-0.5"
+          className="relative z-10 w-full text-center font-cinzel font-bold text-[11px] sm:text-xs text-lol-gold-100 truncate leading-tight uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] flex items-center justify-center gap-1 my-0.5"
           title={card.handle}
         >
           <span
@@ -205,7 +211,7 @@ export const PlayerCard = React.memo(function PlayerCard({
 
         {/* Bottom: Team */}
         <div
-          className="w-full text-center text-[9px] font-medium text-lol-gold-300/80 truncate mt-0.5"
+          className="relative z-10 w-full text-center text-[9px] font-medium text-lol-gold-300/80 truncate mt-0.5"
           title={card.team_name}
         >
           {card.team_name}
@@ -235,14 +241,21 @@ export const PlayerCard = React.memo(function PlayerCard({
           : "w-44 sm:w-48 min-h-[235px] p-2.5 sm:p-3"
       }`}
     >
+      {/* Challenger Holographic Sweep */}
+      {isChallenger && <div className="challenger-hologram-sweep" />}
+
       {/* Antique filigree corner brackets */}
-      <div className="lol-corner-tl" />
-      <div className="lol-corner-tr" />
-      <div className="lol-corner-bl" />
-      <div className="lol-corner-br" />
+      <div className={isChallenger ? "challenger-corner-tl" : "lol-corner-tl"} />
+      <div className={isChallenger ? "challenger-corner-tr" : "lol-corner-tr"} />
+      <div className={isChallenger ? "challenger-corner-bl" : "lol-corner-bl"} />
+      <div className={isChallenger ? "challenger-corner-br" : "lol-corner-br"} />
 
       {/* Inner fine border line */}
-      <div className="absolute inset-1 rounded-lg border border-lol-gold-500/20 pointer-events-none" />
+      <div
+        className={`absolute inset-1 rounded-lg pointer-events-none border ${
+          isChallenger ? "border-cyan-400/40" : "border-lol-gold-500/20"
+        }`}
+      />
 
       {/* Top Header: Role Badge + Ranked Tier Badge + Overall Medal */}
       <div className="relative z-10">
@@ -265,7 +278,11 @@ export const PlayerCard = React.memo(function PlayerCard({
 
           {/* Overall Medal: 3D styled bevel badge */}
           <div
-            className={`flex flex-col items-center justify-center px-2 py-0.5 rounded-md border border-white/20 shadow-[0_4px_10px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] bg-gradient-to-br ${tier.medalBg} ${tier.medalText}`}
+            className={`flex flex-col items-center justify-center px-2 py-0.5 rounded-md border border-white/20 bg-gradient-to-br ${tier.medalBg} ${tier.medalText} ${
+              isChallenger
+                ? "shadow-[0_4px_12px_rgba(0,0,0,0.8),0_0_15px_rgba(0,240,255,0.7),inset_0_1px_2px_rgba(255,255,255,0.6)] ring-1 ring-cyan-300"
+                : "shadow-[0_4px_10px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)]"
+            }`}
           >
             <span className="text-[7px] sm:text-[8px] uppercase font-cinzel font-black tracking-wider opacity-80 leading-none mb-0.5">
               OVR
