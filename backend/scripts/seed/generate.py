@@ -168,15 +168,14 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
         region_ids[code] = rid
         data.regions.append({"id": rid, "name": code, "code": code[:8]})
 
-    classes = list(ChampionClass)
     for c in range(config.champions):
         cid = ids.next("champions")
-        if c < len(REAL_CHAMPIONS):
-            c_name, c_class, c_year = REAL_CHAMPIONS[c]
-        else:
-            c_name = f"Champion{cid:02d}"
-            c_class = classes[c % len(classes)]
-            c_year = int(rng.integers(2009, 2024))
+        if c >= len(REAL_CHAMPIONS):
+            raise ValueError(
+                f"Catálogo de campeões insuficiente: requisitado {config.champions}, "
+                f"mas apenas {len(REAL_CHAMPIONS)} campeões canônicos estão catalogados."
+            )
+        c_name, c_class, c_year = REAL_CHAMPIONS[c]
         data.champions.append({
             "id": cid,
             "name": c_name,
