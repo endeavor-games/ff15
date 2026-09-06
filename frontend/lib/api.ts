@@ -61,10 +61,26 @@ export const api = {
     return request<{ status: string }>("/health");
   },
 
-  async startRun(seed?: number | null): Promise<Run> {
+  async startRun(
+    params?:
+      | { seed?: number | null; difficulty?: "normal" | "challenger" }
+      | number
+      | null
+  ): Promise<Run> {
+    let body: Record<string, unknown> = {};
+    if (typeof params === "number") {
+      body = { seed: params };
+    } else if (params && typeof params === "object") {
+      if (params.seed !== undefined && params.seed !== null) {
+        body.seed = params.seed;
+      }
+      if (params.difficulty) {
+        body.difficulty = params.difficulty;
+      }
+    }
     return request<Run>("/runs", {
       method: "POST",
-      body: JSON.stringify(seed !== undefined && seed !== null ? { seed } : {}),
+      body: JSON.stringify(body),
     });
   },
 

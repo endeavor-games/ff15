@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { api, ApiError } from "@/lib/api";
-import { Run, RunSummary, Role, Tournament } from "@/lib/types";
+import { Run, RunSummary, Role, Tournament, RunDifficulty } from "@/lib/types";
 import { RiftBoard } from "@/components/manager/RiftBoard";
 import { DraftHand } from "@/components/manager/DraftHand";
 import { RosterLockedView } from "@/components/manager/RosterLockedView";
@@ -17,6 +17,7 @@ export default function ManagerPage() {
   const [error, setError] = useState<string | null>(null);
   const [highlightRole, setHighlightRole] = useState<Role | null>(null);
   const [recentRuns, setRecentRuns] = useState<RunSummary[]>([]);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<RunDifficulty>("normal");
 
   // Load runs on mount
   const loadInitialState = useCallback(async () => {
@@ -81,13 +82,12 @@ export default function ManagerPage() {
     }
   };
 
-  // Start new run with 100% randomness
+  // Start new run with selected difficulty and 100% randomness
   const handleStartRun = async () => {
     setActionLoading(true);
     setError(null);
     try {
-      // No seed passed -> generates total cryptographic randomness in backend
-      const newRun = await api.startRun();
+      const newRun = await api.startRun({ difficulty: selectedDifficulty });
       setRun(newRun);
       setTournament(null);
       refreshRunsList();
@@ -308,7 +308,11 @@ export default function ManagerPage() {
       {!run && (
         <div className="space-y-8">
           {/* Hero Banner for Manager Lobby */}
-          <div className="relative overflow-hidden rounded-3xl lol-frame border-2 border-lol-gold-500/80 p-8 sm:p-14 shadow-[0_0_50px_rgba(0,0,0,0.9)] text-center">
+          <div className="relative overflow-hidden rounded-3xl lol-frame border-2 border-lol-gold-500/80 p-8 sm:p-12 shadow-[0_0_50px_rgba(0,0,0,0.9)] text-center">
+            {/* Background Backdrop Runeterra */}
+            <div className="absolute inset-0 bg-[url('/img/runeterra-landscape.jpg')] bg-cover bg-center opacity-25 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-b from-lol-stone-950/80 via-lol-stone-950/90 to-lol-stone-950 pointer-events-none" />
+
             {/* Antique Filigree Corners */}
             <div className="lol-corner-tl" />
             <div className="lol-corner-tr" />
@@ -333,13 +337,72 @@ export default function ManagerPage() {
                 Gerencie re-rolls, alinhe químicas de equipe e forje uma escalação lendária.
               </p>
 
-              {/* Start Run Form - 100% Randomness without manual seed */}
-              <div className="pt-8 flex flex-col items-center justify-center max-w-md mx-auto">
+              {/* Seletor de Dificuldade */}
+              <div className="pt-2 max-w-md mx-auto">
+                <div className="text-[11px] font-cinzel font-bold uppercase tracking-widest text-lol-gold-300/90 mb-2.5">
+                  Dificuldade do Draft & Torneio
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                  {/* Normal */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDifficulty("normal")}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      selectedDifficulty === "normal"
+                        ? "bg-lol-gold-500/20 border-lol-gold-400 shadow-[0_0_15px_rgba(200,170,110,0.3)] ring-1 ring-lol-gold-400"
+                        : "bg-lol-stone-900/80 border-lol-stone-700/60 hover:border-lol-gold-500/40 opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-cinzel font-bold text-xs text-lol-gold-100 uppercase">
+                        Normal
+                      </span>
+                      {selectedDifficulty === "normal" && (
+                        <span className="w-2 h-2 rounded-full bg-lol-gold-400" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-snug">
+                      Draft aberto com OVR visível e raridade padrão.
+                    </p>
+                  </button>
+
+                  {/* Desafiante */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDifficulty("challenger")}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      selectedDifficulty === "challenger"
+                        ? "bg-cyan-950/40 border-cyan-400 shadow-[0_0_20px_rgba(0,240,255,0.3)] ring-1 ring-cyan-400"
+                        : "bg-lol-stone-900/80 border-lol-stone-700/60 hover:border-cyan-500/40 opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-cinzel font-bold text-xs text-cyan-200 uppercase">
+                          Desafiante
+                        </span>
+                        <span className="px-1 py-0.2 rounded text-[8px] font-black bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 uppercase tracking-wider">
+                          Hardcore
+                        </span>
+                      </div>
+                      {selectedDifficulty === "challenger" && (
+                        <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                      )}
+                    </div>
+                    <p className="text-[11px] text-slate-300 leading-snug">
+                      Draft às Cegas! OVR oculto até travar elenco.
+                    </p>
+                  </button>
+                </div>
+              </div>
+
+              {/* Start Run Button */}
+              <div className="pt-4 flex flex-col items-center justify-center max-w-md mx-auto">
                 <button
                   type="button"
                   disabled={actionLoading}
                   onClick={() => handleStartRun()}
-                  className="w-full sm:w-auto px-10 py-4 rounded-xl font-cinzel text-base tracking-widest uppercase lol-btn-gold active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-3 cursor-pointer shadow-[0_0_30px_rgba(200,170,110,0.6)]"
+                  className="w-full sm:w-auto px-10 py-3.5 rounded-xl font-cinzel text-base tracking-widest uppercase lol-btn-gold active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-3 cursor-pointer shadow-[0_0_30px_rgba(200,170,110,0.6)]"
                 >
                   {actionLoading ? (
                     <span className="flex items-center gap-2">
@@ -366,7 +429,9 @@ export default function ManagerPage() {
                     </span>
                   ) : (
                     <>
-                      <span>Iniciar Novo Draft</span>
+                      <span>
+                        Iniciar Draft {selectedDifficulty === "challenger" ? "Desafiante" : "Normal"}
+                      </span>
                       <svg
                         className="w-5 h-5 text-lol-stone-950"
                         viewBox="0 0 20 20"
@@ -381,8 +446,8 @@ export default function ManagerPage() {
                     </>
                   )}
                 </button>
-                <span className="text-[11px] font-cinzel text-lol-gold-300/60 mt-2.5 tracking-wider">
-                  Aleatoriedade total • Sem sementes fixas
+                <span className="text-[11px] font-cinzel text-lol-gold-300/60 mt-2 tracking-wider">
+                  Aleatoriedade total • {selectedDifficulty === "challenger" ? "Modo Às Cegas Ativo" : "Notas OVR Abertas"}
                 </span>
               </div>
             </div>
@@ -458,6 +523,11 @@ export default function ManagerPage() {
                               ? "Mundial Concluído"
                               : r.status}
                           </span>
+                          {r.difficulty === "challenger" && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-cinzel font-bold uppercase tracking-wider bg-cyan-950/80 text-cyan-300 border border-cyan-500/40">
+                              Desafiante
+                            </span>
+                          )}
                         </div>
                         <span className="text-[11px] font-cinzel text-lol-gold-300/60">
                           {formatDate(r.created_at)}
@@ -490,7 +560,17 @@ export default function ManagerPage() {
               <span className="text-xs font-cinzel font-bold uppercase tracking-wider text-lol-gold-200 bg-lol-gold-500/20 px-2.5 py-1 rounded-md border border-lol-gold-400/50">
                 TEMPORADA #{run.id}
               </span>
-              <span className="text-sm font-cinzel text-lol-gold-100 font-bold hidden sm:inline tracking-wider">
+              {run.difficulty === "challenger" ? (
+                <span className="px-2 py-0.5 rounded text-[10px] font-cinzel font-bold uppercase tracking-wider bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                  DESAFIANTE (DRAFT ÀS CEGAS)
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded text-[10px] font-cinzel font-bold uppercase tracking-wider bg-lol-stone-850 text-lol-gold-300/80 border border-lol-stone-700">
+                  NORMAL
+                </span>
+              )}
+              <span className="text-sm font-cinzel text-lol-gold-100 font-bold hidden md:inline tracking-wider">
                 Draft no Summoner&apos;s Rift
               </span>
             </div>
