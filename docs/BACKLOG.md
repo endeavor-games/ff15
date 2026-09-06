@@ -87,6 +87,14 @@ de fila.
 - **Navegação Global LoL Client:** ✅ (Entregue: abas unificadas conectando Modo Manager, Simulador Rápido e Ligas Oficiais, com remoção do indicador invasivo de API).
 - **Melhorar o visual e a estrutura do mapa do Summoner's Rift** (`RiftBoard`): ✅ (Entregue: mapa em alta resolução 4K sem labels redundantes).
 - **Fotos e Assets adicionais:** ⏳ (Bandeiras de país entregues via `flags.ts`; fotos de times/logos de ligas futuros).
+- **Footer Informativo & Detalhes da Solução (Inspiração 7a0.com.br):** ⏳
+  Footer global integrado no layout com métricas do acervo e páginas dedicadas sucintas e objetivas:
+  - **Métricas do Acervo:** `5 ligas oficiais · 50 equipes reais · 261+ pro-players autênticos · 173 campeões canônicos`.
+  - **Como Jogar (`/como-jogar`):** Explicação do ciclo em 3 passos (*01 Drafte* nas 5 rotas, *02 Entrose* por região/sinergia, *03 Conquiste* no Mundial), regras das séries (MD1/MD3/MD5) e guia dos 9 elos de Overall.
+  - **Sobre (`/sobre`):** A proposta de valor do FF15 (o "7a0 do LoL"), cruzando eras competitivas com 100% de dados reais e autenticidade histórica.
+  - **FAQ (`/faq`):** Dúvidas frequentes sobre como o Overall v2 é calculado, entrosamento, zebras/upsets e gratuidade do jogo.
+  - **Termos de Uso (`/termos`):** Uso recreativo sem fins comerciais, conduta e conformidade com a política *Legal Jibber Jabber* da Riot Games.
+  - **Privacidade (`/privacidade`):** Compromisso de zero coleta de dados invasivos, sem anúncios e persistência puramente local/sessão da run.
 
 ### Dados
 
