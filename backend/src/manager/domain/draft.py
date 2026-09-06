@@ -28,9 +28,9 @@ class PoolCard:
 class DraftRarityConfig:
     """Pesos de probabilidade para amostragem no draft por faixa de Overall."""
     weight_below_70: float = 100.0  # Ferro a Esmeralda (< 70)
-    weight_70_to_78: float = 40.0   # Mestre (70 a 78)
-    weight_79_to_89: float = 6.5    # Grão-Mestre (79 a 89) -> ~15-20% por mão de 5
-    weight_90_plus: float = 1.0     # Desafiante (90+) -> ~2-4% por mão de 5
+    weight_70_to_78: float = 50.0   # Mestre (70 a 78)
+    weight_79_to_89: float = 20.0   # Grão-Mestre (79 a 89) -> ~35-40% por mão de 5
+    weight_90_plus: float = 12.0    # Desafiante (90+) -> ~8-12% por mão de 5
 
 
 DEFAULT_DRAFT_RARITY = DraftRarityConfig()

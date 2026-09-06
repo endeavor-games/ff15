@@ -266,12 +266,12 @@ def test_draft_rarity_reduces_frequency_of_79_plus_and_90_plus():
     gm_rate = rounds_with_gm / total_rounds
     challenger_rate = rounds_with_challenger / total_rounds
 
-    # Em vez de 88%+ (como era no sorteio uniforme),
-    # Grão-Mestre deve ficar em torno de 10% a 25% das mãos
-    assert 0.08 <= gm_rate <= 0.30, f"Taxa de GM observada: {gm_rate:.2%}"
+    # Com a disponibilidade aumentada para competir contra os times mundiais de topo:
+    # Grão-Mestre em torno de 20% a 40% das mãos
+    assert 0.15 <= gm_rate <= 0.45, f"Taxa de GM observada: {gm_rate:.2%}"
 
-    # Desafiante deve ser verdadeiramente ultra-raro (abaixo de 5%)
-    assert challenger_rate <= 0.06, f"Taxa de Challenger observada: {challenger_rate:.2%}"
+    # Desafiante com taxa viável e competitiva (~3% a 10%)
+    assert 0.02 <= challenger_rate <= 0.12, f"Taxa de Challenger observada: {challenger_rate:.2%}"
 
 
 def test_custom_rarity_config_is_respected():
