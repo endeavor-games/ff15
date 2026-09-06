@@ -112,7 +112,7 @@ class RunService:
 
         round_num = 1 + sum(1 for s in run.slots if s.picked_player_season_id is not None)
         open_roles = [s.role for s in _ordered_slots(run) if s.picked_player_season_id is None]
-        pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
+        pools_by_role = {r: self._pool.pool_for_role(r, exclude_synthetic=True) for r in ROLES}
 
         # Resolve o role da carta pelo pool INTEIRO (não só a mão da rodada) —
         # é o que permite distinguir "role já pickado" (409) de "carta não
@@ -221,7 +221,7 @@ class RunService:
         round_num = 1 + sum(1 for s in run.slots if s.picked_player_season_id is not None)
         open_roles = [s.role for s in _ordered_slots(run) if s.picked_player_season_id is None]
         if pools_by_role is None:
-            pools_by_role = {r: self._pool.pool_for_role(r) for r in ROLES}
+            pools_by_role = {r: self._pool.pool_for_role(r, exclude_synthetic=True) for r in ROLES}
 
         if run.status == _DRAFTING and open_roles:
             hand_pool_cards = self._current_hand_pool_cards(run, round_num, open_roles, pools_by_role)

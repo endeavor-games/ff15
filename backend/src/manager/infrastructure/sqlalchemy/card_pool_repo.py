@@ -16,8 +16,8 @@ class SqlAlchemyCardPoolRepo:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def pool_for_role(self, role: Role) -> list[PoolCard]:
-        stmt = (
+    def pool_for_role(self, role: Role, exclude_synthetic: bool = False) -> list[PoolCard]:
+        base_stmt = (
             select(
                 PlayerSeasonProfile.id,
                 PlayerSeasonProfile.player_id,
@@ -27,12 +27,30 @@ class SqlAlchemyCardPoolRepo:
                 PlayerSeasonOverall,
                 PlayerSeasonOverall.player_season_id == PlayerSeasonProfile.id,
             )
-            .where(PlayerSeasonProfile.role == role)
+            .join(
+                Player,
+                Player.id == PlayerSeasonProfile.player_id,
+            )
+            .where(
+                PlayerSeasonProfile.role == role,
+                Player.handle != "",
+                Player.handle.is_not(None),
+            )
             .order_by(PlayerSeasonProfile.id)
         )
+        if exclude_synthetic:
+            real_cards = [
+                PoolCard(player_season_id=r[0], player_id=r[1], overall=float(r[2]), role=role)
+                for r in self._session.execute(
+                    base_stmt.where(Player.real_name.is_not(None))
+                )
+            ]
+            if len(real_cards) >= 5:
+                return real_cards
+
         return [
             PoolCard(player_season_id=r[0], player_id=r[1], overall=float(r[2]), role=role)
-            for r in self._session.execute(stmt)
+            for r in self._session.execute(base_stmt)
         ]
 
     def cards_by_ids(self, player_season_ids: list[int]) -> dict[int, Card]:

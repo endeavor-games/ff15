@@ -78,3 +78,45 @@ def test_cards_by_ids_hydrates(db_session):
 
     assert repo.cards_by_ids([]) == {}
 
+
+def test_pool_for_role_excludes_synthetic_when_requested(db_session):
+    _seed_and_rate(db_session)
+    from src.rating.domain.entities import PlayerSeasonOverall
+    from src.roster.domain.entities import Player
+    from src.performance.domain.entities import PlayerSeasonProfile
+    from src.roster.domain.entities import TeamSeason
+
+    repo = SqlAlchemyCardPoolRepo(db_session)
+    ts_id = db_session.scalar(select(TeamSeason.id).limit(1))
+
+    players = []
+    for i in range(5):
+        players.append(Player(id=5000 + i, handle=f"Real_{i}", real_name=f"Pro Name {i}", country="KR"))
+    synth1 = Player(id=5010, handle="CBLOL-TOP-5010", real_name=None, country="BR")
+    synth2 = Player(id=5011, handle="", real_name=None, country="BR")
+    players.extend([synth1, synth2])
+    db_session.add_all(players)
+    db_session.flush()
+
+    # Profiles and overalls
+    for i in range(5):
+        ps = PlayerSeasonProfile(id=5000 + i, player_id=5000 + i, team_season_id=ts_id, role=Role.TOP, kda=3.0, cs_per_min=8.0, gold_share=0.2, kill_participation=0.6, damage_share=0.2, vision_score_per_min=1.0, consistency_score=0.8)
+        pso = PlayerSeasonOverall(player_season_id=5000 + i, overall=82.0, cohort_size=10, source_watermark="2024-01-01T00:00:00Z")
+        db_session.add_all([ps, pso])
+
+    ps1 = PlayerSeasonProfile(id=5010, player_id=5010, team_season_id=ts_id, role=Role.TOP, kda=3.0, cs_per_min=8.0, gold_share=0.2, kill_participation=0.6, damage_share=0.2, vision_score_per_min=1.0, consistency_score=0.8)
+    pso1 = PlayerSeasonOverall(player_season_id=5010, overall=75.0, cohort_size=10, source_watermark="2024-01-01T00:00:00Z")
+    ps2 = PlayerSeasonProfile(id=5011, player_id=5011, team_season_id=ts_id, role=Role.TOP, kda=3.0, cs_per_min=8.0, gold_share=0.2, kill_participation=0.6, damage_share=0.2, vision_score_per_min=1.0, consistency_score=0.8)
+    pso2 = PlayerSeasonOverall(player_season_id=5011, overall=70.0, cohort_size=10, source_watermark="2024-01-01T00:00:00Z")
+    db_session.add_all([ps1, pso1, ps2, pso2])
+    db_session.flush()
+
+    filtered = repo.pool_for_role(Role.TOP, exclude_synthetic=True)
+    filtered_ids = {c.player_season_id for c in filtered}
+
+    assert 5010 not in filtered_ids
+    assert 5011 not in filtered_ids
+    for i in range(5):
+        assert 5000 + i in filtered_ids
+
+
