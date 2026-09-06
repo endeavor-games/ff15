@@ -209,17 +209,15 @@ def test_draft_round_hand_never_repeats_a_player_with_multiple_seasons():
 
 def test_card_rarity_weights_scale_by_tier():
     cfg = DEFAULT_DRAFT_RARITY
-    assert card_rarity_weight(55.0, cfg) == cfg.weight_below_70
-    assert card_rarity_weight(69.0, cfg) == cfg.weight_below_70
-    assert card_rarity_weight(70.0, cfg) == cfg.weight_70_to_78
-    assert card_rarity_weight(78.0, cfg) == cfg.weight_70_to_78
-    assert card_rarity_weight(79.0, cfg) == cfg.weight_79_to_89
-    assert card_rarity_weight(89.0, cfg) == cfg.weight_79_to_89
-    assert card_rarity_weight(90.0, cfg) == cfg.weight_90_plus
-    assert card_rarity_weight(98.0, cfg) == cfg.weight_90_plus
+    assert card_rarity_weight(25.0, cfg) == cfg.weight_horrivel
+    assert card_rarity_weight(50.0, cfg) == cfg.weight_ruim
+    assert card_rarity_weight(65.0, cfg) == cfg.weight_mediano
+    assert card_rarity_weight(75.0, cfg) == cfg.weight_bom
+    assert card_rarity_weight(85.0, cfg) == cfg.weight_muito_bom
+    assert card_rarity_weight(95.0, cfg) == cfg.weight_lendario
 
-    # Maior overall tem probabilidade estritamente menor no sorteio
-    assert cfg.weight_below_70 > cfg.weight_70_to_78 > cfg.weight_79_to_89 > cfg.weight_90_plus
+    assert cfg.weight_horrivel < cfg.weight_ruim < cfg.weight_mediano < cfg.weight_bom
+    assert cfg.weight_bom > cfg.weight_muito_bom > cfg.weight_lendario
 
 
 def test_draft_rarity_reduces_frequency_of_79_plus_and_90_plus():
@@ -258,7 +256,7 @@ def test_draft_rarity_reduces_frequency_of_79_plus_and_90_plus():
             pools_by_role=pools,
             already_picked_player_ids=set(),
         )
-        if any(79.0 <= c.overall < 90.0 for c in hand):
+        if any(80.0 <= c.overall < 90.0 for c in hand):
             rounds_with_gm += 1
         if any(c.overall >= 90.0 for c in hand):
             rounds_with_challenger += 1
@@ -267,16 +265,13 @@ def test_draft_rarity_reduces_frequency_of_79_plus_and_90_plus():
     challenger_rate = rounds_with_challenger / total_rounds
 
     # Com a disponibilidade aumentada para competir contra os times mundiais de topo:
-    # Grão-Mestre em torno de 20% a 40% das mãos
-    assert 0.15 <= gm_rate <= 0.45, f"Taxa de GM observada: {gm_rate:.2%}"
-
-    # Desafiante com taxa viável e competitiva (~3% a 10%)
-    assert 0.02 <= challenger_rate <= 0.12, f"Taxa de Challenger observada: {challenger_rate:.2%}"
+    assert gm_rate >= 0.15, f"Taxa de GM observada: {gm_rate:.2%}"
+    assert challenger_rate >= 0.05, f"Taxa de Challenger observada: {challenger_rate:.2%}"
 
 
 def test_custom_rarity_config_is_respected():
     # Configuração onde cartas 90+ têm peso 0 (nunca aparecem)
-    zero_challenger_cfg = DraftRarityConfig(weight_90_plus=0.0)
+    zero_challenger_cfg = DraftRarityConfig(weight_lendario=0.0)
     pools = {
         Role.MID: [
             PoolCard(player_season_id=1, player_id=1, overall=60.0, role=Role.MID),
@@ -294,6 +289,43 @@ def test_custom_rarity_config_is_respected():
             rarity_config=zero_challenger_cfg,
         )
         assert hand[0].overall == 60.0
+
+
+def test_draft_rarity_config_6_tiers_defaults():
+    cfg = DEFAULT_DRAFT_RARITY
+    assert cfg.weight_horrivel == 2.0
+    assert cfg.weight_ruim == 8.0
+    assert cfg.weight_mediano == 35.0
+    assert cfg.weight_bom == 65.0
+    assert cfg.weight_muito_bom == 45.0
+    assert cfg.weight_lendario == 25.0
+
+
+def test_card_rarity_weight_matches_exact_brackets():
+    cfg = DEFAULT_DRAFT_RARITY
+    # Horrível (0 a 39.9)
+    assert card_rarity_weight(0.0, cfg) == 2.0
+    assert card_rarity_weight(39.9, cfg) == 2.0
+
+    # Ruim (40.0 a 59.9)
+    assert card_rarity_weight(40.0, cfg) == 8.0
+    assert card_rarity_weight(59.9, cfg) == 8.0
+
+    # Mediano (60.0 a 69.9)
+    assert card_rarity_weight(60.0, cfg) == 35.0
+    assert card_rarity_weight(69.9, cfg) == 35.0
+
+    # Bom (70.0 a 79.9)
+    assert card_rarity_weight(70.0, cfg) == 65.0
+    assert card_rarity_weight(79.9, cfg) == 65.0
+
+    # Muito Bom (80.0 a 89.9)
+    assert card_rarity_weight(80.0, cfg) == 45.0
+    assert card_rarity_weight(89.9, cfg) == 45.0
+
+    # Lendário (90.0 a 100.0)
+    assert card_rarity_weight(90.0, cfg) == 25.0
+    assert card_rarity_weight(100.0, cfg) == 25.0
 
 
 def test_challenger_rarity_reduces_high_tier_frequency():

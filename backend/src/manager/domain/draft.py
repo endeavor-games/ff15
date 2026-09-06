@@ -27,19 +27,23 @@ class PoolCard:
 @dataclass(frozen=True)
 class DraftRarityConfig:
     """Pesos de probabilidade para amostragem no draft por faixa de Overall."""
-    weight_below_70: float = 100.0  # Ferro a Esmeralda (< 70)
-    weight_70_to_78: float = 50.0   # Mestre (70 a 78)
-    weight_79_to_89: float = 20.0   # Grão-Mestre (79 a 89) -> ~35-40% por mão de 5
-    weight_90_plus: float = 12.0    # Desafiante (90+) -> ~8-12% por mão de 5
+    weight_horrivel: float = 2.0    # 0 a 39.9 (Ferro / Bronze / Prata)
+    weight_ruim: float = 8.0        # 40.0 a 59.9 (Ouro / Platina)
+    weight_mediano: float = 35.0    # 60.0 a 69.9 (Esmeralda)
+    weight_bom: float = 65.0        # 70.0 a 79.9 (Mestre)
+    weight_muito_bom: float = 45.0  # 80.0 a 89.9 (Grão-Mestre)
+    weight_lendario: float = 25.0   # 90.0 a 100.0 (Desafiante)
 
 
 DEFAULT_DRAFT_RARITY = DraftRarityConfig()
 
 CHALLENGER_DRAFT_RARITY = DraftRarityConfig(
-    weight_below_70=120.0,
-    weight_70_to_78=40.0,
-    weight_79_to_89=10.0,
-    weight_90_plus=3.0,
+    weight_horrivel=3.0,
+    weight_ruim=12.0,
+    weight_mediano=45.0,
+    weight_bom=60.0,
+    weight_muito_bom=28.0,
+    weight_lendario=14.0,
 )
 
 
@@ -54,12 +58,16 @@ def card_rarity_weight(
 ) -> float:
     """Retorna o peso de probabilidade de uma carta baseado no seu Overall."""
     if ovr >= 90.0:
-        return config.weight_90_plus
-    if ovr >= 79.0:
-        return config.weight_79_to_89
+        return config.weight_lendario
+    if ovr >= 80.0:
+        return config.weight_muito_bom
     if ovr >= 70.0:
-        return config.weight_70_to_78
-    return config.weight_below_70
+        return config.weight_bom
+    if ovr >= 60.0:
+        return config.weight_mediano
+    if ovr >= 40.0:
+        return config.weight_ruim
+    return config.weight_horrivel
 
 
 def _weighted_choice_index(
