@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from src.manager.domain.entities import ManagerRunTournament
 from src.performance.domain.entities import PlayerSeasonProfile
-from src.roster.domain.entities import Player, TeamSeason
+from src.roster.domain.entities import Player, Team, TeamSeason
 
 
 class SqlAlchemyTournamentRepo:
@@ -42,34 +42,68 @@ class SqlAlchemyTournamentRepo:
         from src.rating.domain.entities import TeamSeasonOverall
 
         stmt = (
-            select(TeamSeason.id, TeamSeason.team_id)
+            select(TeamSeason.id, TeamSeason.team_id, Team.name, Team.short_code)
+            .join(Team, Team.id == TeamSeason.team_id)
             .join(
                 PlayerSeasonProfile, PlayerSeasonProfile.team_season_id == TeamSeason.id
             )
             .outerjoin(
                 TeamSeasonOverall, TeamSeasonOverall.team_season_id == TeamSeason.id
             )
-            .group_by(TeamSeason.id, TeamSeason.team_id, TeamSeasonOverall.geral)
+            .group_by(
+                TeamSeason.id,
+                TeamSeason.team_id,
+                Team.name,
+                Team.short_code,
+                TeamSeasonOverall.geral,
+            )
             .having(func.count(func.distinct(PlayerSeasonProfile.role)) == 5)
             .order_by(TeamSeasonOverall.geral.desc().nullslast(), TeamSeason.id)
         )
         raw_candidates = list(self._session.execute(stmt).all())
 
-        # Deduplica por franquia (team_id): apenas a melhor temporada de cada organização entra no pool
+        # Deduplica por franquia (team_id, nome e short_code): apenas a melhor temporada de cada organização entra no pool
         seen_team_ids: set[int] = set()
+        seen_team_names: set[str] = set()
+        seen_team_codes: set[str] = set()
         candidates: list[int] = []
-        for ts_id, team_id in raw_candidates:
-            if team_id not in seen_team_ids:
+        for ts_id, team_id, team_name, team_code in raw_candidates:
+            norm_name = (team_name or "").strip().upper()
+            norm_code = (team_code or "").strip().upper()
+            if (
+                team_id not in seen_team_ids
+                and (not norm_name or norm_name not in seen_team_names)
+                and (not norm_code or norm_code not in seen_team_codes)
+            ):
                 seen_team_ids.add(team_id)
+                if norm_name:
+                    seen_team_names.add(norm_name)
+                if norm_code:
+                    seen_team_codes.add(norm_code)
                 candidates.append(ts_id)
 
         if not candidates:
             fallback_stmt = (
-                select(TeamSeason.id, TeamSeason.team_id).distinct().order_by(TeamSeason.id)
+                select(TeamSeason.id, TeamSeason.team_id, Team.name, Team.short_code)
+                .join(Team, Team.id == TeamSeason.team_id)
+                .distinct()
+                .order_by(TeamSeason.id)
             )
-            for ts_id, team_id in self._session.execute(fallback_stmt).all():
-                if team_id not in seen_team_ids:
+            for ts_id, team_id, team_name, team_code in self._session.execute(
+                fallback_stmt
+            ).all():
+                norm_name = (team_name or "").strip().upper()
+                norm_code = (team_code or "").strip().upper()
+                if (
+                    team_id not in seen_team_ids
+                    and (not norm_name or norm_name not in seen_team_names)
+                    and (not norm_code or norm_code not in seen_team_codes)
+                ):
                     seen_team_ids.add(team_id)
+                    if norm_name:
+                        seen_team_names.add(norm_name)
+                    if norm_code:
+                        seen_team_codes.add(norm_code)
                     candidates.append(ts_id)
 
         if not candidates:

@@ -157,3 +157,71 @@ def test_tournament_repo_sample_opponents_unique_franchises(db_session):
         assert 951 in sampled
         assert 950 not in sampled
 
+
+def test_tournament_repo_sample_opponents_unique_team_names_and_codes(db_session):
+    from src.rating.domain.entities import TeamSeasonOverall
+    from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
+    from src.performance.domain.entities import PlayerSeasonProfile
+    from src.shared_kernel.value_objects import Role
+    from datetime import date
+
+    reg1 = Region(id=981, code="CBLOL", name="CBLOL")
+    reg2 = Region(id=982, code="LLA", name="LLA")
+    league = League(id=981, name="CBLOL", region_id=981)
+    s1 = Season(id=981, league_id=981, year=2024, split_name="Split 1", patch_start="14.1", patch_end="14.10", start_date=date(2024, 1, 1), end_date=date(2024, 4, 30))
+    db_session.add_all([reg1, reg2, league, s1])
+    db_session.flush()
+
+    # Create 8 teams across regions, but two share the same name ("LOUD")
+    t_loud_1 = Team(id=9810, name="LOUD", short_code="LOUD", region_id=981)
+    t_loud_2 = Team(id=9811, name="LOUD", short_code="LOU", region_id=982)
+    other_teams = [Team(id=9812 + i, name=f"Team {i}", short_code=f"T{i}", region_id=981) for i in range(6)]
+    db_session.add_all([t_loud_1, t_loud_2] + other_teams)
+    db_session.flush()
+
+    team_seasons = [TeamSeason(id=9850 + i, team_id=t.id, season_id=981) for i, t in enumerate([t_loud_1, t_loud_2] + other_teams)]
+    db_session.add_all(team_seasons)
+    db_session.flush()
+
+    roles = [Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT]
+    p_id = 98000
+    players = []
+    for _ in range(len(team_seasons) * len(roles)):
+        players.append(Player(id=p_id, handle=f"P_{p_id}", real_name=f"Real {p_id}", country="BR"))
+        p_id += 1
+    db_session.add_all(players)
+    db_session.flush()
+
+    p_idx = 0
+    ps_id = 98000
+    for ts in team_seasons:
+        tso = TeamSeasonOverall(team_season_id=ts.id, geral=75.0, role_overalls={}, source_watermark="2024-01-01T00:00:00Z")
+        db_session.add(tso)
+        for role in roles:
+            ps = PlayerSeasonProfile(
+                id=ps_id,
+                player_id=players[p_idx].id,
+                team_season_id=ts.id,
+                role=role,
+                kda=3.0,
+                cs_per_min=8.0,
+                gold_share=0.2,
+                kill_participation=0.6,
+                damage_share=0.2,
+                vision_score_per_min=1.0,
+                consistency_score=0.8,
+            )
+            db_session.add(ps)
+            ps_id += 1
+            p_idx += 1
+    db_session.flush()
+
+    tourney_repo = SqlAlchemyTournamentRepo(db_session)
+    sampled = tourney_repo.sample_opponent_team_seasons(count=7, seed=42)
+
+    # Assert that between t_loud_1 and t_loud_2, only one could possibly be sampled
+    sampled_ts = db_session.query(TeamSeason).filter(TeamSeason.id.in_(sampled)).all()
+    sampled_names = [ts.team.name for ts in sampled_ts]
+    assert sampled_names.count("LOUD") <= 1
+
+
