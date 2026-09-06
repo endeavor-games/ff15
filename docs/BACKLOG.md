@@ -57,7 +57,7 @@ Priorização atualizada em 2026-09-06 conforme direcionamento do usuário (M4 e
 2. **E3b** — ETL Leaguepedia prêmios + colocação. ✅ (concluído e integrado).
 3. **Polimentos do Torneio Manager (M3) + Mapa Rift + Reformulação Visual Hextech:** ✅ (concluído).
 4. **Rating v2 & Team Overall v2 & Draft Rarity:** ✅ (concluído).
-5. **Limpeza da Base de Dados / Purga de Dados Sintéticos:** 🎯 **EM FOCO** (retirar jogadores e times sintéticos do seed, migrando o sistema para operar 100% sobre dados reais da Oracle's Elixir e Leaguepedia).
+5. **Limpeza da Base de Dados / Purga de Dados Sintéticos:** ✅ (concluído: 100% campeões canônicos oficiais, elencos titulares históricos 2023-2025, pool ampliado de free agents e lendas reais, extirpação dos geradores sintéticos com bloqueio estrito, utilitário de download da Oracle's Elixir e suíte de integridade da base).
 6. **M4** — sala de troféus / histórico de carreira / polimentos pós-torneio do Manager. (Fase final).
 7. **D-b** — torneio internacional customizado ("Time Machine"). (Fase final).
 
@@ -90,7 +90,7 @@ de fila.
 
 ### Dados
 
-- **Retirar jogadores aleatórios da base** — limpar o dataset sintético / o que não é dado real.
+- **Retirar jogadores aleatórios da base** — limpar o dataset sintético / o que não é dado real. ✅ (Concluído: 100% de pro-players, campeões e elencos reais).
 - **Adicionar mais ligas e mais jogadores** (depende de E1 expandido / E3).
 
 ### Modos & mecânicas
