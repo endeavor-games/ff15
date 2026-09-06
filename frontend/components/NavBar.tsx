@@ -71,17 +71,18 @@ export function NavBar() {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-stretch h-full space-x-1 pl-4 border-l border-lol-gold-500/30">
+            <nav aria-label="Navegação principal" className="hidden md:flex items-stretch h-full space-x-1 pl-4 border-l border-lol-gold-500/30">
               {NAV_ITEMS.map((item) => {
                 const active = isActive(item.href);
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`relative inline-flex items-center px-4 -mt-[2px] text-sm uppercase transition-all duration-200 ${
+                    aria-current={active ? "page" : undefined}
+                    className={`relative inline-flex items-center px-4 -mt-[2px] text-sm uppercase font-cinzel font-bold tracking-wider transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 rounded-sm ${
                       active
-                        ? "text-lol-gold-100 bg-gradient-to-b from-lol-gold-500/20 to-transparent border-t-2 border-lol-gold-300 shadow-[0_0_15px_rgba(200,170,110,0.2)] font-cinzel font-bold tracking-wider"
-                        : "text-lol-gold-300/70 hover:text-lol-gold-100 hover:bg-lol-stone-800/60 border-t-2 border-transparent transition-colors font-cinzel font-bold tracking-wider"
+                        ? "text-lol-gold-100 bg-gradient-to-b from-lol-gold-500/20 to-transparent border-t-2 border-lol-gold-300 shadow-[0_0_15px_rgba(200,170,110,0.2)]"
+                        : "text-lol-gold-300/70 hover:text-lol-gold-100 hover:bg-lol-stone-800/60 border-t-2 border-transparent"
                     }`}
                   >
                     <span>{item.name}</span>
@@ -150,11 +151,12 @@ export function NavBar() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between px-3 py-2.5 rounded text-sm uppercase transition-colors ${
+                className={`flex items-center justify-between px-3 py-2.5 rounded text-sm uppercase font-cinzel font-bold tracking-wider transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 ${
                   active
-                    ? "text-lol-gold-100 bg-gradient-to-b from-lol-gold-500/20 to-transparent border-t-2 border-lol-gold-300 shadow-[0_0_15px_rgba(200,170,110,0.2)] font-cinzel font-bold tracking-wider"
-                    : "text-lol-gold-300/70 hover:text-lol-gold-100 hover:bg-lol-stone-800/60 transition-colors font-cinzel font-bold tracking-wider"
+                    ? "text-lol-gold-100 bg-gradient-to-r from-lol-gold-500/20 to-transparent border-l-2 border-lol-gold-300 shadow-[0_0_15px_rgba(200,170,110,0.15)]"
+                    : "text-lol-gold-300/70 hover:text-lol-gold-100 hover:bg-lol-stone-800/60 border-l-2 border-transparent"
                 }`}
               >
                 <span>{item.name}</span>
