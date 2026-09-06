@@ -157,3 +157,86 @@ export const api = {
   },
 };
 
+export interface RarityConfig {
+  weight_horrivel: number;
+  weight_ruim: number;
+  weight_mediano: number;
+  weight_bom: number;
+  weight_muito_bom: number;
+  weight_lendario: number;
+}
+
+export interface RatingV2ConfigData {
+  anchor_ovr: number;
+  spread_scale: number;
+  lck_multiplier: number;
+  lpl_multiplier: number;
+  lec_multiplier: number;
+  lcs_multiplier: number;
+  cblol_multiplier: number;
+  max_accolade_bonus: number;
+}
+
+export interface RecomputeResponse {
+  status: string;
+  entity: string;
+  recomputed: number;
+  duration_ms: number;
+}
+
+function adminHeaders(token: string) {
+  return { "X-Admin-Token": token };
+}
+
+export const adminApi = {
+  async getRarities(token: string): Promise<{ normal: RarityConfig; challenger: RarityConfig }> {
+    return request<{ normal: RarityConfig; challenger: RarityConfig }>("/admin/config/rarity", {
+      headers: adminHeaders(token),
+    });
+  },
+
+  async updateRarity(difficulty: string, config: RarityConfig, token: string): Promise<RarityConfig> {
+    return request<RarityConfig>(`/admin/config/rarity/${difficulty}`, {
+      method: "PUT",
+      headers: adminHeaders(token),
+      body: JSON.stringify(config),
+    });
+  },
+
+  async getRatingConfig(token: string): Promise<RatingV2ConfigData> {
+    return request<RatingV2ConfigData>("/admin/config/rating", {
+      headers: adminHeaders(token),
+    });
+  },
+
+  async updateRatingConfig(config: RatingV2ConfigData, token: string): Promise<RatingV2ConfigData> {
+    return request<RatingV2ConfigData>("/admin/config/rating", {
+      method: "PUT",
+      headers: adminHeaders(token),
+      body: JSON.stringify(config),
+    });
+  },
+
+  async resetConfig(token: string): Promise<{ status: string; message: string }> {
+    return request<{ status: string; message: string }>("/admin/config/reset", {
+      method: "POST",
+      headers: adminHeaders(token),
+    });
+  },
+
+  async recomputeCards(token: string): Promise<RecomputeResponse> {
+    return request<RecomputeResponse>("/admin/recompute/cards", {
+      method: "POST",
+      headers: adminHeaders(token),
+    });
+  },
+
+  async recomputeRatings(token: string): Promise<RecomputeResponse> {
+    return request<RecomputeResponse>("/admin/recompute/ratings", {
+      method: "POST",
+      headers: adminHeaders(token),
+    });
+  },
+};
+
+
