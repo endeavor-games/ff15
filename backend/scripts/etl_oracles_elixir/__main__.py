@@ -50,9 +50,17 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--years", help="csv de anos, ex: 2023,2024,2025")
     parser.add_argument("--data-dir", help="diretório dos CSVs")
     parser.add_argument("--dry-run", action="store_true", help="flush + rollback")
+    parser.add_argument(
+        "--download", action="store_true", help="baixa automaticamente os CSVs ausentes antes de ler"
+    )
     args = parser.parse_args(argv)
 
     config = build_config(args)
+    if args.download:
+        from scripts.etl_oracles_elixir.download import download_csv
+        for yr in config.years:
+            download_csv(yr, config.data_dir)
+
     try:
         read_result = read(config)
     except (FileNotFoundError, OESchemaError) as e:
