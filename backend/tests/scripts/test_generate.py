@@ -98,3 +98,18 @@ def test_some_players_are_imports():
         if player["home_region_id"] != comp_region:
             imports += 1
     assert imports > 0
+
+
+def test_zero_synthetic_entities_in_generated_seed():
+    import re
+    data = generate(DEFAULT_CONFIG)
+    synth_pattern = re.compile(r"^[A-Z0-9_]+-(TOP|JUNGLE|MID|ADC|SUPPORT)-\d+$")
+
+    synthetic_players = [p for p in data.players if synth_pattern.match(p["handle"])]
+    assert len(synthetic_players) == 0, f"Jogadores sintéticos gerados: {[p['handle'] for p in synthetic_players]}"
+
+    synthetic_champs = [c for c in data.champions if c["name"].startswith("Champion")]
+    assert len(synthetic_champs) == 0, f"Campeões sintéticos gerados: {synthetic_champs}"
+
+    synthetic_teams = [t for t in data.teams if re.match(r"^[A-Z0-9_]+ Team \d+$", t["name"])]
+    assert len(synthetic_teams) == 0, f"Times sintéticos gerados: {synthetic_teams}"

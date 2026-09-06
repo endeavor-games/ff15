@@ -16,6 +16,7 @@ from scripts.seed.real_data import (
     REAL_FREE_AGENTS,
     REAL_LEAGUES,
     REAL_ROSTERS,
+    REAL_ROSTERS_BY_YEAR,
     REAL_TEAMS,
 )
 from src.rating.domain.services import GLOBAL_BASELINE, METRICS
@@ -103,30 +104,24 @@ def _make_player(
     curated: dict | None = None,
     used_handles: set[str] | None = None,
 ) -> tuple[dict, str]:
-    pid = ids.next("players")
-    code_by_region_id = {rid: c for c, rid in region_ids.items()}
+    if not curated:
+        raise ValueError(
+            f"Falta pro-player real curado para: região={code}, rota={role.value}. "
+            f"Geração de jogadores sintéticos proibida."
+        )
+    handle = curated["handle"]
+    if used_handles is not None and handle in used_handles:
+        raise ValueError(
+            f"Conflito de handle duplicado para pro-player real: {handle} já está em uso."
+        )
 
-    if curated and (used_handles is None or curated["handle"] not in used_handles):
-        handle = curated["handle"]
-        real_name = curated.get("real_name")
-        country = curated.get("country")
-        home = _country_to_home_region_id(country, region_id, region_ids)
-        birth_year = curated.get("birth_year", int(rng.integers(1998, 2006)))
-        debut_year = curated.get("debut_year", int(rng.integers(2016, 2023)))
-        archetype = curated.get("archetype", "mediano")
-    else:
-        is_import = bool(rng.random() < import_rate)
-        home = region_id
-        if is_import:
-            others = [rid for rid in region_ids.values() if rid != region_id]
-            if others:
-                home = int(rng.choice(others))
-        country = code_by_region_id.get(home, code[:2])
-        handle = f"{code}-{role.value}-{pid}"
-        real_name = None
-        birth_year = int(rng.integers(1998, 2006))
-        debut_year = int(rng.integers(2016, 2023))
-        archetype = str(rng.choice(ARCHETYPES, p=ARCHETYPE_P))
+    pid = ids.next("players")
+    real_name = curated.get("real_name")
+    country = curated.get("country")
+    home = _country_to_home_region_id(country, region_id, region_ids)
+    birth_year = curated.get("birth_year", int(rng.integers(1998, 2006)))
+    debut_year = curated.get("debut_year", int(rng.integers(2016, 2023)))
+    archetype = curated.get("archetype", "mediano")
 
     if used_handles is not None:
         used_handles.add(handle)
@@ -158,8 +153,23 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
     data = SeedData()
     used_handles: set[str] = set()
     player_archetypes: dict[int, str] = {}
+    players_by_id: dict[int, dict] = {}
+    players_by_handle: dict[str, dict] = {}
+    all_starters_handles = {
+        p["handle"]
+        for y in REAL_ROSTERS_BY_YEAR.values()
+        for reg in y.values()
+        for team in reg.values()
+        for p in team.values()
+    } | {
+        p["handle"]
+        for reg in REAL_ROSTERS.values()
+        for team in reg.values()
+        for p in team.values()
+    }
     free_agents_pool: dict[Role, list[dict]] = {
-        r: list(REAL_FREE_AGENTS.get(r, [])) for r in ROLES
+        r: [p for p in REAL_FREE_AGENTS.get(r, []) if p["handle"] not in all_starters_handles]
+        for r in ROLES
     }
 
     region_ids: dict[str, int] = {}
@@ -206,10 +216,10 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                 t_founded = t_info["founded_year"]
                 base_str = t_info.get("strength", 0.0)
             else:
-                t_name = f"{code} Team {t + 1}"
-                t_short = f"{code[:3]}{t + 1}"
-                t_founded = int(rng.integers(2012, 2021))
-                base_str = 0.0
+                raise ValueError(
+                    f"Falta time real curado para: região={code}, index={t}. "
+                    f"Geração de times sintéticos proibida."
+                )
 
             team_strength[tid] = float(rng.normal(base_str, 0.3))
             data.teams.append({
@@ -218,22 +228,31 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                 "founded_year": t_founded,
             })
             roster[tid] = {}
+            initial_roster = REAL_ROSTERS_BY_YEAR.get(YEARS[0], REAL_ROSTERS)
             for role in ROLES:
-                curated_p = REAL_ROSTERS.get(code, {}).get(t_short, {}).get(role)
-                player, arch = _make_player(
-                    ids,
-                    rng,
-                    code,
-                    region_id,
-                    region_ids,
-                    role,
-                    config.import_rate,
-                    curated=curated_p,
-                    used_handles=used_handles,
-                )
-                data.players.append(player)
-                player_archetypes[player["id"]] = arch
-                roster[tid][role] = player["id"]
+                curated_p = initial_roster.get(code, {}).get(t_short, {}).get(role)
+                if not curated_p:
+                    curated_p = REAL_ROSTERS.get(code, {}).get(t_short, {}).get(role)
+                if curated_p and curated_p["handle"] in players_by_handle:
+                    p = players_by_handle[curated_p["handle"]]
+                    roster[tid][role] = p["id"]
+                else:
+                    player, arch = _make_player(
+                        ids,
+                        rng,
+                        code,
+                        region_id,
+                        region_ids,
+                        role,
+                        config.import_rate,
+                        curated=curated_p,
+                        used_handles=used_handles,
+                    )
+                    data.players.append(player)
+                    players_by_id[player["id"]] = player
+                    players_by_handle[player["handle"]] = player
+                    player_archetypes[player["id"]] = arch
+                    roster[tid][role] = player["id"]
 
         for s_idx in range(config.seasons_per_league):
             # anos consecutivos a partir de YEARS[0]; split_name é constante,
@@ -251,24 +270,90 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
 
             if s_idx > 0:
                 for tid in team_ids:
+                    t_short = next(t["short_code"] for t in data.teams if t["id"] == tid)
                     for role in ROLES:
-                        if rng.random() < config.roster_churn:
-                            fa_list = free_agents_pool.get(role, [])
-                            fa = fa_list.pop(0) if fa_list else None
-                            player, arch = _make_player(
-                                ids,
-                                rng,
-                                code,
-                                region_id,
-                                region_ids,
-                                role,
-                                config.import_rate,
-                                curated=fa,
-                                used_handles=used_handles,
-                            )
-                            data.players.append(player)
-                            player_archetypes[player["id"]] = arch
-                            roster[tid][role] = player["id"]
+                        old_player_id = roster[tid][role]
+                        yearly_p = (
+                            REAL_ROSTERS_BY_YEAR.get(year, {})
+                            .get(code, {})
+                            .get(t_short, {})
+                            .get(role)
+                        )
+                        new_player_id: int | None = None
+                        if yearly_p:
+                            p_handle = yearly_p["handle"]
+                            if p_handle in players_by_handle:
+                                new_player_id = players_by_handle[p_handle]["id"]
+                            else:
+                                player, arch = _make_player(
+                                    ids,
+                                    rng,
+                                    code,
+                                    region_id,
+                                    region_ids,
+                                    role,
+                                    config.import_rate,
+                                    curated=yearly_p,
+                                    used_handles=used_handles,
+                                )
+                                data.players.append(player)
+                                players_by_id[player["id"]] = player
+                                players_by_handle[player["handle"]] = player
+                                player_archetypes[player["id"]] = arch
+                                new_player_id = player["id"]
+
+                            free_agents_pool[role] = [
+                                p for p in free_agents_pool[role] if p["handle"] != p_handle
+                            ]
+                        elif rng.random() < config.roster_churn:
+                            active_in_role = {
+                                roster[t][role] for t in team_ids if role in roster[t]
+                            }
+                            chosen_idx: int | None = None
+                            for idx, cand in enumerate(free_agents_pool[role]):
+                                cand_h = cand["handle"]
+                                if cand_h in players_by_handle:
+                                    cand_id = players_by_handle[cand_h]["id"]
+                                    if cand_id in active_in_role:
+                                        continue
+                                chosen_idx = idx
+                                break
+
+                            if chosen_idx is None:
+                                raise ValueError(
+                                    f"Pool de free agents reais esgotado para role={role.value}, região={code}, ano={year}."
+                                )
+
+                            fa = free_agents_pool[role].pop(chosen_idx)
+                            if fa["handle"] in players_by_handle:
+                                new_player_id = players_by_handle[fa["handle"]]["id"]
+                            else:
+                                player, arch = _make_player(
+                                    ids,
+                                    rng,
+                                    code,
+                                    region_id,
+                                    region_ids,
+                                    role,
+                                    config.import_rate,
+                                    curated=fa,
+                                    used_handles=used_handles,
+                                )
+                                data.players.append(player)
+                                players_by_id[player["id"]] = player
+                                players_by_handle[player["handle"]] = player
+                                player_archetypes[player["id"]] = arch
+                                new_player_id = player["id"]
+
+                        if new_player_id is not None and new_player_id != old_player_id:
+                            roster[tid][role] = new_player_id
+                            current_active = {
+                                roster[t][role] for t in team_ids if role in roster[t]
+                            }
+                            if old_player_id not in current_active:
+                                old_p = players_by_id[old_player_id]
+                                if not any(p["handle"] == old_p["handle"] for p in free_agents_pool[role]):
+                                    free_agents_pool[role].append(old_p)
 
             # ruído sorteado ANTES do sort — consumir o RNG dentro da key do
             # sorted() é determinístico só por acidente de implementação.
