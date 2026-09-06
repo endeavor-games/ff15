@@ -46,6 +46,7 @@ router = APIRouter(prefix="/runs", tags=["manager"])
 
 class StartRunIn(BaseModel):
     seed: int | None = Field(default=None, ge=0, lt=2**63)
+    difficulty: str = Field(default="normal")
 
 
 class PickIn(BaseModel):
@@ -56,8 +57,8 @@ class CardOut(BaseModel):
     player_season_id: int
     handle: str
     role: str
-    overall: float
-    cohort_size: int
+    overall: float | None = None
+    cohort_size: int = 0
     team_name: str
     season_year: int
     season_split: str
@@ -74,6 +75,7 @@ class RunOut(BaseModel):
     id: int
     seed: int
     status: str
+    difficulty: str = "normal"
     round: int
     rerolls_remaining: int
     slots: list[SlotOut]
@@ -84,6 +86,7 @@ class RunSummaryOut(BaseModel):
     id: int
     seed: int
     status: str
+    difficulty: str = "normal"
     created_at: datetime
 
 
@@ -109,6 +112,7 @@ class TournamentMatchOut(BaseModel):
     score_a: int = 0
     score_b: int = 0
     narrative_log: list[str] | None = None
+    games_narrative: list[dict] | None = None
 
 
 class GroupStandingOut(BaseModel):
@@ -150,39 +154,48 @@ def _service(session: Session) -> RunService:
     return RunService(SqlAlchemyRunRepo(session), SqlAlchemyCardPoolRepo(session))
 
 
-def _card_out(c: Card | None) -> CardOut | None:
+def _card_out(c: Card | None, hide_overall: bool = False) -> CardOut | None:
     if c is None:
         return None
     return CardOut(
-        player_season_id=c.player_season_id, handle=c.handle, role=c.role.value,
-        overall=c.overall, cohort_size=c.cohort_size, team_name=c.team_name,
-        season_year=c.season_year, season_split=c.season_split,
+        player_season_id=c.player_season_id,
+        handle=c.handle,
+        role=c.role.value,
+        overall=None if hide_overall else c.overall,
+        cohort_size=0 if hide_overall else c.cohort_size,
+        team_name=c.team_name,
+        season_year=c.season_year,
+        season_split=c.season_split,
         region_code=c.region_code,
         country=c.country,
     )
 
 
 def _run_out(v: RunView) -> RunOut:
+    is_blind = (v.difficulty == "challenger" and v.status == "DRAFTING")
     return RunOut(
         id=v.id,
         seed=v.seed,
         status=v.status,
+        difficulty=v.difficulty,
         round=v.round,
         rerolls_remaining=v.rerolls_remaining,
         slots=[
             SlotOut(
                 role=s.role.value,
-                picked=_card_out(s.picked),
+                picked=_card_out(s.picked, hide_overall=is_blind),
             )
             for s in v.slots
         ],
-        hand=None if v.hand is None else [_card_out(c) for c in v.hand],
+        hand=None if v.hand is None else [_card_out(c, hide_overall=is_blind) for c in v.hand],
     )
 
 
 @router.post("", response_model=RunOut)
-def start_run(body: StartRunIn, session: Session = Depends(get_session)) -> RunOut:
-    out = _run_out(_service(session).start_run(body.seed))
+def start_run(body: StartRunIn | None = None, session: Session = Depends(get_session)) -> RunOut:
+    seed = body.seed if body else None
+    difficulty = body.difficulty if body and body.difficulty else "normal"
+    out = _run_out(_service(session).start_run(seed, difficulty=difficulty))
     session.commit()
     return out
 
@@ -190,7 +203,13 @@ def start_run(body: StartRunIn, session: Session = Depends(get_session)) -> RunO
 @router.get("", response_model=list[RunSummaryOut])
 def list_runs(session: Session = Depends(get_session)) -> list[RunSummaryOut]:
     return [
-        RunSummaryOut(id=r.id, seed=r.seed, status=r.status, created_at=r.created_at)
+        RunSummaryOut(
+            id=r.id,
+            seed=r.seed,
+            status=r.status,
+            difficulty=r.difficulty,
+            created_at=r.created_at,
+        )
         for r in _service(session).list_runs()
     ]
 
@@ -297,6 +316,7 @@ def _match_out(m: TournamentMatch | None) -> TournamentMatchOut | None:
         score_a=m.score_a,
         score_b=m.score_b,
         narrative_log=m.narrative_log,
+        games_narrative=m.games_narrative,
     )
 
 

@@ -270,3 +270,32 @@ def test_tournament_simulator_user_as_team_b():
     assert match.winner_id == expected_winner
     assert match.score_a == res.wins_a
     assert match.score_b == res.wins_b
+
+
+def test_tournament_simulator_populates_games_narrative():
+    mock_strength = MagicMock(spec=TeamStrengthSource)
+    mock_strength.role_overalls.return_value = opponent_overalls
+    mock_strength.label.return_value = "Opponent"
+    mock_chemistry = MagicMock(spec=ChemistryRosterSource)
+    mock_chemistry.roster.return_value = opponent_roster
+    simulator = TournamentSimulator(
+        user_overalls=user_overalls,
+        user_roster=user_roster,
+        base_strength=mock_strength,
+        base_chemistry=mock_chemistry,
+    )
+    match = TournamentMatch(
+        id="M1",
+        phase="GROUPS",
+        round_num=1,
+        group_name="A",
+        team_a_id=0,
+        team_b_id=101,
+        match_format="BO3",
+    )
+    simulator.simulate_match(match, seed=42)
+    assert match.games_narrative is not None
+    assert len(match.games_narrative) == match.score_a + match.score_b
+    assert all("acts" in g and len(g["acts"]) == 3 for g in match.games_narrative)
+
+

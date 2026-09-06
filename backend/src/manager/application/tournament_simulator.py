@@ -1,11 +1,14 @@
 """Adapters de força e entrosamento e orquestrador de simulação do torneio Manager."""
 from __future__ import annotations
 
+from dataclasses import asdict
+
 from src.manager.domain.tournament import TournamentMatch
 from src.shared_kernel.value_objects import MatchFormat, Role
 from src.simulation.application.match_simulator import MatchSimulator
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
 from src.simulation.domain.entities import GameResult, SimulatedMatch
+from src.simulation.domain.narrative import build_games_narrative
 
 
 class ManagerTeamStrengthAdapter:
@@ -173,5 +176,7 @@ class TournamentSimulator:
         match.narrative_log = build_manager_narrative_log(
             sim.games, sim.wins_a, sim.wins_b, label_a, label_b
         )
+        games_narr = build_games_narrative(sim.games, label_a, label_b)
+        match.games_narrative = [asdict(gn) for gn in games_narr]
         return sim
 

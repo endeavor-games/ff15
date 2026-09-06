@@ -141,3 +141,34 @@ def test_deprecated_slot_endpoints(client):
     run = r.json()
     top_slot = next(s for s in run["slots"] if s["role"] == "TOP")
     assert top_slot["picked"]["player_season_id"] == top_card["player_season_id"]
+
+
+def test_challenger_draft_hides_overall_until_roster_locked(client):
+    r = client.post("/runs", json={"seed": 42, "difficulty": "challenger"})
+    assert r.status_code == 200
+    run = r.json()
+    assert run["difficulty"] == "challenger"
+    assert run["status"] == "DRAFTING"
+    assert len(run["hand"]) == 5
+    # Overall and cohort must be strictly None / 0 during drafting
+    for card in run["hand"]:
+        assert card["overall"] is None
+        assert card["cohort_size"] == 0
+        assert card["handle"]
+        assert card["role"]
+
+    rid = run["id"]
+    # Pick 5 cards to reach ROSTER_LOCKED
+    for _ in range(5):
+        pick_id = run["hand"][0]["player_season_id"]
+        r = client.post(f"/runs/{rid}/pick", json={"player_season_id": pick_id})
+        assert r.status_code == 200
+        run = r.json()
+
+    assert run["status"] == "ROSTER_LOCKED"
+    # Overalls are now revealed!
+    for slot in run["slots"]:
+        assert slot["picked"] is not None
+        assert isinstance(slot["picked"]["overall"], (int, float))
+        assert slot["picked"]["overall"] > 0
+

@@ -31,6 +31,7 @@ class TournamentMatch:
     score_a: int = 0
     score_b: int = 0
     narrative_log: list[str] | None = None
+    games_narrative: list[dict] | None = None
 
 
 @dataclass
