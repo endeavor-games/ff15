@@ -29,7 +29,7 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
     id: "IRON",
     label: "Ferro",
     minOverall: 0,
-    maxOverall: 20,
+    maxOverall: 19,
     color: "#5b5a56",
     badgeBg: "bg-[#252525]",
     badgeText: "text-[#a19f99]",
@@ -42,8 +42,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   BRONZE: {
     id: "BRONZE",
     label: "Bronze",
-    minOverall: 21,
-    maxOverall: 30,
+    minOverall: 20,
+    maxOverall: 29,
     color: "#8c513a",
     badgeBg: "bg-[#331c14]",
     badgeText: "text-[#cd7d5d]",
@@ -56,8 +56,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   SILVER: {
     id: "SILVER",
     label: "Prata",
-    minOverall: 31,
-    maxOverall: 40,
+    minOverall: 30,
+    maxOverall: 39,
     color: "#80919c",
     badgeBg: "bg-[#1e272e]",
     badgeText: "text-[#b8c7d1]",
@@ -70,8 +70,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   GOLD: {
     id: "GOLD",
     label: "Ouro",
-    minOverall: 41,
-    maxOverall: 50,
+    minOverall: 40,
+    maxOverall: 49,
     color: "#c8aa6e",
     badgeBg: "bg-[#2a200e]",
     badgeText: "text-[#f0e6d2]",
@@ -84,8 +84,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   PLATINUM: {
     id: "PLATINUM",
     label: "Platina",
-    minOverall: 51,
-    maxOverall: 60,
+    minOverall: 50,
+    maxOverall: 59,
     color: "#4e9996",
     badgeBg: "bg-[#0d2a29]",
     badgeText: "text-[#80f5ec]",
@@ -98,8 +98,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   EMERALD: {
     id: "EMERALD",
     label: "Esmeralda",
-    minOverall: 61,
-    maxOverall: 70,
+    minOverall: 60,
+    maxOverall: 69,
     color: "#10b981",
     badgeBg: "bg-[#064e3b]/80",
     badgeText: "text-[#6ee7b7]",
@@ -112,8 +112,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   MASTER: {
     id: "MASTER",
     label: "Mestre",
-    minOverall: 71,
-    maxOverall: 80,
+    minOverall: 70,
+    maxOverall: 79,
     color: "#a855f7",
     badgeBg: "bg-[#3c096c]/90",
     badgeText: "text-[#e9d5ff]",
@@ -126,8 +126,8 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   GRANDMASTER: {
     id: "GRANDMASTER",
     label: "Grão-Mestre",
-    minOverall: 81,
-    maxOverall: 90,
+    minOverall: 80,
+    maxOverall: 89,
     color: "#ef4444",
     badgeBg: "bg-[#540b0e]/90",
     badgeText: "text-[#fee2e2]",
@@ -140,7 +140,7 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   CHALLENGER: {
     id: "CHALLENGER",
     label: "Desafiante",
-    minOverall: 91,
+    minOverall: 90,
     maxOverall: 100,
     color: "#00f0ff",
     badgeBg: "bg-gradient-to-r from-[#00f0ff]/40 via-[#f0e6d2]/30 to-[#00f0ff]/40",
@@ -155,13 +155,13 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
 
 export function getRankedTier(overall: number): RankedTierConfig {
   const rounded = Math.round(overall);
-  if (Number.isNaN(rounded) || rounded <= 20) return RANKED_TIERS.IRON;
-  if (rounded <= 30) return RANKED_TIERS.BRONZE;
-  if (rounded <= 40) return RANKED_TIERS.SILVER;
-  if (rounded <= 50) return RANKED_TIERS.GOLD;
-  if (rounded <= 60) return RANKED_TIERS.PLATINUM;
-  if (rounded <= 70) return RANKED_TIERS.EMERALD;
-  if (rounded <= 80) return RANKED_TIERS.MASTER;
-  if (rounded <= 90) return RANKED_TIERS.GRANDMASTER;
+  if (Number.isNaN(rounded) || rounded < 20) return RANKED_TIERS.IRON;
+  if (rounded < 30) return RANKED_TIERS.BRONZE;
+  if (rounded < 40) return RANKED_TIERS.SILVER;
+  if (rounded < 50) return RANKED_TIERS.GOLD;
+  if (rounded < 60) return RANKED_TIERS.PLATINUM;
+  if (rounded < 70) return RANKED_TIERS.EMERALD;
+  if (rounded < 80) return RANKED_TIERS.MASTER;
+  if (rounded < 90) return RANKED_TIERS.GRANDMASTER;
   return RANKED_TIERS.CHALLENGER;
 }

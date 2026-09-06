@@ -29,6 +29,7 @@ execução SDD própria.
 | **M2** | Run & draft backend + adiantamento de frontend | ✅ | `*-manager-run-draft`, `*-frontend-manager-draft` |
 | **M3** | Torneio da run (Mundial dos Campeões: grupos MD1 + playoff MD3/MD5) | ✅ | `*-manager-tournament` |
 | **UI** | **Reformulação Visual Hextech & Identidade LoL (9 Elos, PlayerCard híbrido, NavBar LoL Client)** | ✅ | `*-hextech-ui-redesign` |
+| **Rating v2** | **Algoritmo Rating v2 (Âncora 65, descompressão z-score, 9 Elos, bônus de honrarias, tetos regionais)** | ✅ | `*-rating-v2-recalibration` |
 | **M4** | Sala de troféus / histórico de carreira / polimentos pós-torneio | ⏳ | — |
 
 ### D-b — o que ficou pendente
@@ -56,7 +57,7 @@ de produto, não bloqueio técnico). D-b e E3b resgatados pra fila em
 1. **E3a** — ETL Leaguepedia bio. ✅ (concluído e integrado). Resolveu TD-24 e TD-2.
 2. **E3b** — ETL Leaguepedia prêmios + colocação. ✅ (concluído e integrado). Resolveu TD-25 e TD-6.
 3. **Polimentos do Torneio Manager (M3) + Mapa Rift + Reformulação Visual Hextech:** ✅ (concluído: TD-M3-1, TD-M3-2, mapa de alta resolução, 9 Elos por Overall, PlayerCard híbrido Loading/TCG, bandeiras de país e NavBar LoL Client).
-4. **Rating v2** — ponderação por liga + critérios novos + pesos flexíveis + bônus de premiação. Mapeado em `docs/TECH_DEBT.md → ### Rating v2 — mapeamento`. Sem spec.
+4. **Rating v2:** ✅ (concluído: algoritmo calibrado com âncora 65, descompressão unitária, 9 Elos de 0 a 100 em blocos de 10 terminados em 9, bônus de prêmios e tetos regionais).
 5. **D-b** — torneio internacional / cross-região. Sem spec. Posição na fila a combinar.
 6. **M4** — sala de troféus / histórico / polimentos.
 
@@ -73,15 +74,15 @@ de fila.
 - **Bordas / molduras de elo por faixa de Overall** (player e time): ✅ (Entregue: `frontend/lib/tiers.ts` com os 9 Elos oficiais).
   | Elo | Faixa de Overall | Status |
   |---|---|---|
-  | Ferro | 0–20 | ✅ Implementado |
-  | Bronze | 21–30 | ✅ Implementado |
-  | Prata | 31–40 | ✅ Implementado |
-  | Ouro | 41–50 | ✅ Implementado |
-  | Platina | 51–60 | ✅ Implementado |
-  | Esmeralda | 61–70 | ✅ Implementado |
-  | Mestre | 71–80 | ✅ Implementado |
-  | Grandmaster | 81–90 | ✅ Implementado |
-  | Challenger | 91–100 | ✅ Implementado |
+  | Ferro | 0–19 | ✅ Implementado |
+  | Bronze | 20–29 | ✅ Implementado |
+  | Prata | 30–39 | ✅ Implementado |
+  | Ouro | 40–49 | ✅ Implementado |
+  | Platina | 50–59 | ✅ Implementado |
+  | Esmeralda | 60–69 | ✅ Implementado |
+  | Mestre | 70–79 | ✅ Implementado |
+  | Grandmaster | 80–89 | ✅ Implementado |
+  | Challenger | 90–100 | ✅ Implementado |
 - **PlayerCard Híbrido (Loading Screen + TCG Tático):** ✅ (Entregue: medalhão de OVR, gema/emblema central de lane com aura, bandeiras de país do jogador, filigranas LoL).
 - **Navegação Global LoL Client:** ✅ (Entregue: abas unificadas conectando Modo Manager, Simulador Rápido e Ligas Oficiais, com remoção do indicador invasivo de API).
 - **Melhorar o visual e a estrutura do mapa do Summoner's Rift** (`RiftBoard`): ✅ (Entregue: mapa em alta resolução 4K sem labels redundantes).

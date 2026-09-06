@@ -47,10 +47,10 @@ REGIONAL_OVR_CEILINGS: dict[str, float] = {
     "LEC": 89.0,
     "LCS": 84.0,
     "LTA-N": 84.0,
-    "CBLOL": 80.0,
+    "CBLOL": 79.0,
 }
 
-DEFAULT_OVR_CEILING: float = 76.0
+DEFAULT_OVR_CEILING: float = 75.0
 
 ACCOLADE_BONUSES: dict[AccoladeType, float] = {
     AccoladeType.SPLIT_MVP: 2.0,

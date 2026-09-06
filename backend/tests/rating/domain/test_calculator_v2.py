@@ -157,8 +157,8 @@ def test_blindagem_da_casa_dos_90_exclusividade_asiatica():
     # LEC para baixo é ESTRITAMENTE menor que 90
     assert res_lec_max.overall <= 89.0
     assert res_lcs_max.overall <= 84.0
-    assert res_cblol_max.overall <= 80.0
-    assert res_wildcard_max.overall <= 76.0
+    assert res_cblol_max.overall <= 79.0
+    assert res_wildcard_max.overall <= 75.0
 
 
 def test_accolade_bonuses_and_cap():
