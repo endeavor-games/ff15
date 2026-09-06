@@ -22,6 +22,7 @@ class Card:
     season_year: int
     season_split: str
     region_code: str
+    country: str | None = None
 
 
 @runtime_checkable

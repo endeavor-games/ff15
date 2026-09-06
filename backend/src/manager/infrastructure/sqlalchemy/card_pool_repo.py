@@ -49,6 +49,7 @@ class SqlAlchemyCardPoolRepo:
                 Season.year,
                 Season.split_name,
                 Region.code,
+                Player.country,
             )
             .join(Player, Player.id == PlayerSeasonProfile.player_id)
             .join(
@@ -73,5 +74,6 @@ class SqlAlchemyCardPoolRepo:
                 season_year=r[6],
                 season_split=r[7],
                 region_code=r[8],
+                country=r[9],
             )
         return out

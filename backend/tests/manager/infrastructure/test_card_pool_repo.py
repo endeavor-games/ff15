@@ -11,6 +11,7 @@ from src.manager.application.ports import Card
 from src.manager.infrastructure.sqlalchemy.card_pool_repo import SqlAlchemyCardPoolRepo
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.rating.domain.entities import PlayerSeasonOverall
+from src.roster.domain.entities import Player
 from src.shared_kernel.value_objects import Role
 
 pytestmark = pytest.mark.db
@@ -63,4 +64,17 @@ def test_cards_by_ids_hydrates(db_session):
     assert 0.0 <= c.overall <= 100.0
     assert c.season_year > 0
 
+    profile = db_session.get(PlayerSeasonProfile, ids[0])
+    player = db_session.get(Player, profile.player_id)
+    assert c.country == player.country
+
+    player.country = "Brazil"
+    db_session.flush()
+    assert repo.cards_by_ids([ids[0]])[ids[0]].country == "Brazil"
+
+    player.country = None
+    db_session.flush()
+    assert repo.cards_by_ids([ids[0]])[ids[0]].country is None
+
     assert repo.cards_by_ids([]) == {}
+

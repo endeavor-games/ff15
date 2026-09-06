@@ -10,6 +10,7 @@ export interface Card {
   season_year: number;
   season_split: string;
   region_code: string;
+  country?: string | null;
 }
 
 export interface Slot {
