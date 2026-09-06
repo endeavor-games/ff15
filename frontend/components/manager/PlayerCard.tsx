@@ -138,7 +138,7 @@ const getPickButtonClass = (tierId: RankedTierId): string => {
   return "lol-btn-primary";
 };
 
-export function PlayerCard({
+export const PlayerCard = React.memo(function PlayerCard({
   card,
   size = "normal",
   onPick,
@@ -192,7 +192,12 @@ export function PlayerCard({
           className="w-full text-center font-cinzel font-bold text-[11px] sm:text-xs text-lol-gold-100 truncate leading-tight uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] flex items-center justify-center gap-1 my-0.5"
           title={card.handle}
         >
-          <span className="text-[10px] shrink-0" title={card.country || "País"}>
+          <span
+            className="text-[10px] shrink-0"
+            role="img"
+            aria-label={card.country || "País"}
+            title={card.country || "País"}
+          >
             {flag}
           </span>
           <span className="truncate">{card.handle}</span>
@@ -216,7 +221,7 @@ export function PlayerCard({
     <div
       onMouseEnter={() => onHover?.(true)}
       onMouseLeave={() => onHover?.(false)}
-      className={`relative flex flex-col justify-between rounded-xl transition-all duration-300 select-none overflow-hidden border-2 bg-gradient-to-b from-lol-stone-800/95 via-lol-stone-900/95 to-lol-stone-950/95 backdrop-blur-md ${
+      className={`group relative flex flex-col justify-between rounded-xl transition-all duration-300 select-none overflow-hidden border-2 bg-gradient-to-b from-lol-stone-800/95 via-lol-stone-900/95 to-lol-stone-950/95 backdrop-blur-md ${
         tier.cardBorder
       } ${tier.cardGlow} ${
         highlighted ? "ring-2 ring-lol-gold-300 scale-[1.02]" : ""
@@ -379,6 +384,6 @@ export function PlayerCard({
       </div>
     </div>
   );
-}
+});
 
 export default PlayerCard;
