@@ -49,14 +49,14 @@ docker compose up -d db            # PostgreSQL 16
 cd backend
 pip install -e ".[dev]"
 alembic upgrade head               # cria schema (22 tabelas, 7 enums)
-python -m scripts.seed             # popula dataset sintético (~600 player_seasons)
-python -m scripts.recompute_ratings        # popula o cache de overall dos times (team_season_overall)
-python -m scripts.recompute_card_overalls  # popula o overall por carta (player_season_overall)
+python -m scripts.seed --version 2             # popula dataset sintético (~600 player_seasons)
+python -m scripts.recompute_ratings --version 2        # popula o cache de overall dos times (team_season_overall)
+python -m scripts.recompute_card_overalls --version 2  # popula o overall por carta (player_season_overall)
 pytest                             # suíte completa (precisa do Postgres pros testes @pytest.mark.db)
 pytest -m "not db"                 # só os testes que não tocam banco
 # `pytest` esvazia o banco via o fixture de sessão — re-rode `scripts.seed` +
 # `scripts.recompute_ratings` + `scripts.recompute_card_overalls` antes de usar a API localmente.
-uvicorn interfaces.api.main:app --reload
+python -m uvicorn interfaces.api.main:app --reload
 ```
 
 ## Fontes de dados e atribuição
