@@ -155,7 +155,7 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
 
 export function getRankedTier(overall: number): RankedTierConfig {
   const rounded = Math.round(overall);
-  if (rounded <= 20) return RANKED_TIERS.IRON;
+  if (Number.isNaN(rounded) || rounded <= 20) return RANKED_TIERS.IRON;
   if (rounded <= 30) return RANKED_TIERS.BRONZE;
   if (rounded <= 40) return RANKED_TIERS.SILVER;
   if (rounded <= 50) return RANKED_TIERS.GOLD;
