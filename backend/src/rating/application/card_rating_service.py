@@ -11,10 +11,12 @@ from datetime import UTC, datetime
 
 from src.performance.application.ports import PlayerSeasonRepository
 from src.rating.application.ports import CardDirectory, CardOverallCacheRepo
+from src.rating.domain.calculator_v2 import OverallCalculatorV2
 from src.rating.domain.services import METRICS, OverallCalculator
 from src.shared_kernel.value_objects import Role
 
 _CALCULATOR = OverallCalculator()
+_CALCULATOR_V2 = OverallCalculatorV2()
 
 
 class PlayerSeasonNotFound(Exception):
@@ -59,9 +61,12 @@ class CardRatingService:
         self._directory = directory
         self._cache = cache
 
-    def recompute(self, season_id: int | None) -> CardRecomputeReport:
+    def recompute(
+        self, season_id: int | None = None, version: int = 1
+    ) -> CardRecomputeReport:
         report = CardRecomputeReport()
         refs = self._directory.card_refs(season_id)
+        refs_by_id = {ps_id: ref for ps_id, ref in refs}
 
         groups: dict[tuple[Role, int, int], list[int]] = {}
         for ps_id, ref in refs:
@@ -85,6 +90,11 @@ class CardRatingService:
             if s_id not in watermarks:
                 watermarks[s_id] = self._directory.source_watermark(s_id)
             watermark = watermarks[s_id]
+
+            accolades_map: dict[int, list] = {}
+            if version == 2 and hasattr(self._directory, "accolades_for_cards"):
+                accolades_map = self._directory.accolades_for_cards(ps_ids)
+
             for ps_id in ps_ids:
                 ps = by_id.get(ps_id)
                 if ps is None:
@@ -92,9 +102,23 @@ class CardRatingService:
                         (ps_id, "não está no próprio cohort")
                     )
                     continue
-                overall = _CALCULATOR.compute(
-                    role, ps.as_metrics_dict(), cohort_metrics
-                ).value
+
+                if version == 2:
+                    ref = refs_by_id.get(ps_id)
+                    region_code = ref.region_code if ref else "DEFAULT"
+                    accs = accolades_map.get(ps_id, [])
+                    overall = _CALCULATOR_V2.compute(
+                        role,
+                        ps.as_metrics_dict(),
+                        cohort_metrics,
+                        region_code=region_code,
+                        accolades=accs,
+                    ).overall
+                else:
+                    overall = _CALCULATOR.compute(
+                        role, ps.as_metrics_dict(), cohort_metrics
+                    ).value
+
                 self._cache.upsert(
                     ps_id, overall, len(cohort), watermark, now
                 )

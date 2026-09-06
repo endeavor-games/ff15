@@ -23,28 +23,37 @@ from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
 from src.shared_kernel.database import SessionLocal
 
 
-def run(session: Session, season_id: int | None) -> CardRecomputeReport:
+def run(
+    session: Session, season_id: int | None, version: int = 2
+) -> CardRecomputeReport:
     service = CardRatingService(
         SqlAlchemyPlayerSeasonRepository(session),
         SqlAlchemyCardDirectory(session),
         SqlAlchemyCardOverallCacheRepo(session),
     )
-    return service.recompute(season_id)
+    return service.recompute(season_id, version=version)
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="scripts.recompute_card_overalls")
     parser.add_argument("--season-id", type=int, default=None)
+    parser.add_argument(
+        "--version",
+        type=int,
+        choices=[1, 2],
+        default=2,
+        help="Versão do algoritmo de overall (1=v1 intra-cohort, 2=v2 ponderação regional e honrarias)",
+    )
     args = parser.parse_args(argv)
 
     session = SessionLocal()
     try:
-        report = run(session, args.season_id)
+        report = run(session, args.season_id, version=args.version)
         session.commit()
     finally:
         session.close()
 
-    print(f"recomputed: {report.recomputed}")
+    print(f"recomputed (v{args.version}): {report.recomputed}")
     print(f"cohorts_queried: {report.cohorts_queried}")
     for ps_id, reason in report.skipped:
         print(f"  skipped player_season {ps_id}: {reason}")

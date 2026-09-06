@@ -65,3 +65,46 @@ def test_source_watermark_matches_max_created_at(db_session):
         .where(TeamSeason.season_id == season_id)
     )
     assert SqlAlchemyCardDirectory(db_session).source_watermark(season_id) == expected
+
+
+def test_resolve_and_card_refs_include_region_code(db_session):
+    load(db_session, generate(SMALL))
+    db_session.flush()
+    directory = SqlAlchemyCardDirectory(db_session)
+    ps = db_session.scalars(select(PlayerSeasonProfile).order_by(PlayerSeasonProfile.id)).first()
+    ref = directory.resolve(ps.id)
+    assert ref is not None
+    assert ref.region_code in ("KR", "EU")
+
+    refs = directory.card_refs(None)
+    assert all(r.region_code in ("KR", "EU") for _, r in refs)
+
+
+def test_accolades_for_cards_resolves_awards_and_standings(db_session):
+    from src.rating.domain.value_objects import AccoladeType
+    from src.roster.domain.entities import Award, PlayerAward
+
+    load(db_session, generate(SMALL))
+    db_session.flush()
+    directory = SqlAlchemyCardDirectory(db_session)
+
+    ps = db_session.scalars(select(PlayerSeasonProfile).order_by(PlayerSeasonProfile.id)).first()
+    ts = db_session.get(TeamSeason, ps.team_season_id)
+    ts.final_standing = 1  # Campeão
+    db_session.flush()
+
+    award = db_session.scalars(select(Award).where(Award.code == "SPLIT_MVP")).first()
+    if not award:
+        award = Award(code="SPLIT_MVP", name="Split MVP")
+        db_session.add(award)
+        db_session.flush()
+
+    db_session.add(PlayerAward(player_id=ps.player_id, season_id=ts.season_id, award_id=award.id))
+    db_session.flush()
+
+    accolades_map = directory.accolades_for_cards([ps.id])
+    assert ps.id in accolades_map
+    accs = accolades_map[ps.id]
+    assert AccoladeType.CHAMPION in accs
+    assert AccoladeType.SPLIT_MVP in accs
+

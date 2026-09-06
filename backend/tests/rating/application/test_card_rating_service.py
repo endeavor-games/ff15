@@ -107,3 +107,33 @@ def test_get_rated_and_unrated_and_missing(db_session):
     assert card.player_season_id == ps.id
     assert 0.0 <= card.overall <= 100.0
     assert card.role == ps.role
+
+
+def test_recompute_v2_applies_league_factors_and_awards(db_session):
+    from src.roster.domain.entities import Region, Team
+
+    load(db_session, generate(SMALL))
+    db_session.flush()
+
+    # Recomputa na versão 1
+    _service(db_session).recompute(None, version=1)
+    eu_ps = (
+        db_session.scalars(
+            select(PlayerSeasonProfile)
+            .join(TeamSeason, TeamSeason.id == PlayerSeasonProfile.team_season_id)
+            .join(Team, Team.id == TeamSeason.team_id)
+            .join(Region, Region.id == Team.region_id)
+            .where(Region.code == "EU")
+        )
+        .first()
+    )
+    v1_overall = db_session.get(PlayerSeasonOverall, eu_ps.id).overall
+
+    # Agora recomputa na versão 2
+    _service(db_session).recompute(None, version=2)
+    v2_overall = db_session.get(PlayerSeasonOverall, eu_ps.id).overall
+
+    # Como EU tem fator 0.70 < 1.0, o overall de jogadores acima da mediana (50) diminui no v2
+    if v1_overall > 50.0:
+        assert v2_overall < v1_overall
+
