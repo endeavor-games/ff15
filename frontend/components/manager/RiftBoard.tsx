@@ -83,13 +83,6 @@ export function RiftBoard({
         }}
       />
 
-      {/* Map Header / Tactical Watermark */}
-      <div className="absolute top-3 left-3 pointer-events-none z-10">
-        <span className="text-[11px] font-cinzel font-bold tracking-widest text-lol-gold-300 uppercase bg-lol-stone-900/90 px-3 py-1 rounded border border-lol-gold-500/40 shadow-lg">
-          Summoner&apos;s Rift
-        </span>
-      </div>
-
       {/* 5 Tactical Pedestals */}
       {ROLES.map((role) => {
         const config = PEDESTAL_CONFIG[role];
