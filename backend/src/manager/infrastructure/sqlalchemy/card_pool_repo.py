@@ -121,3 +121,18 @@ class SqlAlchemyCardPoolRepo:
             if difficulty == "challenger"
             else DEFAULT_DRAFT_RARITY
         )
+
+    def save_rarity_config(self, difficulty: str, config: DraftRarityConfig) -> None:
+        row = self._session.get(DraftRarityConfigModel, difficulty)
+        if row is None:
+            row = DraftRarityConfigModel(difficulty=difficulty)
+            self._session.add(row)
+
+        row.weight_horrivel = config.weight_horrivel
+        row.weight_ruim = config.weight_ruim
+        row.weight_mediano = config.weight_mediano
+        row.weight_bom = config.weight_bom
+        row.weight_muito_bom = config.weight_muito_bom
+        row.weight_lendario = config.weight_lendario
+        self._session.flush()
+

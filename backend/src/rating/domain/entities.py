@@ -44,3 +44,21 @@ class PlayerSeasonOverall(Base):
     computed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class RatingV2ConfigModel(Base):
+    __tablename__ = "rating_v2_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    anchor_ovr: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False), default=70.0)
+    spread_scale: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False), default=60.0)
+    lck_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=1.05)
+    lpl_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=0.98)
+    lec_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=1.00)
+    lcs_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=1.00)
+    cblol_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=1.00)
+    max_accolade_bonus: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=2.5)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+

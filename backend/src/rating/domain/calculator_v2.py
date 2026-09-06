@@ -26,6 +26,20 @@ from src.rating.domain.services import (
 from src.rating.domain.value_objects import AccoladeType, OverallV2
 from src.shared_kernel.value_objects import Role
 
+@dataclass(frozen=True)
+class RatingV2Config:
+    anchor_ovr: float = 70.0
+    spread_scale: float = 60.0
+    lck_multiplier: float = 1.05
+    lpl_multiplier: float = 0.98
+    lec_multiplier: float = 1.00
+    lcs_multiplier: float = 1.00
+    cblol_multiplier: float = 1.00
+    max_accolade_bonus: float = 2.5
+
+
+DEFAULT_RATING_V2_CONFIG = RatingV2Config()
+
 ANCHOR_OVR: float = 70.0
 Z_SCALE_STD: float = 0.65
 SPREAD_SCALE: float = 60.0
