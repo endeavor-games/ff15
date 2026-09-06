@@ -44,3 +44,34 @@ class TeamOverall:
             sum(o.value for o in role_overalls.values()) / len(role_overalls), 1
         )
         return cls(team_season_id, dict(role_overalls), Overall(mean_value))
+
+
+from enum import Enum
+
+
+class AccoladeType(str, Enum):
+    """Honrarias competitivas individuais e títulos de playoffs."""
+    SPLIT_MVP = "split_mvp"
+    FINALS_MVP = "finals_mvp"
+    ALL_PRO_1 = "all_pro_1"
+    ALL_PRO_2 = "all_pro_2"
+    ALL_PRO_3 = "all_pro_3"
+    ROOKIE = "rookie"
+    CHAMPION = "champion"
+    RUNNER_UP = "runner_up"
+    SEMIFINALIST = "semifinalist"
+
+
+@dataclass(frozen=True)
+class OverallV2:
+    """Overall consolidado na versão 2, detalhando decomposição regional e honrarias."""
+    overall: float
+    base_overall: float
+    regional_overall: float
+    awards_bonus: float
+    league_factor: float
+
+    def __post_init__(self) -> None:
+        if not (0.0 <= self.overall <= 99.0):
+            raise ValueError(f"OverallV2 fora do intervalo [0, 99]: {self.overall}")
+
