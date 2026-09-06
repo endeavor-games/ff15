@@ -11,9 +11,14 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ---
 
-## 🔴 Load-bearing — resolver antes de consumir dado real (destrava no ETL)
+## 🔴 Load-bearing / Bloqueante — resolver com prioridade alta
 
-_(vazio — TD-2 e TD-24 resolvidos no E3a; ver seção "Resolvidos".)_
+### TD-M3-8 — Torneio do Manager: sorteio de adversários permite 2 times da mesma organização/franquia na mesma simulação
+- **Onde:** `backend/src/manager/infrastructure/sqlalchemy/tournament_repo.py::sample_opponent_team_seasons`
+- **Contexto:** A consulta de candidatos seleciona `TeamSeason.id` distintos dos elencos completos ordenados por overall. No entanto, uma mesma franquia/organização (ex: "T1", "Gen.G", "paiN Gaming") possui múltiplos registros ao longo de diferentes anos e splits (`team_seasons`). O `rng.sample(pool, 7)` sorteia sobre `team_season_id` sem deduplicar por `TeamSeason.team_id`.
+- **Impacto:** O torneio mundial de 8 equipes pós-draft pode sortear duas temporadas do mesmo time (ex: duas T1s ou duas Gen.Gs na mesma fase de grupos ou playoffs), quebrando a imersão e a coerência competitiva da simulação.
+- **Fix:** Na amostragem de candidatos em `tournament_repo.py`, deduplicar os candidatos por `TeamSeason.team_id` (preservando para cada time a `team_season` com maior overall ou mais recente) antes de realizar a amostragem aleatória dos 7 adversários.
+- **Origem:** Marco M3, playtest pós-draft.
 
 ---
 
