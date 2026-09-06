@@ -35,6 +35,7 @@ def test_full_draft_flow(client):
     assert run["rerolls_remaining"] == 3
     assert run["round"] == 1
     assert run["hand"] is not None and len(run["hand"]) == 5
+    assert "country" in run["hand"][0]
     assert len(run["slots"]) == 5
     assert all(s["picked"] is None for s in run["slots"])
     rid = run["id"]

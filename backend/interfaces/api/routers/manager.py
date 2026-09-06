@@ -62,6 +62,7 @@ class CardOut(BaseModel):
     season_year: int
     season_split: str
     region_code: str
+    country: str | None = None
 
 
 class SlotOut(BaseModel):
@@ -157,6 +158,7 @@ def _card_out(c: Card | None) -> CardOut | None:
         overall=c.overall, cohort_size=c.cohort_size, team_name=c.team_name,
         season_year=c.season_year, season_split=c.season_split,
         region_code=c.region_code,
+        country=c.country,
     )
 
 
