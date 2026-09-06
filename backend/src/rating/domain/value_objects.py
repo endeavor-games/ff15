@@ -40,9 +40,14 @@ class TeamOverall:
     def from_role_overalls(
         cls, team_season_id: int, role_overalls: dict[Role, Overall]
     ) -> TeamOverall:
-        mean_value = round(
-            sum(o.value for o in role_overalls.values()) / len(role_overalls), 1
-        )
+        vals = sorted((o.value for o in role_overalls.values()), reverse=True)
+        if len(vals) == 5:
+            weighted = vals[0] * 0.25 + vals[1] * 0.25 + sum(vals[2:]) * (0.5 / 3.0)
+            mean_value = round(weighted, 1)
+        elif vals:
+            mean_value = round(sum(vals) / len(vals), 1)
+        else:
+            mean_value = 0.0
         return cls(team_season_id, dict(role_overalls), Overall(mean_value))
 
 
