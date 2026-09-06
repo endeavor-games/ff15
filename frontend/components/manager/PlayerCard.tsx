@@ -2,6 +2,8 @@
 
 import React from "react";
 import { Card, Role } from "@/lib/types";
+import { getRankedTier, RankedTierConfig, RankedTierId } from "@/lib/tiers";
+import { getCountryFlag } from "@/lib/flags";
 
 export interface PlayerCardProps {
   card: Card;
@@ -11,14 +13,6 @@ export interface PlayerCardProps {
   disabled?: boolean;
   selected?: boolean;
   highlighted?: boolean;
-}
-
-export type CardTier = "legendary" | "rare" | "common";
-
-export function getCardTier(overall: number): CardTier {
-  if (overall >= 85) return "legendary";
-  if (overall >= 75) return "rare";
-  return "common";
 }
 
 export const ROLE_ACRONYMS: Record<Role, string> = {
@@ -134,53 +128,14 @@ export function RoleIcon({
   }
 }
 
-interface TierVisuals {
-  tier: CardTier;
-  label: string;
-  cardClasses: string;
-  badgeClasses: string;
-  overallGlow: string;
-  buttonClass: string;
-  glowRing: string;
-  crestIcon: string;
-}
-
-const TIER_CONFIG: Record<CardTier, TierVisuals> = {
-  legendary: {
-    tier: "legendary",
-    label: "Lendário",
-    cardClasses:
-      "border-2 border-lol-gold-300/90 shadow-[0_0_18px_rgba(200,170,110,0.35),inset_0_0_15px_rgba(0,0,0,0.8)] bg-gradient-to-b from-lol-stone-700 via-lol-stone-850 to-lol-stone-950",
-    badgeClasses:
-      "border-lol-gold-300/80 bg-gradient-to-r from-lol-gold-600/50 to-lol-gold-500/30 text-lol-gold-100 shadow-[0_0_8px_rgba(200,170,110,0.3)]",
-    overallGlow: "text-lol-gold drop-shadow-[0_0_10px_rgba(200,170,110,0.7)]",
-    buttonClass: "lol-btn-gold",
-    glowRing: "ring-2 ring-lol-gold-300 shadow-[0_0_20px_rgba(200,170,110,0.6)]",
-    crestIcon: "✦",
-  },
-  rare: {
-    tier: "rare",
-    label: "Raro",
-    cardClasses:
-      "border-2 border-lol-cyan-300/90 shadow-[0_0_18px_rgba(10,200,185,0.35),inset_0_0_15px_rgba(0,0,0,0.8)] bg-gradient-to-b from-lol-cyan-900/60 via-lol-stone-850 to-lol-stone-950",
-    badgeClasses:
-      "border-lol-cyan-300/80 bg-gradient-to-r from-lol-cyan-700/50 to-lol-cyan-500/30 text-lol-cyan-100 shadow-[0_0_8px_rgba(10,200,185,0.3)]",
-    overallGlow: "text-lol-cyan drop-shadow-[0_0_10px_rgba(10,200,185,0.7)]",
-    buttonClass: "lol-btn-cyan",
-    glowRing: "ring-2 ring-lol-cyan-300 shadow-[0_0_20px_rgba(10,200,185,0.6)]",
-    crestIcon: "◆",
-  },
-  common: {
-    tier: "common",
-    label: "Promissor",
-    cardClasses:
-      "border-2 border-lol-gold-600/70 shadow-[0_0_12px_rgba(0,0,0,0.7),inset_0_0_15px_rgba(0,0,0,0.85)] bg-gradient-to-b from-lol-stone-800 via-lol-stone-850 to-lol-stone-950",
-    badgeClasses: "border-lol-gold-600/60 bg-lol-stone-800/80 text-lol-gold-200/90",
-    overallGlow: "text-lol-gold-100",
-    buttonClass: "lol-btn-primary",
-    glowRing: "ring-2 ring-lol-gold-500",
-    crestIcon: "•",
-  },
+const getPickButtonClass = (tierId: RankedTierId): string => {
+  if (tierId === "CHALLENGER" || tierId === "PLATINUM") {
+    return "lol-btn-cyan";
+  }
+  if (tierId === "GRANDMASTER" || tierId === "MASTER" || tierId === "GOLD") {
+    return "lol-btn-gold";
+  }
+  return "lol-btn-primary";
 };
 
 export function PlayerCard({
@@ -192,8 +147,8 @@ export function PlayerCard({
   selected = false,
   highlighted = false,
 }: PlayerCardProps) {
-  const tier = getCardTier(card.overall);
-  const tierConfig = TIER_CONFIG[tier];
+  const tier: RankedTierConfig = getRankedTier(card.overall);
+  const flag = getCountryFlag(card.country);
 
   // Compact size: used for Summoner's Rift tactical pedestals
   if (size === "compact") {
@@ -201,43 +156,46 @@ export function PlayerCard({
       <div
         onMouseEnter={() => onHover?.(true)}
         onMouseLeave={() => onHover?.(false)}
-        className={`relative w-24 sm:w-28 p-2 rounded-lg border backdrop-blur-md transition-all duration-200 select-none ${
-          tierConfig.cardClasses
-        } ${highlighted ? `${tierConfig.glowRing} scale-105` : ""} ${
-          selected ? "ring-2 ring-lol-gold-300" : ""
-        } ${
+        className={`relative w-24 sm:w-28 p-2 rounded-lg border-2 backdrop-blur-md transition-all duration-200 select-none bg-gradient-to-b from-lol-stone-800/95 via-lol-stone-900/95 to-lol-stone-950/95 ${
+          tier.cardBorder
+        } ${tier.cardGlow} ${
+          highlighted ? "ring-2 ring-lol-gold-300 scale-105" : ""
+        } ${selected ? "ring-2 ring-lol-gold-300" : ""} ${
           disabled
             ? "opacity-50 grayscale cursor-not-allowed"
             : "hover:scale-105 shadow-lg cursor-pointer"
         }`}
       >
-        {/* Ornate corner brackets */}
+        {/* Filigree corner brackets */}
         <div className="lol-corner-tl" />
         <div className="lol-corner-tr" />
         <div className="lol-corner-bl" />
         <div className="lol-corner-br" />
 
-        {/* Top: Role Badge & Overall */}
+        {/* Top: Role Badge & Overall Medal */}
         <div className="flex items-center justify-between w-full mb-1">
           <span
-            className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[9px] font-cinzel font-bold border ${tierConfig.badgeClasses}`}
+            className={`inline-flex items-center space-x-0.5 px-1 py-0.5 rounded text-[9px] font-cinzel font-bold border ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
           >
-            <RoleIcon role={card.role} className="w-2.5 h-2.5 text-lol-gold-300" />
+            <RoleIcon role={card.role} className="w-2.5 h-2.5" />
             <span>{ROLE_ACRONYMS[card.role]}</span>
           </span>
           <span
-            className={`text-xs sm:text-sm font-cinzel font-black tracking-tight ${tierConfig.overallGlow}`}
+            className={`px-1.5 py-0.5 rounded border border-white/20 text-[10px] sm:text-xs font-cinzel font-black tracking-tight bg-gradient-to-br ${tier.medalBg} ${tier.medalText} shadow-sm`}
           >
             {Math.round(card.overall)}
           </span>
         </div>
 
-        {/* Center: Handle */}
+        {/* Center: Flag & Handle */}
         <div
-          className="w-full text-center font-cinzel font-bold text-[11px] sm:text-xs text-lol-gold-100 truncate leading-tight uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+          className="w-full text-center font-cinzel font-bold text-[11px] sm:text-xs text-lol-gold-100 truncate leading-tight uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] flex items-center justify-center gap-1 my-0.5"
           title={card.handle}
         >
-          {card.handle}
+          <span className="text-[10px] shrink-0" title={card.country || "País"}>
+            {flag}
+          </span>
+          <span className="truncate">{card.handle}</span>
         </div>
 
         {/* Bottom: Team */}
@@ -258,18 +216,18 @@ export function PlayerCard({
     <div
       onMouseEnter={() => onHover?.(true)}
       onMouseLeave={() => onHover?.(false)}
-      className={`relative flex flex-col justify-between rounded-xl transition-all duration-300 select-none overflow-hidden ${
-        tierConfig.cardClasses
-      } ${
-        highlighted ? `${tierConfig.glowRing} scale-[1.02]` : ""
+      className={`relative flex flex-col justify-between rounded-xl transition-all duration-300 select-none overflow-hidden border-2 bg-gradient-to-b from-lol-stone-800/95 via-lol-stone-900/95 to-lol-stone-950/95 backdrop-blur-md ${
+        tier.cardBorder
+      } ${tier.cardGlow} ${
+        highlighted ? "ring-2 ring-lol-gold-300 scale-[1.02]" : ""
       } ${selected ? "ring-2 ring-lol-gold-300" : ""} ${
         disabled
           ? "opacity-50 grayscale cursor-not-allowed"
           : "hover:scale-[1.02] hover:shadow-[0_0_25px_rgba(200,170,110,0.4)]"
       } ${
         isLarge
-          ? "w-64 sm:w-72 min-h-[320px] p-5"
-          : "w-44 sm:w-48 min-h-[260px] p-3.5"
+          ? "w-64 sm:w-72 min-h-[360px] p-5"
+          : "w-48 sm:w-52 min-h-[300px] p-3.5"
       }`}
     >
       {/* Antique filigree corner brackets */}
@@ -281,41 +239,54 @@ export function PlayerCard({
       {/* Inner fine border line */}
       <div className="absolute inset-1 rounded-lg border border-lol-gold-500/20 pointer-events-none" />
 
-      {/* Top Header: Role Badge + Tier Name + Overall Score */}
+      {/* Top Header: Role Badge + Ranked Tier Badge + Overall Medal */}
       <div className="relative z-10">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col space-y-1">
-            <div
-              className={`inline-flex items-center space-x-1.5 px-2 py-0.5 rounded text-xs font-cinzel font-bold border tracking-wider uppercase ${tierConfig.badgeClasses}`}
-            >
-              <RoleIcon role={card.role} className="w-3.5 h-3.5 text-lol-gold-300" />
-              <span>{ROLE_ACRONYMS[card.role]}</span>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-cinzel font-bold border tracking-wider uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
+              >
+                <RoleIcon role={card.role} className="w-3.5 h-3.5" />
+                <span>{ROLE_ACRONYMS[card.role]}</span>
+              </span>
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-cinzel font-black border tracking-widest uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
+              >
+                {tier.label.toUpperCase()}
+              </span>
             </div>
-            <span className="text-[10px] font-cinzel font-semibold text-lol-gold-300/80 tracking-widest uppercase flex items-center gap-1">
-              <span>{tierConfig.crestIcon}</span>
-              <span>{tierConfig.label}</span>
-            </span>
           </div>
 
-          <div className="flex flex-col items-end">
-            <span className="text-[9px] uppercase font-cinzel font-bold text-lol-gold-300/70 tracking-widest">
-              OVERALL
+          {/* Overall Medal: 3D styled bevel badge */}
+          <div
+            className={`flex flex-col items-center justify-center px-2.5 py-1 rounded-md border border-white/20 shadow-[0_4px_10px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] bg-gradient-to-br ${tier.medalBg} ${tier.medalText}`}
+          >
+            <span className="text-[8px] sm:text-[9px] uppercase font-cinzel font-black tracking-wider opacity-80 leading-none mb-0.5">
+              OVR
             </span>
-            <span
-              className={`text-2xl sm:text-3xl font-cinzel font-black tracking-tight leading-none ${tierConfig.overallGlow}`}
-            >
+            <span className="text-xl sm:text-2xl font-cinzel font-black tracking-tight leading-none drop-shadow">
               {Math.round(card.overall)}
             </span>
           </div>
         </div>
 
-        {/* Player Identity: Handle & Team */}
-        <div className="my-3 space-y-0.5">
-          <div
-            className="text-base sm:text-lg font-cinzel font-bold text-lol-gold-100 truncate tracking-wide uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
-            title={card.handle}
-          >
-            {card.handle}
+        {/* Player Identity: Flag + Handle & Team */}
+        <div className="my-2.5 space-y-0.5">
+          <div className="flex items-center space-x-1.5 truncate">
+            <span
+              className="text-base sm:text-lg flex-shrink-0"
+              title={card.country || "País"}
+              aria-label={card.country || "País"}
+            >
+              {flag}
+            </span>
+            <span
+              className="text-base sm:text-lg font-cinzel font-bold text-lol-gold-100 truncate tracking-wide uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+              title={card.handle}
+            >
+              {card.handle}
+            </span>
           </div>
           <div
             className="text-xs font-medium text-lol-gold-300/80 truncate tracking-wider"
@@ -326,11 +297,40 @@ export function PlayerCard({
         </div>
       </div>
 
+      {/* Center Area: Atmospheric Lane/Role Emblem */}
+      <div className="relative flex-1 flex flex-col items-center justify-center my-2 py-2 overflow-hidden rounded-lg">
+        {/* Radial atmospheric gradient */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: `radial-gradient(circle at center, ${tier.color}2e 0%, transparent 70%)`,
+          }}
+        />
+
+        {/* Role Icon Emblem with Aura Glow */}
+        <div
+          className="relative z-10 flex items-center justify-center rounded-full border bg-lol-stone-900/70 p-3 sm:p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-105"
+          style={{
+            borderColor: `${tier.color}70`,
+            boxShadow: `0 0 20px ${tier.color}40, inset 0 0 12px ${tier.color}25`,
+          }}
+        >
+          <RoleIcon
+            role={card.role}
+            className={isLarge ? "w-10 h-10 text-lol-gold-100" : "w-7 h-7 text-lol-gold-100"}
+          />
+        </div>
+
+        <span className="relative z-10 mt-1.5 text-[10px] sm:text-xs font-cinzel font-semibold tracking-widest uppercase text-lol-gold-300/80">
+          {ROLE_LABELS[card.role]}
+        </span>
+      </div>
+
       {/* Bottom Section: Details + Interactive Pick Action */}
       <div className="relative z-10 pt-2.5 border-t border-lol-gold-500/30 space-y-2.5">
         {/* Card Metadata: Season Year, Split, Region Code */}
         <div className="flex items-center justify-between text-[11px] font-cinzel text-lol-gold-300/70">
-          <span className="truncate">
+          <span className="truncate font-semibold">
             {card.season_year} {card.season_split}
           </span>
           <span className="px-1.5 py-0.5 rounded bg-lol-stone-900 border border-lol-gold-500/40 font-mono font-bold text-[10px] text-lol-gold-200 tracking-wider">
@@ -357,7 +357,9 @@ export function PlayerCard({
               e.stopPropagation();
               onPick();
             }}
-            className={`w-full py-2 px-3 rounded-lg font-cinzel font-bold text-xs uppercase tracking-widest transition-all duration-200 flex items-center justify-center space-x-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 cursor-pointer ${tierConfig.buttonClass}`}
+            className={`w-full py-2 px-3 rounded-lg font-cinzel font-bold text-xs uppercase tracking-widest transition-all duration-200 flex items-center justify-center space-x-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 cursor-pointer ${getPickButtonClass(
+              tier.id
+            )}`}
           >
             <span>Escolher</span>
             <svg

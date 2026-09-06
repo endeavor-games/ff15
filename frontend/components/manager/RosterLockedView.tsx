@@ -3,7 +3,7 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Run, Card, Role } from "@/lib/types";
-import { PlayerCard, RoleIcon, ROLE_ACRONYMS, ROLE_LABELS, getCardTier } from "./PlayerCard";
+import { PlayerCard, RoleIcon, ROLE_ACRONYMS, ROLE_LABELS } from "./PlayerCard";
 
 export interface RosterLockedViewProps {
   run: Run;
