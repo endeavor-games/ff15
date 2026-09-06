@@ -38,12 +38,12 @@ A amostragem por cartas passa a distinguir expressamente os 6 tiers competitivos
 
 | Tier Competitivo | Faixa de Overall | Peso Normal | Peso Desafiante | Frequência por Mão (Normal) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Horrível** (Ferro / Bronze / Prata) | `0 a 40.0` | **2.0** | **3.0** | ~0.01 carta (0.1%) |
-| **Ruim** (Ouro / Platina) | `40.1 a 60.0` | **8.0** | **12.0** | ~0.4 cartas (8.7%) |
-| **Mediano** (Esmeralda) | `60.1 a 70.0` | **35.0** | **45.0** | ~0.7 cartas (13.6%) |
-| **Bom** (Mestre) | `70.1 a 80.0` | **65.0** | **60.0** | ~2.0 cartas (40.4%) |
-| **Muito Bom** (Grão-Mestre) | `80.1 a 90.0` | **45.0** | **28.0** | ~1.4 cartas (27.4%) |
-| **Lendário** (Desafiante) | `90.1 a 100.0` | **25.0** | **14.0** | ~0.5 cartas (9.8%) |
+| **Horrível** (Ferro / Bronze / Prata) | `0 a 39.9` (`< 40.0`) | **2.0** | **3.0** | ~0.01 carta (0.1%) |
+| **Ruim** (Ouro / Platina) | `40.0 a 59.9` | **8.0** | **12.0** | ~0.4 cartas (8.7%) |
+| **Mediano** (Esmeralda) | `60.0 a 69.9` | **35.0** | **45.0** | ~0.7 cartas (13.6%) |
+| **Bom** (Mestre) | `70.0 a 79.9` | **65.0** | **60.0** | ~2.0 cartas (40.4%) |
+| **Muito Bom** (Grão-Mestre) | `80.0 a 89.9` | **45.0** | **28.0** | ~1.4 cartas (27.4%) |
+| **Lendário** (Desafiante) | `90.0 a 100.0` (`>= 90.0`) | **25.0** | **14.0** | ~0.5 cartas (9.8%) |
 
 ### 2.3. Persistência Parametrizada no Banco de Dados
 Criação da tabela `draft_rarity_configs` no PostgreSQL gerenciada pelo Alembic:
