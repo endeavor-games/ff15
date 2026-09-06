@@ -182,6 +182,49 @@
     pointer-events: none;
   }
 
+  /* LoL Client Navigation Tab Classes */
+  .lol-nav-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 1rem;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .lol-nav-tab-active {
+    color: #f0e6d2;
+    background: linear-gradient(180deg, rgba(120, 90, 40, 0.2) 0%, transparent 100%);
+    border-top: 2px solid #c8aa6e;
+    box-shadow: 0 0 15px rgba(200, 170, 110, 0.2);
+  }
+
+  .lol-nav-tab-inactive {
+    color: rgba(200, 170, 110, 0.7);
+    border-top: 2px solid transparent;
+  }
+
+  .lol-nav-tab-inactive:hover {
+    color: #f0e6d2;
+    background-color: rgba(14, 26, 45, 0.6);
+  }
+
+  /* Metallic Gradients */
+  .bg-metallic-gold {
+    background: linear-gradient(180deg, #e4c885 0%, #c8aa6e 40%, #785a28 100%);
+  }
+
+  .bg-metallic-dark {
+    background: linear-gradient(180deg, #1e2835 0%, #0e1a2d 50%, #091428 100%);
+  }
+
+  .border-metallic-gold {
+    border-image: linear-gradient(180deg, #f0e6d2 0%, #c8aa6e 50%, #785a28 100%) 1;
+  }
+
   /* Radiant Metallic Gold Text */
   .text-lol-gold {
     background: linear-gradient(180deg, #f0e6d2 0%, #c8aa6e 55%, #785a28 100%);
