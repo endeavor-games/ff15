@@ -26,13 +26,13 @@ from src.rating.domain.services import (
 from src.rating.domain.value_objects import AccoladeType, OverallV2
 from src.shared_kernel.value_objects import Role
 
-ANCHOR_OVR: float = 65.0
+ANCHOR_OVR: float = 70.0
 Z_SCALE_STD: float = 0.65
-SPREAD_SCALE: float = 70.0
+SPREAD_SCALE: float = 60.0
 
 LEAGUE_FACTORS: dict[str, float] = {
-    "LCK": 1.00,
-    "LPL": 0.94,
+    "LCK": 1.05,
+    "LPL": 0.98,
     "LEC": 0.76,
     "LCS": 0.65,
     "LTA-N": 0.65,
@@ -43,7 +43,7 @@ DEFAULT_LEAGUE_FACTOR: float = 0.48
 
 REGIONAL_OVR_CEILINGS: dict[str, float] = {
     "LCK": 99.0,
-    "LPL": 97.0,
+    "LPL": 98.0,
     "LEC": 89.0,
     "LCS": 84.0,
     "LTA-N": 84.0,
@@ -53,18 +53,18 @@ REGIONAL_OVR_CEILINGS: dict[str, float] = {
 DEFAULT_OVR_CEILING: float = 75.0
 
 ACCOLADE_BONUSES: dict[AccoladeType, float] = {
-    AccoladeType.SPLIT_MVP: 2.0,
-    AccoladeType.FINALS_MVP: 1.0,
-    AccoladeType.ALL_PRO_1: 1.5,
-    AccoladeType.ALL_PRO_2: 0.8,
-    AccoladeType.ALL_PRO_3: 0.4,
-    AccoladeType.ROOKIE: 0.8,
-    AccoladeType.CHAMPION: 1.5,
-    AccoladeType.RUNNER_UP: 0.8,
-    AccoladeType.SEMIFINALIST: 0.4,
+    AccoladeType.SPLIT_MVP: 1.2,
+    AccoladeType.FINALS_MVP: 0.6,
+    AccoladeType.ALL_PRO_1: 0.8,
+    AccoladeType.ALL_PRO_2: 0.5,
+    AccoladeType.ALL_PRO_3: 0.25,
+    AccoladeType.ROOKIE: 0.4,
+    AccoladeType.CHAMPION: 0.8,
+    AccoladeType.RUNNER_UP: 0.5,
+    AccoladeType.SEMIFINALIST: 0.25,
 }
 
-MAX_ACCOLADE_BONUS: float = 4.5
+MAX_ACCOLADE_BONUS: float = 2.5
 
 
 @dataclass

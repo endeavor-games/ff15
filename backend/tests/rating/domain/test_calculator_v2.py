@@ -78,8 +78,8 @@ def test_league_factor_hierarchy():
     res_cblol = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="CBLOL")
     res_wildcard = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LLA")
 
-    assert res_lck.league_factor == 1.00
-    assert res_lpl.league_factor == 0.94
+    assert res_lck.league_factor == 1.05
+    assert res_lpl.league_factor == 0.98
     assert res_lec.league_factor == 0.76
     assert res_lcs.league_factor == 0.65
     assert res_cblol.league_factor == 0.56
@@ -96,13 +96,13 @@ def test_league_factor_hierarchy():
     )
 
 
-def test_average_player_anchored_around_65():
+def test_average_player_anchored_around_70():
     calc = OverallCalculatorV2()
     player_metrics, cohort_metrics = _make_medium_performance_cohort()
 
     res = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LCK")
     assert abs(res.overall - ANCHOR_OVR) <= 5.0
-    assert 62.0 <= res.overall <= 72.0
+    assert 67.0 <= res.overall <= 77.0
 
 
 def test_elite_asian_pro_reaches_challenger():
@@ -170,7 +170,7 @@ def test_accolade_bonuses_and_cap():
     )
     assert base_res.awards_bonus == 0.0
 
-    # MVP Split (+2.0) + Campeão (+1.5) = +3.5
+    # MVP Split (+1.2) + Campeão (+0.8) = +2.0
     res_mvp_champ = calc.compute(
         Role.MID,
         player_metrics,
@@ -178,24 +178,24 @@ def test_accolade_bonuses_and_cap():
         region_code="LCK",
         accolades=[AccoladeType.SPLIT_MVP, AccoladeType.CHAMPION],
     )
-    assert res_mvp_champ.awards_bonus == pytest.approx(3.5, abs=0.01)
-    assert res_mvp_champ.overall == pytest.approx(base_res.regional_overall + 3.5, abs=0.1)
+    assert res_mvp_champ.awards_bonus == pytest.approx(2.0, abs=0.01)
+    assert res_mvp_champ.overall == pytest.approx(base_res.regional_overall + 2.0, abs=0.1)
 
-    # Acúmulo excessivo é travado em MAX_ACCOLADE_BONUS (4.5)
+    # Acúmulo excessivo é travado em MAX_ACCOLADE_BONUS (2.5)
     res_capped = calc.compute(
         Role.MID,
         player_metrics,
         cohort_metrics,
         region_code="LCK",
         accolades=[
-            AccoladeType.SPLIT_MVP,  # +2.0
-            AccoladeType.FINALS_MVP,  # +1.0
-            AccoladeType.ALL_PRO_1,  # +1.5
-            AccoladeType.CHAMPION,  # +1.5 -> soma = 6.0
+            AccoladeType.SPLIT_MVP,   # +1.2
+            AccoladeType.FINALS_MVP,  # +0.6
+            AccoladeType.ALL_PRO_1,   # +0.8
+            AccoladeType.CHAMPION,    # +0.8 -> soma = 3.4
         ],
     )
     assert res_capped.awards_bonus == MAX_ACCOLADE_BONUS
-    assert res_capped.awards_bonus == 4.5
+    assert res_capped.awards_bonus == 2.5
 
 
 def test_overall_v2_dataclass_structure():
@@ -209,7 +209,7 @@ def test_overall_v2_dataclass_structure():
     assert 0.0 <= res.overall <= 99.0
     assert 0.0 <= res.base_overall <= 100.0
     assert 0.0 <= res.regional_overall <= 100.0
-    assert res.awards_bonus == 2.0
+    assert res.awards_bonus == 1.2
     assert res.league_factor == 0.56
 
 
