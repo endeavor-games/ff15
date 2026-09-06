@@ -666,11 +666,50 @@ _ROSTERS_2023 = {
             Role.ADC: {"handle": "Aiming", "real_name": "Kim Ha-ram", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
             Role.SUPPORT: {"handle": "Lehends", "real_name": "Son Si-woo", "country": "KR", "birth_year": 1998, "debut_year": 2016, "archetype": "carry"},
         },
+        "HLE": {
+            Role.TOP: {"handle": "Kingen", "real_name": "Hwang Seong-hoon", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
+            Role.JUNGLE: {"handle": "Grizzly", "real_name": "Jo Seung-hoon", "country": "KR", "birth_year": 2004, "debut_year": 2023, "archetype": "mediano"},
+            Role.MID: {"handle": "Zeka", "real_name": "Kim Geon-woo", "country": "KR", "birth_year": 2002, "debut_year": 2020, "archetype": "carry"},
+            Role.ADC: {"handle": "Viper", "real_name": "Park Do-hyeon", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
+            Role.SUPPORT: {"handle": "Life", "real_name": "Kim Jeong-min", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "mediano"},
+        },
+        "DK": {
+            Role.TOP: {"handle": "Canna", "real_name": "Kim Chang-dong", "country": "KR", "birth_year": 2000, "debut_year": 2020, "archetype": "mediano"},
+            Role.JUNGLE: {"handle": "Canyon", "real_name": "Kim Geon-bu", "country": "KR", "birth_year": 2001, "debut_year": 2018, "archetype": "carry"},
+            Role.MID: {"handle": "ShowMaker", "real_name": "Heo Su", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
+            Role.ADC: {"handle": "Deft", "real_name": "Kim Hyuk-kyu", "country": "KR", "birth_year": 1996, "debut_year": 2013, "archetype": "carry"},
+            Role.SUPPORT: {"handle": "Kellin", "real_name": "Kim Hyeong-gyu", "country": "KR", "birth_year": 2001, "debut_year": 2019, "archetype": "mediano"},
+        },
+        "KDF": {
+            Role.TOP: {"handle": "DuDu", "real_name": "Lee Dong-ju", "country": "KR", "birth_year": 2001, "debut_year": 2020, "archetype": "mediano"},
+            Role.JUNGLE: {"handle": "YoungJae", "real_name": "Ko Yeong-jae", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "mediano"},
+            Role.MID: {"handle": "BuLLDoG", "real_name": "Lee Tae-heon", "country": "KR", "birth_year": 2005, "debut_year": 2023, "archetype": "mediano"},
+            Role.ADC: {"handle": "Taeyoon", "real_name": "Kim Tae-yoon", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "mediano"},
+            Role.SUPPORT: {"handle": "Andil", "real_name": "Mun Gwan-bin", "country": "KR", "birth_year": 2002, "debut_year": 2022, "archetype": "mediano"},
+        },
     },
     "LEC": _LEC_ROSTERS,
-    "LPL": _LPL_ROSTERS,
-    "LTA-N": _LTAN_ROSTERS,
-    "LCS": _LTAN_ROSTERS,
+    "LPL": {
+        **_LPL_ROSTERS,
+        "FPX": {
+            **_LPL_ROSTERS["FPX"],
+            Role.SUPPORT: {"handle": "QiuQiu", "real_name": "Zhang Ming", "country": "CN", "birth_year": 1998, "debut_year": 2016, "archetype": "mediano"},
+        },
+    },
+    "LTA-N": {
+        **_LTAN_ROSTERS,
+        "SR": {
+            **_LTAN_ROSTERS["SR"],
+            Role.ADC: {"handle": "WildTurtle", "real_name": "Jason Tran", "country": "CA", "birth_year": 1995, "debut_year": 2013, "archetype": "carry"},
+        },
+    },
+    "LCS": {
+        **_LTAN_ROSTERS,
+        "SR": {
+            **_LTAN_ROSTERS["SR"],
+            Role.ADC: {"handle": "WildTurtle", "real_name": "Jason Tran", "country": "CA", "birth_year": 1995, "debut_year": 2013, "archetype": "carry"},
+        },
+    },
     "CBLOL": {
         **_CBLOL_ROSTERS,
         "PNG": {
@@ -686,6 +725,20 @@ _ROSTERS_2023 = {
             Role.MID: {"handle": "Tinowns", "real_name": "Thiago Sartori", "country": "BR", "birth_year": 1997, "debut_year": 2014, "archetype": "carry"},
             Role.ADC: {"handle": "Route", "real_name": "Moon Geom-su", "country": "KR", "birth_year": 1999, "debut_year": 2017, "archetype": "carry"},
             Role.SUPPORT: {"handle": "Ceos", "real_name": "Denilson Oliveira", "country": "BR", "birth_year": 1999, "debut_year": 2017, "archetype": "carry"},
+        },
+        "ITZ": {
+            Role.TOP: {"handle": "Tay", "real_name": "Rodrigo Panisa", "country": "BR", "birth_year": 1997, "debut_year": 2014, "archetype": "mediano"},
+            Role.JUNGLE: {"handle": "Yampi", "real_name": "Yan Petermann", "country": "BR", "birth_year": 1998, "debut_year": 2017, "archetype": "mediano"},
+            Role.MID: {"handle": "Aevaca", "real_name": "Lee Dong-seok", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "mediano"},
+            Role.ADC: {"handle": "NinjaKiwi", "real_name": "Yuji Fugi", "country": "BR", "birth_year": 2001, "debut_year": 2020, "archetype": "mediano"},
+            Role.SUPPORT: {"handle": "Nia", "real_name": "Lucas de Oliveira", "country": "BR", "birth_year": 2001, "debut_year": 2020, "archetype": "fraco"},
+        },
+        "KBM": {
+            Role.TOP: {"handle": "Lonely", "real_name": "Han Gyu-joon", "country": "KR", "birth_year": 2000, "debut_year": 2020, "archetype": "mediano"},
+            Role.JUNGLE: {"handle": "Scary", "real_name": "Arthur Rocha", "country": "BR", "birth_year": 2001, "debut_year": 2020, "archetype": "mediano"},
+            Role.MID: {"handle": "Hauz", "real_name": "Bruno Felberge", "country": "BR", "birth_year": 2001, "debut_year": 2019, "archetype": "mediano"},
+            Role.ADC: {"handle": "DudsTheBoy", "real_name": "Igor Homem", "country": "BR", "birth_year": 1997, "debut_year": 2016, "archetype": "mediano"},
+            Role.SUPPORT: {"handle": "RedBert", "real_name": "Ygor Freitas", "country": "BR", "birth_year": 1998, "debut_year": 2016, "archetype": "mediano"},
         },
     },
 }
