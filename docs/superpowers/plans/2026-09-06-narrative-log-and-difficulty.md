@@ -530,19 +530,20 @@ rtk git commit -m "feat(frontend): adicionar tier blind e tipos de narrativa por
 
 ---
 
-### Task 5: Frontend Component — Clean PlayerCard with Blind Draft Mode
+### Task 5: Frontend Component — Clean PlayerCard with Blind Draft Mode & Border-Only Tier Identity
 
 **Files:**
 - Modify: `frontend/components/manager/PlayerCard.tsx`
 
-- [ ] **Step 1: Refatorar `PlayerCard.tsx` eliminando excesso visual e suportando Blind Draft**
+- [ ] **Step 1: Refatorar `PlayerCard.tsx` eliminando excesso visual, removendo labels textuais de elo e suportando Blind Draft**
 
-1. Remover o bloco de anéis concêntricos/emblema central gigantesco (`isLarge ? ... : ...` com radial-gradient).
-2. Tratar `card.overall == null`:
-   - Exibir no medalhão um `?` com estilo Hextech mistério.
-   - Badge de elo: `ÀS CEGAS`.
-3. Manter a legibilidade de: Rota, Bandeira + Nick, Time · Temporada (`T1 · 2023`) e Botão de Pick.
-4. Tornar as dimensões mais compactas e equilibradas para visualização limpa de 5 cards na mesma linha.
+1. Remover a tag/label textual explícita com o nome do elo (ex: badge com `"DESAFIANTE"` ou `"MESTRE"`). A identidade de raridade e ranking passa a ser transmitida com muito mais sofisticação pela **borda colorida (`tier.cardBorder`), sombra com brilho (`tier.cardGlow`) e gradiente da medalha**, deixando a interface muito mais limpa.
+2. Remover o bloco de anéis concêntricos/emblema central gigantesco (`isLarge ? ... : ...` com radial-gradient) e metadados redundantes de coorte/amostra.
+3. Tratar `card.overall == null` (Modo Desafiante / Draft às Cegas):
+   - Exibir no medalhão um `?` com estilo enigmático em pedra Hextech.
+   - Borda neutra/pedra sombria (`BLIND`), sem vazar o elo real da carta antecipadamente.
+4. Manter a legibilidade de: Rota, Bandeira + Nick, Time · Temporada (`T1 · 2023`) e Botão de Pick.
+5. Tornar as dimensões mais compactas e equilibradas para visualização limpa de 5 cards na mesma linha.
 
 - [ ] **Step 2: Verificar types e linter**
 

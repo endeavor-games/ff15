@@ -114,10 +114,12 @@ A função `describe_game_acts(...)` em `narrative.py` recebe:
 ### 3.3. Clean UI no `PlayerCard.tsx`
 - **O que sai:**
   - O emblema central gigante com círculos concêntricos e aura.
+  - As tags/labels textuais explícitas de elo (ex: badge com texto `"DESAFIANTE"` ou `"MESTRE"`), que poluem o cabeçalho. A identidade do elo é comunicada com muito mais elegância pelas **bordas, brilhos temáticos (`tier.cardBorder`, `tier.cardGlow`) e gradiente da medalha**, deixando a UI limpa e moderna.
   - Textos de amostra/cohort secundários.
   - Excesso de filigranas sobrepostas.
 - **O que fica (Foco no Essencial):**
   - **Topo:** Badge de Rota (`[MID]`) à esquerda; Medalha de OVR à direita (com valor numérico ou `?` misterioso se `overall === null`).
+  - **Identidade do Elo:** Expressa puramente pelas cores e brilhos das bordas da carta, sem textos redundantes. No modo Desafiante às Cegas, a borda e medalha usam o tom neutro/pedra enigmático (`BLIND`), sem entregar o elo antecipadamente.
   - **Centro:** Bandeira emoji de nacionalidade + Nick do jogador em destaque (Cinzel Bold), com Time e Temporada logo abaixo (`T1 · 2023`).
   - **Base:** Botão de seleção Hextech direto e limpo.
   - **Responsividade:** Cards mais compactos e leves, cabendo os 5 na mão sem necessidade de scroll horizontal forçado no desktop.
