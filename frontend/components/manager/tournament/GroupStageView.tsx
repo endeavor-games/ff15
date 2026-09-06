@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { GroupStandingRow, Tournament, TournamentMatch } from "@/lib/types";
+import { getRankedTier } from "@/lib/tiers";
 
 export interface GroupStageViewProps {
   tournament: Tournament;
@@ -83,54 +84,68 @@ export function GroupStageView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-lol-stone-800/40">
-                {standingsA.map((row) => (
-                  <tr
-                    key={row.team_id}
-                    className={`transition-colors ${
-                      row.is_user
-                        ? "bg-lol-gold-500/15 border-l-4 border-lol-gold-400 font-semibold text-lol-gold-100 shadow-[inset_0_0_15px_rgba(200,170,110,0.15)]"
-                        : "text-slate-300 hover:bg-lol-stone-800/40"
-                    }`}
-                  >
-                    <td className="py-3 px-2.5 text-center font-cinzel font-bold">
-                      <span
-                        className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${
-                          row.rank === 1
-                            ? "bg-lol-gold-500/30 text-lol-gold-300 border border-lol-gold-400/50"
-                            : row.rank === 2
-                            ? "bg-slate-700/40 text-slate-200"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        {row.rank}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate">{row.team_name}</span>
-                        {teamsById[row.team_id]?.overall !== undefined && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
-                            OVR {Math.round(teamsById[row.team_id].overall)}
-                          </span>
-                        )}
-                        {row.is_user && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_8px_rgba(200,170,110,0.6)]">
-                            VOCÊ
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-center font-bold text-emerald-400">
-                      {row.wins}
-                    </td>
-                    <td className="py-3 px-3 text-center text-rose-400">
-                      {row.losses}
-                    </td>
-                    <td className="py-3 px-3 text-center text-slate-300">
-                      {row.game_diff > 0 ? `+${row.game_diff}` : row.game_diff}
-                    </td>
-                  </tr>
-                ))}
+                {standingsA.map((row) => {
+                  const team = teamsById[row.team_id];
+                  const tier = team?.overall ? getRankedTier(team.overall) : null;
+
+                  return (
+                    <tr
+                      key={row.team_id}
+                      className={`transition-colors ${
+                        row.is_user
+                          ? "bg-lol-gold-500/15 border-l-4 border-lol-gold-400 font-semibold text-lol-gold-100 shadow-[inset_0_0_15px_rgba(200,170,110,0.15)]"
+                          : "text-slate-300 hover:bg-lol-stone-800/40"
+                      }`}
+                    >
+                      <td className="py-3 px-2.5 text-center font-cinzel font-bold">
+                        <span
+                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${
+                            row.rank === 1
+                              ? "bg-lol-gold-500/30 text-lol-gold-300 border border-lol-gold-400/50"
+                              : row.rank === 2
+                              ? "bg-slate-700/40 text-slate-200"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {row.rank}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate">{row.team_name}</span>
+                          {team?.overall !== undefined && (
+                            <span
+                              title={tier ? `Elo: ${tier.label}` : undefined}
+                              className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border ${
+                                tier ? tier.badgeBorder : "border-lol-gold-500/30"
+                              } ${
+                                tier ? tier.badgeBg : "bg-lol-stone-900/80"
+                              } ${
+                                tier ? tier.badgeText : "text-lol-gold-300"
+                              }`}
+                            >
+                              OVR {Math.round(team.overall)}
+                            </span>
+                          )}
+                          {row.is_user && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_8px_rgba(200,170,110,0.6)]">
+                              VOCÊ
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-center font-bold text-emerald-400">
+                        {row.wins}
+                      </td>
+                      <td className="py-3 px-3 text-center text-rose-400">
+                        {row.losses}
+                      </td>
+                      <td className="py-3 px-3 text-center text-slate-300">
+                        {row.game_diff > 0 ? `+${row.game_diff}` : row.game_diff}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -162,54 +177,68 @@ export function GroupStageView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-lol-stone-800/40">
-                {standingsB.map((row) => (
-                  <tr
-                    key={row.team_id}
-                    className={`transition-colors ${
-                      row.is_user
-                        ? "bg-lol-gold-500/15 border-l-4 border-lol-gold-400 font-semibold text-lol-gold-100 shadow-[inset_0_0_15px_rgba(200,170,110,0.15)]"
-                        : "text-slate-300 hover:bg-lol-stone-800/40"
-                    }`}
-                  >
-                    <td className="py-3 px-2.5 text-center font-cinzel font-bold">
-                      <span
-                        className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${
-                          row.rank === 1
-                            ? "bg-lol-cyan-500/30 text-lol-cyan-200 border border-lol-cyan-400/50"
-                            : row.rank === 2
-                            ? "bg-slate-700/40 text-slate-200"
-                            : "text-slate-400"
-                        }`}
-                      >
-                        {row.rank}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate">{row.team_name}</span>
-                        {teamsById[row.team_id]?.overall !== undefined && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-cyan-500/20 text-lol-cyan-300 border border-lol-cyan-500/30">
-                            OVR {Math.round(teamsById[row.team_id].overall)}
-                          </span>
-                        )}
-                        {row.is_user && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_8px_rgba(200,170,110,0.6)]">
-                            VOCÊ
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-center font-bold text-emerald-400">
-                      {row.wins}
-                    </td>
-                    <td className="py-3 px-3 text-center text-rose-400">
-                      {row.losses}
-                    </td>
-                    <td className="py-3 px-3 text-center text-slate-300">
-                      {row.game_diff > 0 ? `+${row.game_diff}` : row.game_diff}
-                    </td>
-                  </tr>
-                ))}
+                {standingsB.map((row) => {
+                  const team = teamsById[row.team_id];
+                  const tier = team?.overall ? getRankedTier(team.overall) : null;
+
+                  return (
+                    <tr
+                      key={row.team_id}
+                      className={`transition-colors ${
+                        row.is_user
+                          ? "bg-lol-gold-500/15 border-l-4 border-lol-gold-400 font-semibold text-lol-gold-100 shadow-[inset_0_0_15px_rgba(200,170,110,0.15)]"
+                          : "text-slate-300 hover:bg-lol-stone-800/40"
+                      }`}
+                    >
+                      <td className="py-3 px-2.5 text-center font-cinzel font-bold">
+                        <span
+                          className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs ${
+                            row.rank === 1
+                              ? "bg-lol-cyan-500/30 text-lol-cyan-200 border border-lol-cyan-400/50"
+                              : row.rank === 2
+                              ? "bg-slate-700/40 text-slate-200"
+                              : "text-slate-400"
+                          }`}
+                        >
+                          {row.rank}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate">{row.team_name}</span>
+                          {team?.overall !== undefined && (
+                            <span
+                              title={tier ? `Elo: ${tier.label}` : undefined}
+                              className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border ${
+                                tier ? tier.badgeBorder : "border-lol-gold-500/30"
+                              } ${
+                                tier ? tier.badgeBg : "bg-lol-stone-900/80"
+                              } ${
+                                tier ? tier.badgeText : "text-lol-gold-300"
+                              }`}
+                            >
+                              OVR {Math.round(team.overall)}
+                            </span>
+                          )}
+                          {row.is_user && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-lol-gold-400 text-lol-stone-950 shadow-[0_0_8px_rgba(200,170,110,0.6)]">
+                              VOCÊ
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 text-center font-bold text-emerald-400">
+                        {row.wins}
+                      </td>
+                      <td className="py-3 px-3 text-center text-rose-400">
+                        {row.losses}
+                      </td>
+                      <td className="py-3 px-3 text-center text-slate-300">
+                        {row.game_diff > 0 ? `+${row.game_diff}` : row.game_diff}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -259,6 +288,8 @@ export function GroupStageView({
               is_user: false,
             };
 
+            const tierA = teamA.overall ? getRankedTier(teamA.overall) : null;
+            const tierB = teamB.overall ? getRankedTier(teamB.overall) : null;
             const userInMatch = teamA.is_user || teamB.is_user;
 
             return (
@@ -305,7 +336,16 @@ export function GroupStageView({
                         {teamA.name}
                       </span>
                       {teamA.overall !== undefined && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                        <span
+                          title={tierA ? `Elo: ${tierA.label}` : undefined}
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border ${
+                            tierA ? tierA.badgeBorder : "border-lol-gold-500/30"
+                          } ${
+                            tierA ? tierA.badgeBg : "bg-lol-stone-900/80"
+                          } ${
+                            tierA ? tierA.badgeText : "text-lol-gold-300"
+                          }`}
+                        >
                           OVR {Math.round(teamA.overall)}
                         </span>
                       )}
@@ -343,7 +383,16 @@ export function GroupStageView({
                         {teamB.name}
                       </span>
                       {teamB.overall !== undefined && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                        <span
+                          title={tierB ? `Elo: ${tierB.label}` : undefined}
+                          className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border ${
+                            tierB ? tierB.badgeBorder : "border-lol-gold-500/30"
+                          } ${
+                            tierB ? tierB.badgeBg : "bg-lol-stone-900/80"
+                          } ${
+                            tierB ? tierB.badgeText : "text-lol-gold-300"
+                          }`}
+                        >
                           OVR {Math.round(teamB.overall)}
                         </span>
                       )}

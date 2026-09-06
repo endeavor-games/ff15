@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Tournament, TournamentMatch } from "@/lib/types";
+import { getRankedTier } from "@/lib/tiers";
 
 export interface TournamentBracketViewProps {
   tournament: Tournament;
@@ -61,6 +62,8 @@ export function TournamentBracketView({
       name: `Time ${match.team_b_id}`,
       is_user: false,
     };
+    const tierA = teamA?.overall ? getRankedTier(teamA.overall) : null;
+    const tierB = teamB?.overall ? getRankedTier(teamB.overall) : null;
     const userInMatch = teamA.is_user || teamB.is_user;
 
     return (
@@ -103,7 +106,16 @@ export function TournamentBracketView({
                 {teamA.name}
               </span>
               {teamA.overall !== undefined && (
-                <span className="text-[10px] px-1 py-0.2 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30 flex-shrink-0">
+                <span
+                  title={tierA ? `Elo: ${tierA.label}` : undefined}
+                  className={`text-[10px] px-1 py-0.2 rounded font-mono font-bold border flex-shrink-0 ${
+                    tierA ? tierA.badgeBorder : "border-lol-gold-500/30"
+                  } ${
+                    tierA ? tierA.badgeBg : "bg-lol-stone-900/80"
+                  } ${
+                    tierA ? tierA.badgeText : "text-lol-gold-300"
+                  }`}
+                >
                   {Math.round(teamA.overall)}
                 </span>
               )}
@@ -139,7 +151,16 @@ export function TournamentBracketView({
                 {teamB.name}
               </span>
               {teamB.overall !== undefined && (
-                <span className="text-[10px] px-1 py-0.2 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30 flex-shrink-0">
+                <span
+                  title={tierB ? `Elo: ${tierB.label}` : undefined}
+                  className={`text-[10px] px-1 py-0.2 rounded font-mono font-bold border flex-shrink-0 ${
+                    tierB ? tierB.badgeBorder : "border-lol-gold-500/30"
+                  } ${
+                    tierB ? tierB.badgeBg : "bg-lol-stone-900/80"
+                  } ${
+                    tierB ? tierB.badgeText : "text-lol-gold-300"
+                  }`}
+                >
                   {Math.round(teamB.overall)}
                 </span>
               )}

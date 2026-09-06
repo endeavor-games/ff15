@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { TournamentMatch } from "@/lib/types";
+import { getRankedTier } from "@/lib/tiers";
 
 export interface MatchResultTeamInfo {
   name: string;
@@ -58,6 +59,9 @@ export function MatchResultModal({
     name: `Time ${match.team_b_id}`,
     is_user: match.team_b_id === resolvedUserTeamId,
   };
+
+  const tierA = teamA?.overall ? getRankedTier(teamA.overall) : null;
+  const tierB = teamB?.overall ? getRankedTier(teamB.overall) : null;
 
   const userInMatch =
     match.team_a_id === resolvedUserTeamId || match.team_b_id === resolvedUserTeamId;
@@ -150,10 +154,26 @@ export function MatchResultModal({
                 {match.winner_id === match.team_a_id ? "Vencedor" : "Derrotado"}
               </span>
               {teamA.overall !== undefined && (
-                <div className="flex items-center justify-center gap-1.5 pt-1">
-                  <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                <div className="flex items-center justify-center gap-1.5 pt-1 flex-wrap">
+                  <span
+                    title={tierA ? `Elo: ${tierA.label}` : undefined}
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border ${
+                      tierA ? tierA.badgeBorder : "border-lol-gold-500/30"
+                    } ${
+                      tierA ? tierA.badgeBg : "bg-lol-stone-900/80"
+                    } ${
+                      tierA ? tierA.badgeText : "text-lol-gold-300"
+                    }`}
+                  >
                     OVR {Math.round(teamA.overall)}
                   </span>
+                  {tierA && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-cinzel font-bold border uppercase tracking-wider ${tierA.badgeBorder} ${tierA.badgeBg} ${tierA.badgeText}`}
+                    >
+                      {tierA.label}
+                    </span>
+                  )}
                   {teamA.chemistry !== undefined && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded font-mono text-lol-cyan-300 bg-lol-cyan-500/20 border border-lol-cyan-500/30">
                       {Math.round(teamA.chemistry)}% Sinergia
@@ -213,10 +233,26 @@ export function MatchResultModal({
                 {match.winner_id === match.team_b_id ? "Vencedor" : "Derrotado"}
               </span>
               {teamB.overall !== undefined && (
-                <div className="flex items-center justify-center gap-1.5 pt-1">
-                  <span className="text-[10px] px-1.5 py-0.5 rounded font-mono font-bold bg-lol-gold-500/20 text-lol-gold-300 border border-lol-gold-500/30">
+                <div className="flex items-center justify-center gap-1.5 pt-1 flex-wrap">
+                  <span
+                    title={tierB ? `Elo: ${tierB.label}` : undefined}
+                    className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold border ${
+                      tierB ? tierB.badgeBorder : "border-lol-gold-500/30"
+                    } ${
+                      tierB ? tierB.badgeBg : "bg-lol-stone-900/80"
+                    } ${
+                      tierB ? tierB.badgeText : "text-lol-gold-300"
+                    }`}
+                  >
                     OVR {Math.round(teamB.overall)}
                   </span>
+                  {tierB && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded font-cinzel font-bold border uppercase tracking-wider ${tierB.badgeBorder} ${tierB.badgeBg} ${tierB.badgeText}`}
+                    >
+                      {tierB.label}
+                    </span>
+                  )}
                   {teamB.chemistry !== undefined && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded font-mono text-lol-cyan-300 bg-lol-cyan-500/20 border border-lol-cyan-500/30">
                       {Math.round(teamB.chemistry)}% Sinergia
