@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    Numeric,
     SmallInteger,
     String,
     func,
@@ -96,3 +97,21 @@ class ManagerRunTournament(Base):
     )
 
     run: Mapped[ManagerRun] = relationship("ManagerRun", back_populates="tournament")
+
+
+class DraftRarityConfigModel(Base):
+    __tablename__ = "draft_rarity_configs"
+
+    difficulty: Mapped[str] = mapped_column(String(32), primary_key=True)
+    weight_horrivel: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    weight_ruim: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    weight_mediano: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    weight_bom: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    weight_muito_bom: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    weight_lendario: Mapped[float] = mapped_column(Numeric(6, 2, asdecimal=False))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
