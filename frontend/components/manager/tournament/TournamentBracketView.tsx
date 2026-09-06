@@ -62,8 +62,8 @@ export function TournamentBracketView({
       name: `Time ${match.team_b_id}`,
       is_user: false,
     };
-    const tierA = teamA?.overall ? getRankedTier(teamA.overall) : null;
-    const tierB = teamB?.overall ? getRankedTier(teamB.overall) : null;
+    const tierA = typeof teamA?.overall === "number" ? getRankedTier(teamA.overall) : null;
+    const tierB = typeof teamB?.overall === "number" ? getRankedTier(teamB.overall) : null;
     const userInMatch = teamA.is_user || teamB.is_user;
 
     return (

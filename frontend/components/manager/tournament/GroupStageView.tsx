@@ -86,7 +86,7 @@ export function GroupStageView({
               <tbody className="divide-y divide-lol-stone-800/40">
                 {standingsA.map((row) => {
                   const team = teamsById[row.team_id];
-                  const tier = team?.overall ? getRankedTier(team.overall) : null;
+                  const tier = typeof team?.overall === "number" ? getRankedTier(team.overall) : null;
 
                   return (
                     <tr
@@ -179,7 +179,7 @@ export function GroupStageView({
               <tbody className="divide-y divide-lol-stone-800/40">
                 {standingsB.map((row) => {
                   const team = teamsById[row.team_id];
-                  const tier = team?.overall ? getRankedTier(team.overall) : null;
+                  const tier = typeof team?.overall === "number" ? getRankedTier(team.overall) : null;
 
                   return (
                     <tr
@@ -287,9 +287,8 @@ export function GroupStageView({
               name: `Team ${match.team_b_id}`,
               is_user: false,
             };
-
-            const tierA = teamA.overall ? getRankedTier(teamA.overall) : null;
-            const tierB = teamB.overall ? getRankedTier(teamB.overall) : null;
+            const tierA = typeof teamA?.overall === "number" ? getRankedTier(teamA.overall) : null;
+            const tierB = typeof teamB?.overall === "number" ? getRankedTier(teamB.overall) : null;
             const userInMatch = teamA.is_user || teamB.is_user;
 
             return (

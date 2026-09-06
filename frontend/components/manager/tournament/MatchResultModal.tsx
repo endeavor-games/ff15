@@ -60,8 +60,8 @@ export function MatchResultModal({
     is_user: match.team_b_id === resolvedUserTeamId,
   };
 
-  const tierA = teamA?.overall ? getRankedTier(teamA.overall) : null;
-  const tierB = teamB?.overall ? getRankedTier(teamB.overall) : null;
+  const tierA = typeof teamA?.overall === "number" ? getRankedTier(teamA.overall) : null;
+  const tierB = typeof teamB?.overall === "number" ? getRankedTier(teamB.overall) : null;
 
   const userInMatch =
     match.team_a_id === resolvedUserTeamId || match.team_b_id === resolvedUserTeamId;
