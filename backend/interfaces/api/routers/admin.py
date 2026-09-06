@@ -19,10 +19,9 @@ from src.manager.domain.draft import (
 from src.manager.infrastructure.sqlalchemy.card_pool_repo import SqlAlchemyCardPoolRepo
 from src.rating.domain.calculator_v2 import DEFAULT_RATING_V2_CONFIG, RatingV2Config
 from src.rating.infrastructure.sqlalchemy.rating_repo import SqlAlchemyRatingConfigRepo
+from src.shared_kernel.config import get_settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-ADMIN_TOKEN_ENV = os.environ.get("ADMIN_TOKEN", "ff15-admin-dev")
 
 
 def require_admin_token(
@@ -34,7 +33,8 @@ def require_admin_token(
         parts = authorization.split()
         if len(parts) == 2 and parts[0].lower() == "bearer":
             token = parts[1]
-    if not token or token != ADMIN_TOKEN_ENV:
+    expected_token = get_settings().admin_token
+    if not token or token != expected_token:
         raise HTTPException(
             status_code=401,
             detail="Credencial administrativa inválida ou ausente.",
