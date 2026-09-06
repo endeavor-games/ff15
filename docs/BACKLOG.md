@@ -107,7 +107,7 @@ de fila.
 - **Níveis de dificuldade (Fácil / Médio / Difícil)** — uma ou mais variáveis que afetam:
   - o seed / a variância de "zebra" (upset) na simulação;
   - as chances de carta boa nos rolls do draft;
-  - esconder o Overall durante o draft;
+  - esconder o Overall e info do elo durante o draft;
   - ir aumentando a dificuldade (chances vitória) a cada avanço em fases e partidas playoffs
   - (várias formas de impacto possíveis — a definir).
 - **Modo de simulação por Ligas** — montar um time focado na região e simular a liga no formato da competição. v1: formato genérico focado nos dados; depois evolui pro formato real de cada liga.
