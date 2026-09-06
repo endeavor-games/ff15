@@ -1,35 +1,45 @@
-"""OverallCalculatorV2 — Cálculo do Rating v2 do FF15.
+"""OverallCalculatorV2 — Cálculo do Rating v2 do FF15 com Âncora 65 e Descompressão do Topo.
 
 Pilares:
-1. Performance base (z-score com shrinkage bayesiano).
-2. Fator de força de liga (League Tier Factor ancorado na mediana 50).
-   - LCK: 1.00
-   - LPL: 0.94
-   - LEC: 0.76
-   - LCS / LTA-N: 0.65
-   - CBLOL: 0.56
-   - Outras / Wildcards: 0.48
-3. Bônus de premiações e títulos (trava máxima de 4.5).
-4. Limite garantido [0.0, 99.0] — Desafiante (91+) exclusivo para a Ásia.
+1. Performance base (z-score com shrinkage bayesiano e descompressão por sigma_eff=0.65).
+2. Escala probabilística ancorada em 65.0 com amplitude 70.0.
+3. Fator de força de liga (League Tier Factor ancorado em 65.0):
+   - LCK: 1.00 (Teto 99.0) — Acesso pleno a Desafiante (91+)
+   - LPL: 0.94 (Teto 97.0) — Acesso pleno a Desafiante (91+)
+   - LEC: 0.76 (Teto 89.0) — Grão-Mestre e Mestre (Blindagem estrita < 90)
+   - LCS: 0.65 (Teto 84.0) — Grão-Mestre e Mestre (Teto < 85)
+   - CBLOL: 0.56 (Teto 80.0) — Mestre e Esmeralda (Teto < 81)
+   - Outras / Wildcards: 0.48 (Teto 76.0) — Mestre e Esmeralda (Teto < 77)
+4. Bônus de premiações e títulos (trava máxima de 4.5).
+5. Limite garantido [0.0, Ceiling] — Desafiante (91+) 100% exclusivo para a Ásia.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from scipy.stats import norm
 
-from src.rating.domain.services import OverallCalculator
+from src.rating.domain.services import (
+    METRICS,
+    ROLE_WEIGHTS,
+    OverallCalculator,
+)
 from src.rating.domain.value_objects import AccoladeType, OverallV2
 from src.shared_kernel.value_objects import Role
+
+ANCHOR_OVR: float = 65.0
+Z_SCALE_STD: float = 0.65
+SPREAD_SCALE: float = 70.0
 
 LEAGUE_FACTORS: dict[str, float] = {
     "LCK": 1.00,
     "LPL": 0.94,
-    "LEC": 0.70,
-    "LCS": 0.60,
-    "LTA-N": 0.60,
-    "CBLOL": 0.50,
+    "LEC": 0.76,
+    "LCS": 0.65,
+    "LTA-N": 0.65,
+    "CBLOL": 0.56,
 }
 
-DEFAULT_LEAGUE_FACTOR: float = 0.42
+DEFAULT_LEAGUE_FACTOR: float = 0.48
 
 REGIONAL_OVR_CEILINGS: dict[str, float] = {
     "LCK": 99.0,
@@ -60,6 +70,9 @@ MAX_ACCOLADE_BONUS: float = 4.5
 @dataclass
 class OverallCalculatorV2:
     base_calculator: OverallCalculator = field(default_factory=OverallCalculator)
+    anchor_ovr: float = ANCHOR_OVR
+    z_scale_std: float = Z_SCALE_STD
+    spread_scale: float = SPREAD_SCALE
     default_league_factor: float = DEFAULT_LEAGUE_FACTOR
     default_ovr_ceiling: float = DEFAULT_OVR_CEILING
 
@@ -71,22 +84,35 @@ class OverallCalculatorV2:
         region_code: str = "DEFAULT",
         accolades: list[AccoladeType] | None = None,
     ) -> OverallV2:
-        """Calcula o Overall v2 com ponderação regional, honrarias e blindagem de teto."""
-        base_ovr = self.base_calculator.compute(role, player_metrics, cohort_metrics).value
+        """Calcula o Overall v2 descomprimindo z-scores, ancorando em 65 e modulando por liga."""
+        weights = ROLE_WEIGHTS[role]
+        weighted_z = 0.0
+        for metric in METRICS:
+            stats = self.base_calculator._shrunk_cohort_stats(
+                metric, cohort_metrics.get(metric, [])
+            )
+            std = stats.std if stats.std > 0 else 1e-6
+            z = (player_metrics[metric] - stats.mean) / std
+            weighted_z += z * weights[metric]
 
-        # Fator de força regional
+        # 1. Descompressão do z-score composto
+        z_comp = weighted_z / self.z_scale_std
+
+        # 2. Base ancorada em 65.0
+        prob = float(norm.cdf(z_comp))
+        base_ovr = self.anchor_ovr + (prob - 0.5) * self.spread_scale
+
+        # 3. Fator de força regional ancorado em 65.0
         reg = region_code.upper()
         factor = LEAGUE_FACTORS.get(reg, self.default_league_factor)
         ceiling = REGIONAL_OVR_CEILINGS.get(reg, self.default_ovr_ceiling)
+        regional_ovr = self.anchor_ovr + (base_ovr - self.anchor_ovr) * factor
 
-        # Modulação ancorada na mediana (50 OVR)
-        regional_ovr = 50.0 + (base_ovr - 50.0) * factor
-
-        # Bônus de premiações com trava anti-inflação
+        # 4. Bônus de honrarias com trava anti-inflação
         raw_bonus = sum(ACCOLADE_BONUSES.get(acc, 0.0) for acc in (accolades or []))
         awards_bonus = min(MAX_ACCOLADE_BONUS, round(raw_bonus, 2))
 
-        # Clamp estrito [0.0, ceiling]
+        # 5. Clamp estrito [0.0, ceiling]
         final_ovr = min(ceiling, max(0.0, regional_ovr + awards_bonus))
 
         return OverallV2(
