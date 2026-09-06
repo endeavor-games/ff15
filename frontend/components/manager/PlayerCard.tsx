@@ -231,8 +231,8 @@ export const PlayerCard = React.memo(function PlayerCard({
           : "hover:scale-[1.02] hover:shadow-[0_0_25px_rgba(200,170,110,0.4)]"
       } ${
         isLarge
-          ? "w-64 sm:w-72 min-h-[360px] p-5"
-          : "w-48 sm:w-52 min-h-[300px] p-3.5"
+          ? "w-60 sm:w-68 min-h-[300px] p-4"
+          : "w-44 sm:w-48 min-h-[235px] p-2.5 sm:p-3"
       }`}
     >
       {/* Antique filigree corner brackets */}
@@ -246,17 +246,17 @@ export const PlayerCard = React.memo(function PlayerCard({
 
       {/* Top Header: Role Badge + Ranked Tier Badge + Overall Medal */}
       <div className="relative z-10">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col space-y-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-start justify-between gap-1.5">
+          <div className="flex flex-col space-y-0.5">
+            <div className="flex items-center gap-1 flex-wrap">
               <span
-                className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded text-xs font-cinzel font-bold border tracking-wider uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
+                className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[11px] font-cinzel font-bold border tracking-wider uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
               >
-                <RoleIcon role={card.role} className="w-3.5 h-3.5" />
+                <RoleIcon role={card.role} className="w-3 h-3" />
                 <span>{ROLE_ACRONYMS[card.role]}</span>
               </span>
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-cinzel font-black border tracking-widest uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
+                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-cinzel font-black border tracking-widest uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
               >
                 {tier.label.toUpperCase()}
               </span>
@@ -265,36 +265,36 @@ export const PlayerCard = React.memo(function PlayerCard({
 
           {/* Overall Medal: 3D styled bevel badge */}
           <div
-            className={`flex flex-col items-center justify-center px-2.5 py-1 rounded-md border border-white/20 shadow-[0_4px_10px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] bg-gradient-to-br ${tier.medalBg} ${tier.medalText}`}
+            className={`flex flex-col items-center justify-center px-2 py-0.5 rounded-md border border-white/20 shadow-[0_4px_10px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.4)] bg-gradient-to-br ${tier.medalBg} ${tier.medalText}`}
           >
-            <span className="text-[8px] sm:text-[9px] uppercase font-cinzel font-black tracking-wider opacity-80 leading-none mb-0.5">
+            <span className="text-[7px] sm:text-[8px] uppercase font-cinzel font-black tracking-wider opacity-80 leading-none mb-0.5">
               OVR
             </span>
-            <span className="text-xl sm:text-2xl font-cinzel font-black tracking-tight leading-none drop-shadow">
+            <span className="text-lg sm:text-xl font-cinzel font-black tracking-tight leading-none drop-shadow">
               {Math.round(card.overall)}
             </span>
           </div>
         </div>
 
         {/* Player Identity: Flag + Handle & Team */}
-        <div className="my-2.5 space-y-0.5">
+        <div className="my-1.5 space-y-0">
           <div className="flex items-center space-x-1.5 truncate">
             <span
-              className="text-base sm:text-lg flex-shrink-0"
+              className="text-sm sm:text-base flex-shrink-0"
               title={card.country || "País"}
               aria-label={card.country || "País"}
             >
               {flag}
             </span>
             <span
-              className="text-base sm:text-lg font-cinzel font-bold text-lol-gold-100 truncate tracking-wide uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+              className="text-sm sm:text-base font-cinzel font-bold text-lol-gold-100 truncate tracking-wide uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
               title={card.handle}
             >
               {card.handle}
             </span>
           </div>
           <div
-            className="text-xs font-medium text-lol-gold-300/80 truncate tracking-wider"
+            className="text-[11px] font-medium text-lol-gold-300/80 truncate tracking-wider"
             title={card.team_name}
           >
             {card.team_name}
@@ -303,7 +303,7 @@ export const PlayerCard = React.memo(function PlayerCard({
       </div>
 
       {/* Center Area: Atmospheric Lane/Role Emblem */}
-      <div className="relative flex-1 flex flex-col items-center justify-center my-2 py-2 overflow-hidden rounded-lg">
+      <div className="relative flex-1 flex flex-col items-center justify-center my-1 py-1 overflow-hidden rounded-lg">
         {/* Radial atmospheric gradient */}
         <div
           className="absolute inset-0 pointer-events-none"
@@ -314,43 +314,43 @@ export const PlayerCard = React.memo(function PlayerCard({
 
         {/* Role Icon Emblem with Aura Glow */}
         <div
-          className="relative z-10 flex items-center justify-center rounded-full border bg-lol-stone-900/70 p-3 sm:p-4 backdrop-blur-sm transition-transform duration-300 group-hover:scale-105"
+          className="relative z-10 flex items-center justify-center rounded-full border bg-lol-stone-900/70 p-2 sm:p-2.5 backdrop-blur-sm transition-transform duration-300 group-hover:scale-105"
           style={{
             borderColor: `${tier.color}70`,
-            boxShadow: `0 0 20px ${tier.color}40, inset 0 0 12px ${tier.color}25`,
+            boxShadow: `0 0 16px ${tier.color}40, inset 0 0 10px ${tier.color}25`,
           }}
         >
           <RoleIcon
             role={card.role}
-            className={isLarge ? "w-10 h-10 text-lol-gold-100" : "w-7 h-7 text-lol-gold-100"}
+            className={isLarge ? "w-8 h-8 text-lol-gold-100" : "w-5 h-5 text-lol-gold-100"}
           />
         </div>
 
-        <span className="relative z-10 mt-1.5 text-[10px] sm:text-xs font-cinzel font-semibold tracking-widest uppercase text-lol-gold-300/80">
+        <span className="relative z-10 mt-1 text-[9px] sm:text-[10px] font-cinzel font-semibold tracking-widest uppercase text-lol-gold-300/80">
           {ROLE_LABELS[card.role]}
         </span>
       </div>
 
       {/* Bottom Section: Details + Interactive Pick Action */}
-      <div className="relative z-10 pt-2.5 border-t border-lol-gold-500/30 space-y-2.5">
+      <div className="relative z-10 pt-2 border-t border-lol-gold-500/30 space-y-1.5">
         {/* Card Metadata: Season Year, Split, Region Code */}
-        <div className="flex items-center justify-between text-[11px] font-cinzel text-lol-gold-300/70">
+        <div className="flex items-center justify-between text-[10px] font-cinzel text-lol-gold-300/70">
           <span className="truncate font-semibold">
             {card.season_year} {card.season_split}
           </span>
-          <span className="px-1.5 py-0.5 rounded bg-lol-stone-900 border border-lol-gold-500/40 font-mono font-bold text-[10px] text-lol-gold-200 tracking-wider">
+          <span className="px-1.5 py-0.5 rounded bg-lol-stone-900 border border-lol-gold-500/40 font-mono font-bold text-[9px] text-lol-gold-200 tracking-wider">
             {card.region_code}
           </span>
         </div>
 
         {/* Extended detail for Large variant */}
         {isLarge && card.cohort_size > 0 && (
-          <div className="text-[10px] font-cinzel text-lol-gold-300/70">
+          <div className="text-[9px] font-cinzel text-lol-gold-300/70">
             Amostra:{" "}
             <span className="text-lol-gold-100 font-mono font-semibold">
               {card.cohort_size}
             </span>{" "}
-            jogadores avaliados
+            jogadores
           </div>
         )}
 
@@ -362,7 +362,7 @@ export const PlayerCard = React.memo(function PlayerCard({
               e.stopPropagation();
               onPick();
             }}
-            className={`w-full py-2 px-3 rounded-lg font-cinzel font-bold text-xs uppercase tracking-widest transition-all duration-200 flex items-center justify-center space-x-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 cursor-pointer ${getPickButtonClass(
+            className={`w-full py-1.5 px-2.5 rounded-lg font-cinzel font-bold text-[11px] uppercase tracking-widest transition-all duration-200 flex items-center justify-center space-x-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lol-gold-300 cursor-pointer ${getPickButtonClass(
               tier.id
             )}`}
           >
