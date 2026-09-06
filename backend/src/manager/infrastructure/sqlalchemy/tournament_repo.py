@@ -42,31 +42,41 @@ class SqlAlchemyTournamentRepo:
         from src.rating.domain.entities import TeamSeasonOverall
 
         stmt = (
-            select(TeamSeason.id)
+            select(TeamSeason.id, TeamSeason.team_id)
             .join(
                 PlayerSeasonProfile, PlayerSeasonProfile.team_season_id == TeamSeason.id
             )
             .outerjoin(
                 TeamSeasonOverall, TeamSeasonOverall.team_season_id == TeamSeason.id
             )
-            .group_by(TeamSeason.id, TeamSeasonOverall.geral)
+            .group_by(TeamSeason.id, TeamSeason.team_id, TeamSeasonOverall.geral)
             .having(func.count(func.distinct(PlayerSeasonProfile.role)) == 5)
             .order_by(TeamSeasonOverall.geral.desc().nullslast(), TeamSeason.id)
         )
-        candidates = list(self._session.scalars(stmt))
+        raw_candidates = list(self._session.execute(stmt).all())
+
+        # Deduplica por franquia (team_id): apenas a melhor temporada de cada organização entra no pool
+        seen_team_ids: set[int] = set()
+        candidates: list[int] = []
+        for ts_id, team_id in raw_candidates:
+            if team_id not in seen_team_ids:
+                seen_team_ids.add(team_id)
+                candidates.append(ts_id)
 
         if not candidates:
-            candidates = list(
-                self._session.scalars(
-                    select(TeamSeason.id).distinct().order_by(TeamSeason.id)
-                )
+            fallback_stmt = (
+                select(TeamSeason.id, TeamSeason.team_id).distinct().order_by(TeamSeason.id)
             )
+            for ts_id, team_id in self._session.execute(fallback_stmt).all():
+                if team_id not in seen_team_ids:
+                    seen_team_ids.add(team_id)
+                    candidates.append(ts_id)
 
         if not candidates:
             return list(range(101, 101 + count))
 
         rng = random.Random(seed)
-        # Amostra a partir do pelotão de elite (top 20-25 melhores times do mundo)
+        # Amostra a partir do pelotão de elite (top 20-25 melhores times distintos do mundo)
         elite_pool_size = max(count * 3, 20)
         pool = candidates[:elite_pool_size] if len(candidates) >= elite_pool_size else candidates
 

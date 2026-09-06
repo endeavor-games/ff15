@@ -74,6 +74,9 @@ def create_initial_tournament_state(
     all_team_ids = [t.id for t in all_teams]
     if len(set(all_team_ids)) != 8:
         raise ValueError("All 8 teams must have unique IDs")
+    all_team_names = [t.name for t in all_teams]
+    if len(set(all_team_names)) != 8:
+        raise ValueError("All 8 teams must have unique names (no duplicate franchises)")
 
     group_a_teams = [user_team, opponent_teams[0], opponent_teams[1], opponent_teams[2]]
     group_b_teams = opponent_teams[3:7]

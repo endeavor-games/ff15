@@ -58,6 +58,15 @@ def test_create_initial_tournament_state():
     with pytest.raises(ValueError, match="7 opponent teams"):
         create_initial_tournament_state(user_team, opponents + [opponents[0]])
 
+    # Raises ValueError if duplicate team IDs or duplicate team names
+    with pytest.raises(ValueError, match="unique IDs"):
+        dup_id_opponents = [TournamentTeam(id=user_team.id, name="Unique Name", is_user=False, overall=70, chemistry=50)] + opponents[1:]
+        create_initial_tournament_state(user_team, dup_id_opponents)
+
+    with pytest.raises(ValueError, match="unique names"):
+        dup_name_opponents = [TournamentTeam(id=999, name=opponents[1].name, is_user=False, overall=70, chemistry=50)] + opponents[1:]
+        create_initial_tournament_state(user_team, dup_name_opponents)
+
     # User team is in Group A
     group_a_team_ids = {s.team_id for s in state.standings["A"]}
     group_b_team_ids = {s.team_id for s in state.standings["B"]}
