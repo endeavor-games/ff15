@@ -3,7 +3,7 @@ em interfaces/api/ — o domínio (src/) não conhece FastAPI diretamente."""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from interfaces.api.routers import competition, manager, rating, roster, simulation
+from interfaces.api.routers import admin, competition, manager, rating, roster, simulation
 
 app = FastAPI(
     title="FF15 API",
@@ -30,3 +30,5 @@ app.include_router(competition.router)
 app.include_router(rating.router)
 app.include_router(simulation.router)
 app.include_router(manager.router)
+app.include_router(admin.router)
+
