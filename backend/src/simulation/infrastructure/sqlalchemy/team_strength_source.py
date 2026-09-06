@@ -8,6 +8,9 @@ from src.performance.infrastructure.sqlalchemy.player_season_repository import (
     SqlAlchemyPlayerSeasonRepository,
 )
 from src.rating.application.rating_service import RatingService, TeamSeasonNotFound
+from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
+    SqlAlchemyCardOverallCacheRepo,
+)
 from src.rating.infrastructure.sqlalchemy.overall_cache_repo import (
     SqlAlchemyOverallCacheRepo,
 )
@@ -27,6 +30,8 @@ class SqlAlchemyTeamStrengthSource:
             SqlAlchemyPlayerSeasonRepository(self._session),
             SqlAlchemyTeamSeasonDirectory(self._session),
             SqlAlchemyOverallCacheRepo(self._session),
+            card_cache=SqlAlchemyCardOverallCacheRepo(self._session),
+            version=2,
         )
 
     def role_overalls(self, team_season_id: int) -> dict[Role, float]:

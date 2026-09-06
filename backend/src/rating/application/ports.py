@@ -14,6 +14,7 @@ from src.shared_kernel.value_objects import Role
 class TeamSeasonRef:
     season_id: int
     region_id: int
+    region_code: str = "DEFAULT"
 
 
 @runtime_checkable

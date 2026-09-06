@@ -82,6 +82,15 @@ class RoundPlayResult:
     last_user_match: TournamentMatch | None
 
 
+def _calculate_team_overall(role_overalls: dict[Role, float]) -> float:
+    vals = sorted(role_overalls.values(), reverse=True)
+    if len(vals) == 5:
+        return round(vals[0] * 0.25 + vals[1] * 0.25 + sum(vals[2:]) * (0.5 / 3.0), 1)
+    if vals:
+        return round(sum(vals) / len(vals), 1)
+    return 0.0
+
+
 class TournamentService:
     def __init__(
         self,
@@ -115,7 +124,7 @@ class TournamentService:
         ]
         cards_map = self._cards.cards_by_ids(picked_ids)
         user_overalls = {c.role: c.overall for c in cards_map.values()}
-        user_avg_ov = round(sum(user_overalls.values()) / max(len(user_overalls), 1), 1)
+        user_avg_ov = _calculate_team_overall(user_overalls)
 
         user_roster = self._tournaments.get_player_roster_data(picked_ids)
         if not user_roster:
@@ -141,7 +150,7 @@ class TournamentService:
         for opp_id in opp_ids:
             label = self._strength_source.label(opp_id)
             roles_ov = self._strength_source.role_overalls(opp_id)
-            avg_ov = round(sum(roles_ov.values()) / max(len(roles_ov), 1), 1)
+            avg_ov = _calculate_team_overall(roles_ov)
             roster = self._chemistry_source.roster(opp_id)
             chem = round(ChemistryCalculator().calculate_synergy_score(roster), 1)
             opponents.append(

@@ -5,7 +5,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from src.performance.application.ports import PlayerSeasonRepository
-from src.rating.application.ports import OverallCacheRepo, TeamSeasonDirectory
+from src.rating.application.ports import (
+    CardOverallCacheRepo,
+    OverallCacheRepo,
+    TeamSeasonDirectory,
+)
+from src.rating.domain.calculator_v2 import OverallCalculatorV2
 from src.rating.domain.entities import TeamSeasonOverall
 from src.rating.domain.services import (
     METRICS,
@@ -17,6 +22,7 @@ from src.rating.domain.value_objects import Overall, TeamOverall
 from src.shared_kernel.value_objects import Role
 
 _CALCULATOR = OverallCalculator()
+_CALCULATOR_V2 = OverallCalculatorV2()
 
 
 class TeamSeasonNotFound(Exception):
@@ -74,10 +80,14 @@ class RatingService:
         player_seasons: PlayerSeasonRepository,
         directory: TeamSeasonDirectory,
         cache: OverallCacheRepo,
+        card_cache: CardOverallCacheRepo | None = None,
+        version: int = 2,
     ) -> None:
         self._player_seasons = player_seasons
         self._directory = directory
         self._cache = cache
+        self._card_cache = card_cache
+        self.version = version
 
     def compute(self, team_season_id: int) -> TeamOverall:
         ref = self._directory.resolve(team_season_id)
@@ -88,6 +98,12 @@ class RatingService:
         )
         role_overalls: dict[Role, Overall] = {}
         for role, starter in starters.items():
+            if self._card_cache is not None:
+                cached_card = self._card_cache.get(starter.id)
+                if cached_card is not None:
+                    role_overalls[role] = Overall(float(cached_card.overall))
+                    continue
+
             cohort = self._player_seasons.list_for_cohort(
                 role, ref.season_id, ref.region_id
             )
@@ -96,9 +112,19 @@ class RatingService:
             cohort_metrics = {
                 m: [c.as_metrics_dict()[m] for c in cohort] for m in METRICS
             }
-            role_overalls[role] = _CALCULATOR.compute(
-                role, starter.as_metrics_dict(), cohort_metrics
-            )
+            if self.version == 2:
+                region_code = getattr(ref, "region_code", "DEFAULT")
+                v2_res = _CALCULATOR_V2.compute(
+                    role,
+                    starter.as_metrics_dict(),
+                    cohort_metrics,
+                    region_code=region_code,
+                )
+                role_overalls[role] = Overall(v2_res.overall)
+            else:
+                role_overalls[role] = _CALCULATOR.compute(
+                    role, starter.as_metrics_dict(), cohort_metrics
+                )
         return TeamOverall.from_role_overalls(team_season_id, role_overalls)
 
     def get(self, team_season_id: int) -> RatedTeam:

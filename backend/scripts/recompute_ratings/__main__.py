@@ -9,6 +9,9 @@ from src.performance.infrastructure.sqlalchemy.player_season_repository import (
     SqlAlchemyPlayerSeasonRepository,
 )
 from src.rating.application.rating_service import RatingService, RecomputeReport
+from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
+    SqlAlchemyCardOverallCacheRepo,
+)
 from src.rating.infrastructure.sqlalchemy.overall_cache_repo import (
     SqlAlchemyOverallCacheRepo,
 )
@@ -18,11 +21,15 @@ from src.rating.infrastructure.sqlalchemy.team_season_directory import (
 from src.shared_kernel.database import SessionLocal
 
 
-def run(session: Session, season_id: int | None) -> RecomputeReport:
+def run(
+    session: Session, season_id: int | None, version: int = 2
+) -> RecomputeReport:
     service = RatingService(
         SqlAlchemyPlayerSeasonRepository(session),
         SqlAlchemyTeamSeasonDirectory(session),
         SqlAlchemyOverallCacheRepo(session),
+        card_cache=SqlAlchemyCardOverallCacheRepo(session),
+        version=version,
     )
     return service.recompute(season_id)
 
@@ -30,11 +37,18 @@ def run(session: Session, season_id: int | None) -> RecomputeReport:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="scripts.recompute_ratings")
     parser.add_argument("--season-id", type=int, default=None)
+    parser.add_argument(
+        "--version",
+        type=int,
+        choices=[1, 2],
+        default=2,
+        help="Versão do rating (1=intra-cohort legada, 2=v2 ponderação regional e honrarias)",
+    )
     args = parser.parse_args(argv)
 
     session = SessionLocal()
     try:
-        report = run(session, args.season_id)
+        report = run(session, args.season_id, version=args.version)
         session.commit()
     finally:
         session.close()
