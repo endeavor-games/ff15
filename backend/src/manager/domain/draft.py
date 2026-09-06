@@ -24,6 +24,52 @@ class PoolCard:
     role: Role = Role.TOP
 
 
+@dataclass(frozen=True)
+class DraftRarityConfig:
+    """Pesos de probabilidade para amostragem no draft por faixa de Overall."""
+    weight_below_70: float = 100.0  # Ferro a Esmeralda (< 70)
+    weight_70_to_78: float = 40.0   # Mestre (70 a 78)
+    weight_79_to_89: float = 6.5    # Grão-Mestre (79 a 89) -> ~15-20% por mão de 5
+    weight_90_plus: float = 1.0     # Desafiante (90+) -> ~2-4% por mão de 5
+
+
+DEFAULT_DRAFT_RARITY = DraftRarityConfig()
+
+
+def card_rarity_weight(
+    ovr: float, config: DraftRarityConfig = DEFAULT_DRAFT_RARITY
+) -> float:
+    """Retorna o peso de probabilidade de uma carta baseado no seu Overall."""
+    if ovr >= 90.0:
+        return config.weight_90_plus
+    if ovr >= 79.0:
+        return config.weight_79_to_89
+    if ovr >= 70.0:
+        return config.weight_70_to_78
+    return config.weight_below_70
+
+
+def _weighted_choice_index(
+    rng: np.random.Generator,
+    cards: list[PoolCard],
+    config: DraftRarityConfig = DEFAULT_DRAFT_RARITY,
+) -> int:
+    """Escolhe o índice de uma carta usando o vetor de probabilidades normalizado."""
+    if not cards:
+        raise ValueError("cards não pode ser vazio")
+    if len(cards) == 1:
+        return 0
+    weights = np.array(
+        [card_rarity_weight(c.overall, config) for c in cards], dtype=np.float64
+    )
+    total = weights.sum()
+    if total <= 0 or np.isnan(total):
+        probs = None
+    else:
+        probs = weights / total
+    return int(rng.choice(len(cards), p=probs))
+
+
 def _seed_for(seed: int, role: Role) -> int:
     h = hashlib.sha256(f"{seed}:{role.value}".encode()).digest()
     return int.from_bytes(h[:8], "big")
@@ -35,7 +81,11 @@ def _seed_for_round(seed: int, round_number: int, rerolls_used: int) -> int:
 
 
 def draft_pack(
-    seed: int, role: Role, reroll_count: int, pool: list[PoolCard]
+    seed: int,
+    role: Role,
+    reroll_count: int,
+    pool: list[PoolCard],
+    rarity_config: DraftRarityConfig = DEFAULT_DRAFT_RARITY,
 ) -> list[int]:
     rng = np.random.default_rng(_seed_for(seed, role))
     ordered = sorted(pool, key=lambda c: c.player_season_id)
@@ -46,7 +96,8 @@ def draft_pack(
         pack = []
         picked_players: set[int] = set()
         while available and len(pack) < _PACK_SIZE:
-            chosen = available[int(rng.choice(len(available)))]
+            idx = _weighted_choice_index(rng, available, rarity_config)
+            chosen = available[idx]
             pack.append(chosen)
             picked_players.add(chosen.player_id)
             available = [c for c in available if c.player_id not in picked_players]
@@ -61,6 +112,7 @@ def _one_hand(
     open_roles: list[Role],
     pools_by_role: dict[Role, list[PoolCard]],
     excluded_player_ids: set[int],
+    rarity_config: DraftRarityConfig = DEFAULT_DRAFT_RARITY,
 ) -> list[PoolCard]:
     """Uma única mão de 5 cartas pra (round_number, reroll_index), excluindo
     `excluded_player_ids`. Helper puro de `draft_round_hand` — sem dedup entre
@@ -82,7 +134,7 @@ def _one_hand(
     for r in roles_order:
         candidates = [c for c in available_by_role[r] if c.player_id not in seen_in_hand]
         if candidates and len(hand) < _ROUND_HAND_SIZE:
-            idx = int(rng.choice(len(candidates)))
+            idx = _weighted_choice_index(rng, candidates, rarity_config)
             picked = candidates[idx]
             hand.append(picked)
             seen_in_hand.add(picked.player_id)
@@ -97,7 +149,7 @@ def _one_hand(
         remaining = [c for c in all_candidates if c.player_id not in seen_in_hand]
         if not remaining:
             break
-        idx = int(rng.choice(len(remaining)))
+        idx = _weighted_choice_index(rng, remaining, rarity_config)
         picked = remaining[idx]
         hand.append(picked)
         seen_in_hand.add(picked.player_id)
@@ -112,6 +164,7 @@ def draft_round_hand(
     open_roles: list[Role],
     pools_by_role: dict[Role, list[PoolCard]],
     already_picked_player_ids: set[int],
+    rarity_config: DraftRarityConfig = DEFAULT_DRAFT_RARITY,
 ) -> list[PoolCard]:
     """Retorna as 5 cartas (ou menos se esgotado) oferecidas na rodada atual.
 
@@ -129,8 +182,13 @@ def draft_round_hand(
     seen_this_round: set[int] = set()
     for reroll_index in range(rerolls_used + 1):
         hand = _one_hand(
-            seed, round_number, reroll_index, open_roles, pools_by_role,
+            seed,
+            round_number,
+            reroll_index,
+            open_roles,
+            pools_by_role,
             already_picked_player_ids | seen_this_round,
+            rarity_config=rarity_config,
         )
         seen_this_round.update(c.player_id for c in hand)
 

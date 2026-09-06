@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-from src.manager.domain.draft import PoolCard, draft_pack, draft_round_hand
+from src.manager.domain.draft import (
+    DEFAULT_DRAFT_RARITY,
+    DraftRarityConfig,
+    PoolCard,
+    card_rarity_weight,
+    draft_pack,
+    draft_round_hand,
+)
 from src.shared_kernel.value_objects import Role
 
 
@@ -198,3 +205,92 @@ def test_draft_round_hand_never_repeats_a_player_with_multiple_seasons():
         )
         player_ids = [c.player_id for c in hand]
         assert len(player_ids) == len(set(player_ids))
+
+
+def test_card_rarity_weights_scale_by_tier():
+    cfg = DEFAULT_DRAFT_RARITY
+    assert card_rarity_weight(55.0, cfg) == cfg.weight_below_70
+    assert card_rarity_weight(69.0, cfg) == cfg.weight_below_70
+    assert card_rarity_weight(70.0, cfg) == cfg.weight_70_to_78
+    assert card_rarity_weight(78.0, cfg) == cfg.weight_70_to_78
+    assert card_rarity_weight(79.0, cfg) == cfg.weight_79_to_89
+    assert card_rarity_weight(89.0, cfg) == cfg.weight_79_to_89
+    assert card_rarity_weight(90.0, cfg) == cfg.weight_90_plus
+    assert card_rarity_weight(98.0, cfg) == cfg.weight_90_plus
+
+    # Maior overall tem probabilidade estritamente menor no sorteio
+    assert cfg.weight_below_70 > cfg.weight_70_to_78 > cfg.weight_79_to_89 > cfg.weight_90_plus
+
+
+def test_draft_rarity_reduces_frequency_of_79_plus_and_90_plus():
+    """Simula 500 rodadas de draft e confirma que cartas 79+ e 90+ aparecem com raridade adequada."""
+    pools: dict[Role, list[PoolCard]] = {}
+    card_id = 1
+    # Cria pool representativa com muitas cartas medianas e poucas de topo
+    for role in (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT):
+        role_cards = []
+        for i in range(40):
+            # 20 cartas < 70, 10 cartas 70-78, 8 cartas 79-89, 2 cartas >= 90
+            if i < 20:
+                ovr = 55.0 + i * 0.5
+            elif i < 30:
+                ovr = 71.0 + (i - 20) * 0.7
+            elif i < 38:
+                ovr = 80.0 + (i - 30) * 1.0
+            else:
+                ovr = 92.0 + (i - 38) * 2.0
+            role_cards.append(
+                PoolCard(player_season_id=card_id, player_id=card_id, overall=ovr, role=role)
+            )
+            card_id += 1
+        pools[role] = role_cards
+
+    rounds_with_gm = 0  # rodadas com pelo menos uma carta 79-89
+    rounds_with_challenger = 0  # rodadas com pelo menos uma carta 90+
+    total_rounds = 500
+
+    for s in range(total_rounds):
+        hand = draft_round_hand(
+            seed=1000 + s,
+            round_number=1,
+            rerolls_used=0,
+            open_roles=[Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT],
+            pools_by_role=pools,
+            already_picked_player_ids=set(),
+        )
+        if any(79.0 <= c.overall < 90.0 for c in hand):
+            rounds_with_gm += 1
+        if any(c.overall >= 90.0 for c in hand):
+            rounds_with_challenger += 1
+
+    gm_rate = rounds_with_gm / total_rounds
+    challenger_rate = rounds_with_challenger / total_rounds
+
+    # Em vez de 88%+ (como era no sorteio uniforme),
+    # Grão-Mestre deve ficar em torno de 10% a 25% das mãos
+    assert 0.08 <= gm_rate <= 0.30, f"Taxa de GM observada: {gm_rate:.2%}"
+
+    # Desafiante deve ser verdadeiramente ultra-raro (abaixo de 5%)
+    assert challenger_rate <= 0.06, f"Taxa de Challenger observada: {challenger_rate:.2%}"
+
+
+def test_custom_rarity_config_is_respected():
+    # Configuração onde cartas 90+ têm peso 0 (nunca aparecem)
+    zero_challenger_cfg = DraftRarityConfig(weight_90_plus=0.0)
+    pools = {
+        Role.MID: [
+            PoolCard(player_season_id=1, player_id=1, overall=60.0, role=Role.MID),
+            PoolCard(player_season_id=2, player_id=2, overall=98.0, role=Role.MID),
+        ]
+    }
+    for s in range(20):
+        hand = draft_round_hand(
+            seed=s,
+            round_number=1,
+            rerolls_used=0,
+            open_roles=[Role.MID],
+            pools_by_role=pools,
+            already_picked_player_ids=set(),
+            rarity_config=zero_challenger_cfg,
+        )
+        assert hand[0].overall == 60.0

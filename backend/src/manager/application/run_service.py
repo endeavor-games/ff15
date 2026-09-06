@@ -10,7 +10,12 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from src.manager.application.ports import ROLES, Card, CardPoolRepo, RunRepo
-from src.manager.domain.draft import PoolCard, draft_round_hand
+from src.manager.domain.draft import (
+    DEFAULT_DRAFT_RARITY,
+    DraftRarityConfig,
+    PoolCard,
+    draft_round_hand,
+)
 from src.manager.domain.entities import ManagerRun, ManagerRunSlot
 from src.shared_kernel.value_objects import Role
 
@@ -79,9 +84,15 @@ class RunSummary:
 
 
 class RunService:
-    def __init__(self, runs: RunRepo, pool: CardPoolRepo) -> None:
+    def __init__(
+        self,
+        runs: RunRepo,
+        pool: CardPoolRepo,
+        rarity_config: DraftRarityConfig | None = None,
+    ) -> None:
         self._runs = runs
         self._pool = pool
+        self._rarity_config = rarity_config or DEFAULT_DRAFT_RARITY
 
     # --- comandos --------------------------------------------------------
 
@@ -211,6 +222,7 @@ class RunService:
             open_roles,
             pools_by_role,
             already_picked_player_ids,
+            rarity_config=self._rarity_config,
         )
 
     def _view(
