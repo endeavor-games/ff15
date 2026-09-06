@@ -120,3 +120,19 @@ def test_pool_for_role_excludes_synthetic_when_requested(db_session):
         assert 5000 + i in filtered_ids
 
 
+def test_get_rarity_config_from_db_with_fallback(db_session):
+    repo = SqlAlchemyCardPoolRepo(db_session)
+    norm = repo.get_rarity_config("normal")
+    assert norm.weight_horrivel == 2.0
+    assert norm.weight_bom == 65.0
+    assert norm.weight_lendario == 25.0
+
+    chal = repo.get_rarity_config("challenger")
+    assert chal.weight_horrivel == 3.0
+    assert chal.weight_bom == 60.0
+    assert chal.weight_lendario == 14.0
+
+    fallback = repo.get_rarity_config("unknown_custom")
+    assert fallback.weight_bom == 65.0
+
+

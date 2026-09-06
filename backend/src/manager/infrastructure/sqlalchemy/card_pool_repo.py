@@ -5,7 +5,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.manager.application.ports import Card
-from src.manager.domain.draft import PoolCard
+from src.manager.domain.draft import (
+    CHALLENGER_DRAFT_RARITY,
+    DEFAULT_DRAFT_RARITY,
+    DraftRarityConfig,
+    PoolCard,
+)
+from src.manager.domain.entities import DraftRarityConfigModel
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.rating.domain.entities import PlayerSeasonOverall
 from src.roster.domain.entities import Player, Region, Season, Team, TeamSeason
@@ -95,3 +101,23 @@ class SqlAlchemyCardPoolRepo:
                 country=r[9],
             )
         return out
+
+    def get_rarity_config(self, difficulty: str = "normal") -> DraftRarityConfig:
+        try:
+            row = self._session.get(DraftRarityConfigModel, difficulty)
+            if row is not None:
+                return DraftRarityConfig(
+                    weight_horrivel=float(row.weight_horrivel),
+                    weight_ruim=float(row.weight_ruim),
+                    weight_mediano=float(row.weight_mediano),
+                    weight_bom=float(row.weight_bom),
+                    weight_muito_bom=float(row.weight_muito_bom),
+                    weight_lendario=float(row.weight_lendario),
+                )
+        except Exception:
+            pass
+        return (
+            CHALLENGER_DRAFT_RARITY
+            if difficulty == "challenger"
+            else DEFAULT_DRAFT_RARITY
+        )

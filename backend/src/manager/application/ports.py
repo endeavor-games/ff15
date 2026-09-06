@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from src.manager.domain.draft import PoolCard
+from src.manager.domain.draft import DraftRarityConfig, PoolCard
 from src.manager.domain.entities import ManagerRun, ManagerRunTournament
 from src.shared_kernel.value_objects import Role
 
@@ -29,6 +29,7 @@ class Card:
 class CardPoolRepo(Protocol):
     def pool_for_role(self, role: Role, exclude_synthetic: bool = False) -> list[PoolCard]: ...
     def cards_by_ids(self, player_season_ids: list[int]) -> dict[int, Card]: ...
+    def get_rarity_config(self, difficulty: str = "normal") -> DraftRarityConfig: ...
 
 
 @runtime_checkable

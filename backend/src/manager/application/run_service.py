@@ -95,7 +95,7 @@ class RunService:
     ) -> None:
         self._runs = runs
         self._pool = pool
-        self._rarity_config = rarity_config or DEFAULT_DRAFT_RARITY
+        self._rarity_config = rarity_config
 
     # --- comandos --------------------------------------------------------
 
@@ -224,11 +224,21 @@ class RunService:
             for psid in already_picked_psids
             if psid in psid_to_pid
         }
-        rarity_cfg = (
-            CHALLENGER_DRAFT_RARITY
-            if getattr(run, "difficulty", "normal") == "challenger"
-            else self._rarity_config
-        )
+        difficulty = getattr(run, "difficulty", "normal")
+        if self._rarity_config is not None:
+            rarity_cfg = (
+                CHALLENGER_DRAFT_RARITY
+                if difficulty == "challenger"
+                else self._rarity_config
+            )
+        elif hasattr(self._pool, "get_rarity_config"):
+            rarity_cfg = self._pool.get_rarity_config(difficulty)
+        else:
+            rarity_cfg = (
+                CHALLENGER_DRAFT_RARITY
+                if difficulty == "challenger"
+                else DEFAULT_DRAFT_RARITY
+            )
         return draft_round_hand(
             run.seed,
             round_num,
