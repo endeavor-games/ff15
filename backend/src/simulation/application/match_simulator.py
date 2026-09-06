@@ -8,7 +8,7 @@ import numpy as np
 from src.shared_kernel.value_objects import MatchFormat
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
 from src.simulation.domain.entities import GameResult, SimulatedMatch
-from src.simulation.domain.narrative import build_narrative_log
+from src.simulation.domain.narrative import build_games_narrative, build_narrative_log
 from src.simulation.domain.services import CarryOverEngine, ChemistryCalculator
 
 _WINS_NEEDED = {MatchFormat.BO1: 1, MatchFormat.BO3: 2, MatchFormat.BO5: 3}
@@ -61,6 +61,7 @@ class MatchSimulator:
         label_a = self._strength.label(ts_a_id)
         label_b = self._strength.label(ts_b_id)
         narrative_log = build_narrative_log(games, wins_a, wins_b, label_a, label_b)
+        games_narrative = build_games_narrative(games, label_a, label_b)
 
         return SimulatedMatch(
             team_season_a_id=ts_a_id,
@@ -72,4 +73,5 @@ class MatchSimulator:
             games=games,
             winner_is_a=winner_is_a,
             narrative_log=narrative_log,
+            games_narrative=games_narrative,
         )

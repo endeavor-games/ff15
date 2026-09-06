@@ -1,7 +1,7 @@
 """Entidades do bounded context 'simulation'."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from src.shared_kernel.value_objects import MatchFormat, Phase
 
@@ -13,6 +13,24 @@ class PhaseResult:
     state_entering: float      # estado acumulado ao entrar na fase
     effective_diff: float      # raw_margin + state_entering
     win_probability_a: float   # probabilidade do time A vencer a fase
+
+
+@dataclass(frozen=True)
+class GameActNarrative:
+    phase: str  # "early" | "mid" | "late"
+    title: str
+    description: str
+
+
+@dataclass(frozen=True)
+class GameNarrative:
+    game_number: int
+    winner_name: str
+    loser_name: str
+    duration_min: int
+    kills_winner: int
+    kills_loser: int
+    acts: list[GameActNarrative]
 
 
 @dataclass
@@ -34,6 +52,7 @@ class SimulatedMatch:
     games: list[GameResult]
     winner_is_a: bool
     narrative_log: list[str]
+    games_narrative: list[GameNarrative] = field(default_factory=list)
 
     @property
     def wins_a(self) -> int:
@@ -42,3 +61,4 @@ class SimulatedMatch:
     @property
     def wins_b(self) -> int:
         return sum(not g.winner_is_a for g in self.games)
+

@@ -5,7 +5,12 @@ teamfight, não sorteado.
 """
 from __future__ import annotations
 
-from src.simulation.domain.entities import GameResult, PhaseResult
+from src.simulation.domain.entities import (
+    GameActNarrative,
+    GameNarrative,
+    GameResult,
+    PhaseResult,
+)
 
 
 def _close(pr: PhaseResult) -> bool:
@@ -67,3 +72,76 @@ def build_narrative_log(
     return [describe_game(g, label_a, label_b) for g in games] + [
         summarize_series(wins_a, wins_b, label_a, label_b)
     ]
+
+
+def build_games_narrative(
+    games: list[GameResult], label_a: str, label_b: str
+) -> list[GameNarrative]:
+    res: list[GameNarrative] = []
+    for g in games:
+        w, l = (label_a, label_b) if g.winner_is_a else (label_b, label_a)
+        tf = g.phase_results[-1] if g.phase_results else None
+        p_tf_a = tf.win_probability_a if tf else 0.5
+        p_win = p_tf_a if g.winner_is_a else 1.0 - p_tf_a
+
+        # Duração determinística baseada na disparidade
+        decisiveness = min(abs(2 * p_win - 1), 1.0)
+        mins = round(38 - 12 * decisiveness)
+
+        # Placar de kills determinístico
+        base_kills = 14 + round(6 * (1.0 - decisiveness))
+        win_kills = base_kills + round(8 * decisiveness)
+        lose_kills = max(3, base_kills - round(8 * decisiveness))
+
+        # 3 Atos
+        acts: list[GameActNarrative] = []
+        laning = g.phase_results[0] if len(g.phase_results) >= 1 else None
+        obj = g.phase_results[1] if len(g.phase_results) >= 2 else None
+
+        a_won_laning = (laning.win_probability_a >= 0.52) if laning else False
+        b_won_laning = (laning.win_probability_a <= 0.48) if laning else False
+        winner_won_laning = (a_won_laning and g.winner_is_a) or (b_won_laning and not g.winner_is_a)
+        loser_won_laning = (b_won_laning and g.winner_is_a) or (a_won_laning and not g.winner_is_a)
+
+        if winner_won_laning:
+            early_desc = f"{w} abriu vantagem com First Blood rápido e controle das rotas laterais."
+        elif loser_won_laning:
+            early_desc = f"{l} começou pressionando forte as lanes, abrindo vantagem de barricadas."
+        else:
+            early_desc = "Fase de rotas estudada e parelha, com trocas calculadas e farm equilibrado."
+        acts.append(GameActNarrative(phase="early", title="Fase de Rotas & Early Game", description=early_desc))
+
+        a_won_obj = (obj.win_probability_a >= 0.52) if obj else False
+        b_won_obj = (obj.win_probability_a <= 0.48) if obj else False
+        winner_won_obj = (a_won_obj and g.winner_is_a) or (b_won_obj and not g.winner_is_a)
+        loser_won_obj = (b_won_obj and g.winner_is_a) or (a_won_obj and not g.winner_is_a)
+
+        if winner_won_obj:
+            mid_desc = f"{w} dominou a visão no rio e converteu Dragões elementais em sequência."
+        elif loser_won_obj:
+            mid_desc = f"{l} contestou a selva com agressividade e garantiu o Arauto do Vale."
+        else:
+            mid_desc = "Lutas caóticas em torno dos bônus de dragão sem vantagem clara para nenhum lado."
+        acts.append(GameActNarrative(phase="mid", title="Controle de Objetivos Neutros", description=mid_desc))
+
+        if not winner_won_laning and not winner_won_obj:
+            late_desc = f"Virada épica! Mesmo em desvantagem, {w} encaixou uma luta perfeita na rota do meio e fechou o jogo aos {mins}min."
+        elif winner_won_laning and winner_won_obj:
+            late_desc = f"Controle absoluto! {w} garantiu o Barão Na'Shor e empurrou até o Nexus sem dar chances ao adversário."
+        else:
+            late_desc = f"Em teamfight tensa no covil do Barão, {w} levou a melhor e marchou para a vitória aos {mins}min."
+        acts.append(GameActNarrative(phase="late", title="Luta Decisiva & Queda do Nexus", description=late_desc))
+
+        res.append(
+            GameNarrative(
+                game_number=g.game_number,
+                winner_name=w,
+                loser_name=l,
+                duration_min=mins,
+                kills_winner=win_kills,
+                kills_loser=lose_kills,
+                acts=acts,
+            )
+        )
+    return res
+

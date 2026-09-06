@@ -72,3 +72,40 @@ def test_build_log_has_game_lines_plus_summary():
     log = build_narrative_log(games, 2, 1, "T1", "GEN")
     assert len(log) == 4
     assert log[-1] == "Série: T1 2-1 GEN."
+
+
+def test_build_games_narrative_generates_3_acts_per_game():
+    from src.simulation.domain.narrative import (
+        GameActNarrative,
+        GameNarrative,
+        build_games_narrative,
+    )
+
+    g1 = _game(1, (0.65, 0.70, 0.75), winner_is_a=True)
+    g2 = _game(2, (0.40, 0.45, 0.35), winner_is_a=False)
+
+    narratives = build_games_narrative([g1, g2], label_a="T1", label_b="Gen.G")
+
+    assert len(narratives) == 2
+
+    # Game 1
+    gn1 = narratives[0]
+    assert isinstance(gn1, GameNarrative)
+    assert gn1.game_number == 1
+    assert gn1.winner_name == "T1"
+    assert gn1.loser_name == "Gen.G"
+    assert 20 <= gn1.duration_min <= 45
+    assert gn1.kills_winner > gn1.kills_loser
+    assert len(gn1.acts) == 3
+    assert gn1.acts[0].phase == "early"
+    assert gn1.acts[1].phase == "mid"
+    assert gn1.acts[2].phase == "late"
+    assert "T1" in gn1.acts[0].description or "T1" in gn1.acts[2].description
+
+    # Game 2
+    gn2 = narratives[1]
+    assert gn2.game_number == 2
+    assert gn2.winner_name == "Gen.G"
+    assert gn2.loser_name == "T1"
+    assert len(gn2.acts) == 3
+
