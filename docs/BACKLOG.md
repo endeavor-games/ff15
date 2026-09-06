@@ -3,7 +3,7 @@
 Planejamento de alto nível. Débito técnico fino fica em `docs/TECH_DEBT.md`;
 specs e planos de execução em `docs/superpowers/`.
 
-Última atualização: 2026-09-05.
+Última atualização: 2026-09-06.
 
 ---
 
@@ -20,7 +20,7 @@ execução SDD própria.
 | **B'** | Orquestração de partida (`MatchSimulator`, narrative log, `matches`/`games`) | ✅ | `*-orquestracao-partida` |
 | **C** | Card overalls (`player_season_overall`, `CardRatingService`) | ✅ | `*-card-overalls` |
 | **D-a** | Liga completa (fase de grupos + playoff, `LeagueOrchestrator`, `league_runs`) | ✅ | `*-liga-completa` |
-| **D-b** | **Torneio internacional / cross-região (Time Machine cheio)** | ⏳ **nunca executado** | — (fora de escopo no D-a §8; ver abaixo) |
+| **D-b** | **Torneio internacional / cross-região (Time Machine cheio)** | ⏳ **postergado p/ final** | — (fora de escopo no D-a §8; ver abaixo) |
 | **E1** | ETL Oracle's Elixir (CSV real → `player_seasons`) | ✅ | `*-etl-oracles-elixir` |
 | **E2** | ETL Riot API (solo queue → `player_soloq_snapshots` / pool) | ✅ | `*-etl-riot-soloq` |
 | **E3a** | ETL Leaguepedia/Cargo — bio (`country`, `home_region_id`, `birth_year`, `real_name`) | ✅ | `*-etl-leaguepedia-bio` |
@@ -30,7 +30,8 @@ execução SDD própria.
 | **M3** | Torneio da run (Mundial dos Campeões: grupos MD1 + playoff MD3/MD5) | ✅ | `*-manager-tournament` |
 | **UI** | **Reformulação Visual Hextech & Identidade LoL (9 Elos, PlayerCard híbrido, NavBar LoL Client)** | ✅ | `*-hextech-ui-redesign` |
 | **Rating v2** | **Algoritmo Rating v2 (Âncora 65, descompressão z-score, 9 Elos, bônus de honrarias, tetos regionais)** | ✅ | `*-rating-v2-recalibration` |
-| **M4** | Sala de troféus / histórico de carreira / polimentos pós-torneio | ⏳ | — |
+| **OVR-Team** | **Team Overall v2 (Média Ponderada por Protagonismo) & Sorteio Ponderado por Raridade no Draft** | ✅ | `*-team-overall-v2-and-draft-rarity` |
+| **M4** | Sala de troféus / histórico de carreira / polimentos pós-torneio | ⏳ **postergado p/ final** | — |
 
 ### D-b — o que ficou pendente
 
@@ -50,16 +51,15 @@ rating).
 
 ## Fila atual
 
-Ordem combinada em 2026-09-05 (M4 rebaixado a pedido do usuário — priorização
-de produto, não bloqueio técnico). D-b e E3b resgatados pra fila em
-2026-09-05; posição a combinar.
+Priorização atualizada em 2026-09-06 conforme direcionamento do usuário (M4 e D-b movidos para os últimos passos; foco imediato na integridade e limpeza dos dados reais).
 
-1. **E3a** — ETL Leaguepedia bio. ✅ (concluído e integrado). Resolveu TD-24 e TD-2.
-2. **E3b** — ETL Leaguepedia prêmios + colocação. ✅ (concluído e integrado). Resolveu TD-25 e TD-6.
-3. **Polimentos do Torneio Manager (M3) + Mapa Rift + Reformulação Visual Hextech:** ✅ (concluído: TD-M3-1, TD-M3-2, mapa de alta resolução, 9 Elos por Overall, PlayerCard híbrido Loading/TCG, bandeiras de país e NavBar LoL Client).
-4. **Rating v2:** ✅ (concluído: algoritmo calibrado com âncora 65, descompressão unitária, 9 Elos de 0 a 100 em blocos de 10 terminados em 9, bônus de prêmios e tetos regionais).
-5. **D-b** — torneio internacional / cross-região. Sem spec. Posição na fila a combinar.
-6. **M4** — sala de troféus / histórico / polimentos.
+1. **E3a** — ETL Leaguepedia bio. ✅ (concluído e integrado).
+2. **E3b** — ETL Leaguepedia prêmios + colocação. ✅ (concluído e integrado).
+3. **Polimentos do Torneio Manager (M3) + Mapa Rift + Reformulação Visual Hextech:** ✅ (concluído).
+4. **Rating v2 & Team Overall v2 & Draft Rarity:** ✅ (concluído).
+5. **Limpeza da Base de Dados / Purga de Dados Sintéticos:** 🎯 **EM FOCO** (retirar jogadores e times sintéticos do seed, migrando o sistema para operar 100% sobre dados reais da Oracle's Elixir e Leaguepedia).
+6. **M4** — sala de troféus / histórico de carreira / polimentos pós-torneio do Manager. (Fase final).
+7. **D-b** — torneio internacional customizado ("Time Machine"). (Fase final).
 
 ---
 
