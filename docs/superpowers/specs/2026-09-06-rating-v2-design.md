@@ -53,50 +53,51 @@ $$Z_{weighted} = \sum_{m} w_{role, m} \cdot \frac{x_m - \mu_{eff, m}}{\sigma_{ef
 $$OVR_{base} = \Phi(Z_{weighted}) \times 100$$
 
 ### 3.2 Camada 2: Fator de Força da Liga ($\gamma_{league}$)
-A força da liga pondera a facilidade de gerar métricas superiores em nível doméstico com base no histórico competitivo internacional (MSI e Worlds). Para preservar o brilho de destaques regionais sem descalibrar o cenário global, aplicamos um multiplicador ancorado na mediana neutra (50 OVR):
+A força da liga pondera a facilidade de gerar métricas superiores em nível doméstico com base no histórico competitivo internacional (MSI e Worlds). Para garantir que a casa dos **90+ (Desafiante)** seja um privilégio quase absoluto da elite asiática (LCK e LPL), os fatores das ligas ocidentais e periféricas foram ajustados para que **nenhum jogador da LEC para baixo consiga atingir a casa dos 90**:
 
 $$OVR_{regional} = 50 + (OVR_{base} - 50) \times \gamma_{league}$$
 
 A hierarquia é calibrada pelo histórico de dominância internacional:
-1. **LCK (Coreia):** Isolada no topo (9 títulos mundiais — SKT/T1, Samsung/Gen.G, DWG, DRX; hegemonia absoluta).
-2. **LPL (China):** Imediatamente abaixo, sem distanciamento excessivo (IG, FPX, EDG, múltiplos títulos de MSI com RNG e BLG).
-3. **LEC (Europa):** Distanciamento moderado (finais mundiais de Fnatic e G2, campeã de MSI 2019, mas abaixo do duo asiático).
-4. **LCS / LTA-N (América do Norte):** Distanciamento considerável da Europa (presença em playoffs internacionais, vices de MSI).
-5. **CBLOL (Brasil):** Distanciamento ainda mais acentuado (região emergente/wildcard tradicional, presença em Play-Ins/fase de grupos).
+1. **LCK (Coreia):** Hegemonia mundial absoluta e isolada no topo (9 títulos mundiais — T1, Gen.G/Samsung, DWG, DRX).
+2. **LPL (China):** Imediatamente abaixo da LCK, sem distanciamento excessivo (3 títulos mundiais + hegemonia em MSIs com RNG/BLG).
+3. **LEC (Europa):** Degrau claro de distanciamento abaixo da Ásia. Teto histórico calibrado estritamente abaixo de 90.
+4. **LCS / LTA-N (América do Norte):** Degrau ainda mais acentuado abaixo da Europa.
+5. **CBLOL (Brasil):** Região emergente/wildcard tradicional, com destaques operando na faixa de Mestre e teto na casa dos 70/80.
 6. **Demais Wildcards (LLA, PCS, VCS, LJL):** Nível de entrada internacional.
 
-| Região / Liga | Tier Competitivo | Fator ($\gamma_{league}$) | Teto Base (95 OVR) | Com Título + MVP (+5.5) | Referência Histórica |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **LCK** (Coreia) | **Tier S (Isolado)** | **1.00** | **95.0** | **99 - 100** *(Desafiante Supremo)* | Faker, Chovy, Ruler, Canyon |
-| **LPL** (China) | **Tier A+ (Próximo)** | **0.96** | **93.2** | **98 - 99** *(Desafiante de Elite)* | Rookie, TheShy, Knight, Uzi |
-| **LEC** (Europa) | **Tier A (Distanciado)** | **0.88** | **89.6** | **95 - 96** *(Desafiante Consagrado)* | Caps, Perkz, Jankos, Rekkles |
-| **LCS** (América do Norte) | **Tier B (Maior Distância)** | **0.78** | **85.1** | **90 - 91** *(Desafiante de Entrada)* | Bjergsen, Doublelift, CoreJJ |
-| **CBLOL** (Brasil) | **Tier C (Distância Ampla)** | **0.72** | **82.4** | **87 - 88** *(Grão-Mestre de Topo)* | Tinowns, Robo, BrTT, Robo |
-| **Outras (LLA, PCS, VCS)**| **Tier D (Wildcards)** | **0.68** | **80.6** | **85 - 86** *(Mestre / Grão-Mestre)* | Destaques de Play-Ins |
+| Região / Liga | Tier Competitivo | Fator ($\gamma_{league}$) | Teto Base (95 OVR) | Com Título + MVP (+3.5) | Teto Máximo Absoluto (+4.5) | Elos Acessíveis |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **LCK** (Coreia) | **Tier S (Isolado no Topo)** | **1.00** | **95.0** | **98 - 99** *(Desafiante)* | **99 - 100** *(Desafiante Supremo)* | **Desafiante** (Exclusivo Ásia) |
+| **LPL** (China) | **Tier A+ (Próximo)** | **0.94** | **92.3** | **95 - 96** *(Desafiante)* | **96 - 97** *(Desafiante de Elite)* | **Desafiante** (Exclusivo Ásia) |
+| **LEC** (Europa) | **Tier A (Distanciado)** | **0.76** | **84.2** | **87 - 88** *(Grão-Mestre)* | **88.7 $\approx$ 89** *(Grão-Mestre)* | **Grão-Mestre / Mestre** *(Teto < 90)* |
+| **LCS** (América do Norte) | **Tier B (Maior Distância)** | **0.65** | **79.2** | **82 - 83** *(Grão-Mestre)* | **83.7 $\approx$ 84** *(Grão-Mestre)* | **Grão-Mestre / Mestre** *(Teto < 85)* |
+| **CBLOL** (Brasil) | **Tier C (Distância Ampla)** | **0.56** | **75.2** | **78 - 79** *(Mestre Sólido)* | **79.7 $\approx$ 80** *(Grão-Mestre Entrada)* | **Mestre / Esmeralda** *(Teto < 81)* |
+| **Outras (LLA, PCS, VCS)**| **Tier D (Wildcards)** | **0.48** | **71.6** | **75 - 76** *(Mestre Entrada)* | **76.1 $\approx$ 76** *(Mestre Entrada)* | **Mestre / Esmeralda** *(Teto < 77)* |
 
-> [!NOTE]
-> **Impacto no Draft e Mundial:**
-> - Um titular dominante do CBLOL (base 95) parte de **82 OVR (Grão-Mestre)**. Ele só belisca **Desafiante (90-91)** se fizer uma temporada lendária irretocável somando **MVP do Split + MVP das Finais + 1st All-Pro + Título (+7.5 teto)** ($82.4 + 7.5 = 89.9 \approx 90$).
-> - Na LCK e LPL, craques mundiais já operam nativamente entre 93 e 99.
-> - Isso elimina a anomalia do v1 onde times do CBLOL sorteavam elencos com 96-98 de overall idênticos à T1 ou Gen.G.
+> [!IMPORTANT]
+> **Blindagem da Casa dos 90 (Exclusividade Asiática):**
+> - **A casa dos 90 (Desafiante) torna-se 100% exclusiva para LCK e LPL.**
+> - Na **LEC**, mesmo uma campanha lendária histórica (ex: Caps 2019 acumulando todos os prêmios possíveis) atinge no máximo **88-89 (Grão-Mestre)**.
+> - Na **LCS**, o teto histórico de lendas como Bjergsen e Doublelift fica em **83-84**.
+> - No **CBLOL**, craques históricos como Tinowns, Robo e BrTT no auge operam entre **78 e 80 (Mestre consolidado / Grão-Mestre de entrada)**.
 
 ### 3.3 Camada 3: Bônus de Premiações e Playoffs ($B_{awards}$)
-Adiciona o peso da consagração competitiva da temporada (integração E3b):
+Adiciona o peso da consagração competitiva da temporada com valores compactos e rigorosos para evitar qualquer inflação:
 
 | Categoria | Honraria | Bônus no OVR | Limite Máximo |
 | :--- | :--- | :--- | :--- |
-| **MVP** | Split MVP | **+3.0** | Apenas 1 por split |
-| **MVP** | Finals MVP | **+2.0** | Apenas 1 por split |
-| **All-Pro Team** | 1st All-Pro Team | **+2.0** | Não cumulativo com 2nd/3rd |
-| **All-Pro Team** | 2nd All-Pro Team | **+1.2** | Não cumulativo |
-| **All-Pro Team** | 3rd All-Pro Team | **+0.7** | Não cumulativo |
-| **Revelação** | Rookie of the Split | **+1.0** | Cumulativo com All-Pro |
-| **Playoffs** | Campeão do Split | **+2.5** | Para os 5 titulares |
-| **Playoffs** | Vice-Campeão | **+1.5** | Para os 5 titulares |
-| **Playoffs** | Semifinalista (Top 3-4) | **+0.8** | Para os 5 titulares |
+| **MVP** | Split MVP | **+2.0** | Apenas 1 por split |
+| **MVP** | Finals MVP | **+1.0** | Apenas 1 por split |
+| **All-Pro Team** | 1st All-Pro Team | **+1.5** | Não cumulativo com 2nd/3rd |
+| **All-Pro Team** | 2nd All-Pro Team | **+0.8** | Não cumulativo |
+| **All-Pro Team** | 3rd All-Pro Team | **+0.4** | Não cumulativo |
+| **Revelação** | Rookie of the Split | **+0.8** | Cumulativo com All-Pro |
+| **Playoffs** | Campeão do Split | **+1.5** | Para os 5 titulares |
+| **Playoffs** | Vice-Campeão | **+0.8** | Para os 5 titulares |
+| **Playoffs** | Semifinalista (Top 3-4) | **+0.4** | Para os 5 titulares |
 
-$$B_{awards} = \min\left(7.5, \sum b_{awards}\right)$$
-*(Trava anti-inflação: nenhum jogador pode acumular mais de +7.5 pontos de bônus direto).*
+$$B_{awards} = \min\left(4.5, \sum b_{awards}\right)$$
+*(Trava anti-inflação rígida: nenhum jogador pode acumular mais de +4.5 pontos de bônus).*
 
 ### 3.4 Camada 4: OVR Final e Distribuição dos 9 Elos
 O overall final consolidado é:
@@ -104,13 +105,13 @@ O overall final consolidado é:
 $$OVR_{v2} = \text{clamp}\left(OVR_{regional} + B_{awards}, 0.0, 99.0\right)$$
 
 #### Distribuição Alvo nos 9 Elos de League of Legends:
-- **Desafiante (91-100):** ~1.5% do total de cartas. Exclusivo para MVPs da LCK/LPL, campeões de splits tier 1 e lendas regionais com temporadas perfeitas.
-- **Grão-Mestre (81-90):** ~6.5%. Estrelas internacionais, 1st All-Pros das ligas maiores e campeões dominantes de ligas emergentes.
-- **Mestre (71-80):** ~18%. Titulares consolidados de playoffs, All-Pros secundários e destaques estáveis.
-- **Esmeralda (61-70):** ~26%. Titulares médios superiores e veteranos consistentes.
-- **Platina (51-60):** ~25%. Titulares padrão de meio de tabela.
-- **Ouro (41-50):** ~15%. Titulares de equipes de lanterna ou novatos em adaptação.
-- **Prata / Bronze / Ferro (0-40):** ~8%. Reservas emergenciais, jogadores com baixíssimo número de partidas ou desempenho estatístico severamente abaixo da média.
+- **Desafiante (91-100):** ~1.0% do total de cartas. **Exclusivo para a elite asiática (LCK e LPL)** com campanhas de título e MVPs mundiais.
+- **Grão-Mestre (81-90):** ~5.5%. Estrelas e campeões da LEC, campeões de pico da LCS e titulares regulares de topo da LCK/LPL.
+- **Mestre (71-80):** ~18%. Campeões e MVPs do CBLOL, titulares de playoffs da LEC/LCS e elenco intermediário da Ásia.
+- **Esmeralda (61-70):** ~28%. Titulares regulares médios do CBLOL e LCS, meio de tabela europeu.
+- **Platina (51-60):** ~25%. Jogadores de rotação e equipes da parte de baixo da tabela em ligas ocidentais.
+- **Ouro (41-50):** ~15%. Jogadores com métricas abaixo da média ou equipes lanternas.
+- **Prata / Bronze / Ferro (0-40):** ~7.5%. Reservas emergenciais com amostragem reduzida ou atuações muito fracas.
 
 ---
 
