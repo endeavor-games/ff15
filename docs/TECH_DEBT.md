@@ -240,6 +240,16 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - `tournament_simulator.py`: import de `GameResult` verificado contra o linter `ruff` como estritamente necessário para anotação de tipo de `build_manager_narrative_log`.
 
 
+### TD-UI-HEX — Reformulação Visual Hextech & Identidade LoL — RESOLVIDO
+- **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/`.
+- **Implementado:** 
+  1. Sistema unificado dos 9 Elos oficiais do LoL por faixa de Overall 0–100 (`frontend/lib/tiers.ts`: Ferro, Bronze, Prata, Ouro, Platina, Esmeralda, Mestre, Grão-Mestre, Desafiante) com cores, bordas, medalhões e glows.
+  2. Módulo de bandeiras de países (`frontend/lib/flags.ts`) mapeando códigos e nomes para emojis em cards e tabelas.
+  3. Enriquecimento de cards de jogadores no backend com nacionalidade (`country`) a partir de `Player.country`.
+  4. Redesign do `PlayerCard` no estilo híbrido (moldura Loading Screen do LoL + medalhão de Overall chanfrado 3D de TCG + emblema central de lane com aura).
+  5. Remodelação da `NavBar` no estilo do cliente oficial do LoL com abas diretas para Modo Manager, Simulador Rápido e Ligas Oficiais, com remoção do indicador técnico de API para total imersão.
+  6. Badges dos 9 elos integrados na Fase de Grupos, Chave de Playoffs e Modal de Partidas do Mundial.
+
 ### TD-M3-FE — Frontend, Mecânica de Draft por Rodadas e UI Runeterra — RESOLVIDO
 - **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/` + `interfaces/api/`.
 - **Implementado:** Mecânica de 5 rodadas com 5 cartas por rodada e re-roll global determinístico (`draft_round_hand`), orquestrado por `RunService` e exposto em `POST /runs/{id}/pick` e `POST /runs/{id}/reroll`. Frontend completo com Summoner's Rift tático (`RiftBoard`), cards (`PlayerCard`), gaveta de rodada (`DraftHand`), fechamento de elenco com química (`RosterLockedView`), hub de simulação (`MatchViewer`) e explorador de ligas (`Standings` e `Bracket`).

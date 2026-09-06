@@ -28,6 +28,7 @@ execução SDD própria.
 | **M1** | Overall por carta (Modo Manager) | ✅ | `*-card-overalls` (parte) / `*-manager-*` |
 | **M2** | Run & draft backend + adiantamento de frontend | ✅ | `*-manager-run-draft`, `*-frontend-manager-draft` |
 | **M3** | Torneio da run (Mundial dos Campeões: grupos MD1 + playoff MD3/MD5) | ✅ | `*-manager-tournament` |
+| **UI** | **Reformulação Visual Hextech & Identidade LoL (9 Elos, PlayerCard híbrido, NavBar LoL Client)** | ✅ | `*-hextech-ui-redesign` |
 | **M4** | Sala de troféus / histórico de carreira / polimentos pós-torneio | ⏳ | — |
 
 ### D-b — o que ficou pendente
@@ -54,7 +55,7 @@ de produto, não bloqueio técnico). D-b e E3b resgatados pra fila em
 
 1. **E3a** — ETL Leaguepedia bio. ✅ (concluído e integrado). Resolveu TD-24 e TD-2.
 2. **E3b** — ETL Leaguepedia prêmios + colocação. ✅ (concluído e integrado). Resolveu TD-25 e TD-6.
-3. **Polimentos do Torneio Manager (M3) + Novo Mapa do Summoner's Rift:** Em andamento ⏳ (TD-M3-1, TD-M3-2 e novo mapa `rift.png`).
+3. **Polimentos do Torneio Manager (M3) + Mapa Rift + Reformulação Visual Hextech:** ✅ (concluído: TD-M3-1, TD-M3-2, mapa de alta resolução, 9 Elos por Overall, PlayerCard híbrido Loading/TCG, bandeiras de país e NavBar LoL Client).
 4. **Rating v2** — ponderação por liga + critérios novos + pesos flexíveis + bônus de premiação. Mapeado em `docs/TECH_DEBT.md → ### Rating v2 — mapeamento`. Sem spec.
 5. **D-b** — torneio internacional / cross-região. Sem spec. Posição na fila a combinar.
 6. **M4** — sala de troféus / histórico / polimentos.
@@ -68,27 +69,23 @@ de fila.
 
 ### Estética & UX — visual League of Legends
 
-- **Aprofundar o design LoL do site.** Referências:
-  - https://github.com/doceazedo/hextech-css
-  - https://github.com/craftersmine/Ui.League
-  - https://github.com/danmatlam/league-of-legends
-  - https://github.com/Aaron-Lim00/LOLdle
-- **Imagens que remetam ao universo Runeterra** — splash arts, paisagens/backgrounds padrão, ícones. Aproximar a UX do jogo.
-- **Bordas / molduras de elo por faixa de Overall** (player e time):
-  | Elo | Faixa de Overall |
-  |---|---|
-  | Ferro | 0–20 |
-  | Bronze | 21–30 |
-  | Prata | 31–40 |
-  | Ouro | 41–50 |
-  | Platina | 51–60 |
-  | Esmeralda | 61–70 |
-  | Mestre | 71–80 |
-  | Grandmaster | 81–90 |
-  | Challenger | 91–100 |
-- **Chaveamento e fase de grupos mais dinâmicos e visuais** — animações, estruturas mais envolventes.
-- **Melhorar o visual e a estrutura do mapa do Summoner's Rift** (`RiftBoard`).
-- **Fotos** — times, jogadores, bandeiras de nacionalidade, logos de liga. Agrega muito à UX.
+- **Aprofundar o design LoL do site.** Referências: `hextech-css`, `Ui.League`, `league-of-legends`, `LOLdle`. ✅ (Entregue: botões chanfrados Hextech, filigranas, runic glows, topbar LoL Client com abas).
+- **Bordas / molduras de elo por faixa de Overall** (player e time): ✅ (Entregue: `frontend/lib/tiers.ts` com os 9 Elos oficiais).
+  | Elo | Faixa de Overall | Status |
+  |---|---|---|
+  | Ferro | 0–20 | ✅ Implementado |
+  | Bronze | 21–30 | ✅ Implementado |
+  | Prata | 31–40 | ✅ Implementado |
+  | Ouro | 41–50 | ✅ Implementado |
+  | Platina | 51–60 | ✅ Implementado |
+  | Esmeralda | 61–70 | ✅ Implementado |
+  | Mestre | 71–80 | ✅ Implementado |
+  | Grandmaster | 81–90 | ✅ Implementado |
+  | Challenger | 91–100 | ✅ Implementado |
+- **PlayerCard Híbrido (Loading Screen + TCG Tático):** ✅ (Entregue: medalhão de OVR, gema/emblema central de lane com aura, bandeiras de país do jogador, filigranas LoL).
+- **Navegação Global LoL Client:** ✅ (Entregue: abas unificadas conectando Modo Manager, Simulador Rápido e Ligas Oficiais, com remoção do indicador invasivo de API).
+- **Melhorar o visual e a estrutura do mapa do Summoner's Rift** (`RiftBoard`): ✅ (Entregue: mapa em alta resolução 4K sem labels redundantes).
+- **Fotos e Assets adicionais:** ⏳ (Bandeiras de país entregues via `flags.ts`; fotos de times/logos de ligas futuros).
 
 ### Dados
 
