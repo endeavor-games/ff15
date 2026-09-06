@@ -110,7 +110,7 @@ export function RiftBoard({
             } ${onSlotClick ? "cursor-pointer" : ""}`}
             title={`Posição ${config.label}: ${
               slot.picked
-                ? `${slot.picked.handle} (${Math.round(slot.picked.overall)})`
+                ? `${slot.picked.handle}${typeof slot.picked.overall === "number" ? ` (${Math.round(slot.picked.overall)})` : ""}`
                 : "Posição em aberto para contratação"
             }`}
           >

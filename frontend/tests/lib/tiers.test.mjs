@@ -50,3 +50,14 @@ test("getRankedTier lida com limites e valores decimais/arredondados", () => {
   assert.equal(getRankedTier(89.4).id, "GRANDMASTER");
   assert.equal(getRankedTier(89.6).id, "CHALLENGER");
 });
+
+test("getRankedTier lida graciosamente com overall nulo ou indefinido (Blind Draft)", () => {
+  const blindNull = getRankedTier(null);
+  assert.equal(blindNull.id, "BLIND");
+  assert.equal(blindNull.label, "Às Cegas");
+
+  const blindUndef = getRankedTier(undefined);
+  assert.equal(blindUndef.id, "BLIND");
+  assert.equal(blindUndef.label, "Às Cegas");
+});
+

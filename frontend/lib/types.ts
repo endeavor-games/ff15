@@ -1,10 +1,29 @@
 export type Role = "TOP" | "JUNGLE" | "MID" | "ADC" | "SUPPORT";
 
+export type RunDifficulty = "normal" | "challenger";
+
+export interface GameActNarrative {
+  phase: "early" | "mid" | "late";
+  title: string;
+  description: string;
+}
+
+export interface GameNarrative {
+  game_number: number;
+  winner_name: string;
+  loser_name: string;
+  duration_min: number;
+  kills_winner: number;
+  kills_loser: number;
+  mvp_handle?: string | null;
+  acts: GameActNarrative[];
+}
+
 export interface Card {
   player_season_id: number;
   handle: string;
   role: Role;
-  overall: number;
+  overall?: number | null;
   cohort_size: number;
   team_name: string;
   season_year: number;
@@ -30,6 +49,7 @@ export interface Run {
   id: number;
   seed: number;
   status: RunStatus;
+  difficulty?: RunDifficulty;
   round: number;
   rerolls_remaining: number;
   slots: Slot[];
@@ -40,6 +60,7 @@ export interface RunSummary {
   id: number;
   seed: number;
   status: string;
+  difficulty?: RunDifficulty;
   created_at: string;
 }
 
@@ -68,6 +89,7 @@ export interface SimulatedMatch {
   chemistry_modifier_b: number;
   games: GameOut[];
   narrative_log: string[];
+  games_narrative?: GameNarrative[];
 }
 
 export interface Season {
@@ -161,6 +183,7 @@ export interface TournamentMatch {
   score_a: number;
   score_b: number;
   narrative_log?: string[] | null;
+  games_narrative?: GameNarrative[] | null;
 }
 
 export type GroupMatch = TournamentMatch;

@@ -1,4 +1,5 @@
 export type RankedTierId =
+  | "BLIND"
   | "IRON"
   | "BRONZE"
   | "SILVER"
@@ -25,6 +26,20 @@ export interface RankedTierConfig {
 }
 
 export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
+  BLIND: {
+    id: "BLIND",
+    label: "Às Cegas",
+    minOverall: 0,
+    maxOverall: 0,
+    color: "#78716c",
+    badgeBg: "bg-lol-stone-850",
+    badgeText: "text-lol-stone-300",
+    badgeBorder: "border-lol-stone-600/60",
+    cardBorder: "border-lol-stone-600/60",
+    cardGlow: "shadow-[0_0_15px_rgba(100,100,100,0.2)]",
+    medalBg: "from-lol-stone-700 via-lol-stone-800 to-lol-stone-900",
+    medalText: "text-lol-stone-200",
+  },
   IRON: {
     id: "IRON",
     label: "Ferro",
@@ -153,9 +168,14 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
 };
 
-export function getRankedTier(overall: number): RankedTierConfig {
+export function getRankedTier(
+  overall: number | null | undefined
+): RankedTierConfig {
+  if (overall === null || overall === undefined || Number.isNaN(overall)) {
+    return RANKED_TIERS.BLIND;
+  }
   const rounded = Math.round(overall);
-  if (Number.isNaN(rounded) || rounded < 20) return RANKED_TIERS.IRON;
+  if (rounded < 20) return RANKED_TIERS.IRON;
   if (rounded < 30) return RANKED_TIERS.BRONZE;
   if (rounded < 40) return RANKED_TIERS.SILVER;
   if (rounded < 50) return RANKED_TIERS.GOLD;

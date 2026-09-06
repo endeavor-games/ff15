@@ -189,7 +189,7 @@ export const PlayerCard = React.memo(function PlayerCard({
               isChallenger ? "shadow-[0_0_8px_rgba(0,240,255,0.7)]" : "shadow-sm"
             }`}
           >
-            {Math.round(card.overall)}
+            {typeof card.overall === "number" ? Math.round(card.overall) : "?"}
           </span>
         </div>
 
@@ -257,24 +257,15 @@ export const PlayerCard = React.memo(function PlayerCard({
         }`}
       />
 
-      {/* Top Header: Role Badge + Ranked Tier Badge + Overall Medal */}
+      {/* Top Header: Role Badge + Overall Medal */}
       <div className="relative z-10">
         <div className="flex items-start justify-between gap-1.5">
-          <div className="flex flex-col space-y-0.5">
-            <div className="flex items-center gap-1 flex-wrap">
-              <span
-                className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[11px] font-cinzel font-bold border tracking-wider uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
-              >
-                <RoleIcon role={card.role} className="w-3 h-3" />
-                <span>{ROLE_ACRONYMS[card.role]}</span>
-              </span>
-              <span
-                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-cinzel font-black border tracking-widest uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
-              >
-                {tier.label.toUpperCase()}
-              </span>
-            </div>
-          </div>
+          <span
+            className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[11px] font-cinzel font-bold border tracking-wider uppercase ${tier.badgeBorder} ${tier.badgeBg} ${tier.badgeText}`}
+          >
+            <RoleIcon role={card.role} className="w-3 h-3" />
+            <span>{ROLE_ACRONYMS[card.role]}</span>
+          </span>
 
           {/* Overall Medal: 3D styled bevel badge */}
           <div
@@ -288,7 +279,7 @@ export const PlayerCard = React.memo(function PlayerCard({
               OVR
             </span>
             <span className="text-lg sm:text-xl font-cinzel font-black tracking-tight leading-none drop-shadow">
-              {Math.round(card.overall)}
+              {typeof card.overall === "number" ? Math.round(card.overall) : "?"}
             </span>
           </div>
         </div>
@@ -359,17 +350,6 @@ export const PlayerCard = React.memo(function PlayerCard({
             {card.region_code}
           </span>
         </div>
-
-        {/* Extended detail for Large variant */}
-        {isLarge && card.cohort_size > 0 && (
-          <div className="text-[9px] font-cinzel text-lol-gold-300/70">
-            Amostra:{" "}
-            <span className="text-lol-gold-100 font-mono font-semibold">
-              {card.cohort_size}
-            </span>{" "}
-            jogadores
-          </div>
-        )}
 
         {/* Interactive Pick Action */}
         {onPick && !disabled && (

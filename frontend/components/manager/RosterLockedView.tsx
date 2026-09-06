@@ -41,7 +41,7 @@ export function RosterLockedView({
   const avgOverall =
     pickedCards.length > 0
       ? (
-          pickedCards.reduce((acc, c) => acc + c.overall, 0) /
+          pickedCards.reduce((acc, c) => acc + (c.overall ?? 0), 0) /
           pickedCards.length
         ).toFixed(1)
       : "0.0";
@@ -49,7 +49,7 @@ export function RosterLockedView({
   // 2. Top Overall / MVP
   const mvpCard =
     pickedCards.length > 0
-      ? [...pickedCards].sort((a, b) => b.overall - a.overall)[0]
+      ? [...pickedCards].sort((a, b) => (b.overall ?? 0) - (a.overall ?? 0))[0]
       : null;
 
   // 3. Synergy analysis (Team and Region clustering)
@@ -194,7 +194,7 @@ export function RosterLockedView({
                   {mvpCard.handle}
                 </span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-cinzel font-bold bg-lol-gold-500/30 text-lol-gold-100 border border-lol-gold-400/50">
-                  {ROLE_ACRONYMS[mvpCard.role]} • {Math.round(mvpCard.overall)}
+                  {ROLE_ACRONYMS[mvpCard.role]} • {Math.round(mvpCard.overall ?? 0)}
                 </span>
               </div>
             ) : (

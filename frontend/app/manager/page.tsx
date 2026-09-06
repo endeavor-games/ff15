@@ -566,7 +566,7 @@ export default function ManagerPage() {
                         </div>
                         {isFilled && s.picked && (
                           <div className="text-[10px] font-cinzel font-bold text-lol-gold-200">
-                            {Math.round(s.picked.overall)}
+                            {typeof s.picked.overall === "number" ? Math.round(s.picked.overall) : "?"}
                           </div>
                         )}
                       </div>
