@@ -639,6 +639,74 @@ REAL_ROSTERS: dict[str, dict[str, dict[Role, dict]]] = {
     "CBLOL": _CBLOL_ROSTERS,
 }
 
+REAL_ROSTERS_BY_YEAR: dict[int, dict[str, dict[str, dict[Role, dict]]]] = {
+    2023: {
+        "LCK": {
+            **_LCK_ROSTERS,
+            "GEN": {
+                Role.TOP: {"handle": "Doran", "real_name": "Choi Hyeon-joon", "country": "KR", "birth_year": 2000, "debut_year": 2019, "archetype": "mediano"},
+                Role.JUNGLE: {"handle": "Peanut", "real_name": "Han Wang-ho", "country": "KR", "birth_year": 1998, "debut_year": 2015, "archetype": "carry"},
+                Role.MID: {"handle": "Chovy", "real_name": "Jeong Ji-hoon", "country": "KR", "birth_year": 2001, "debut_year": 2018, "archetype": "carry"},
+                Role.ADC: {"handle": "Peyz", "real_name": "Kim Su-hwan", "country": "KR", "birth_year": 2005, "debut_year": 2023, "archetype": "carry"},
+                Role.SUPPORT: {"handle": "Delight", "real_name": "Yoo Hwan-joong", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "carry"},
+            },
+            "KT": {
+                Role.TOP: {"handle": "Kiin", "real_name": "Kim Gi-in", "country": "KR", "birth_year": 1999, "debut_year": 2017, "archetype": "carry"},
+                Role.JUNGLE: {"handle": "Cuzz", "real_name": "Mun U-chan", "country": "KR", "birth_year": 1999, "debut_year": 2017, "archetype": "mediano"},
+                Role.MID: {"handle": "Bdd", "real_name": "Gwak Bo-seong", "country": "KR", "birth_year": 1999, "debut_year": 2016, "archetype": "carry"},
+                Role.ADC: {"handle": "Aiming", "real_name": "Kim Ha-ram", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
+                Role.SUPPORT: {"handle": "Lehends", "real_name": "Son Si-woo", "country": "KR", "birth_year": 1998, "debut_year": 2016, "archetype": "carry"},
+            },
+        },
+        "LEC": _LEC_ROSTERS,
+        "LPL": _LPL_ROSTERS,
+        "LTA-N": _LTAN_ROSTERS,
+        "LCS": _LTAN_ROSTERS,
+        "CBLOL": {
+            **_CBLOL_ROSTERS,
+            "PNG": {
+                Role.TOP: {"handle": "Wizer", "real_name": "Choi Eui-seok", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
+                Role.JUNGLE: {"handle": "Cariok", "real_name": "Marcos Santos", "country": "BR", "birth_year": 1999, "debut_year": 2018, "archetype": "carry"},
+                Role.MID: {"handle": "dyNquedo", "real_name": "Matheus Rossini", "country": "BR", "birth_year": 1997, "debut_year": 2016, "archetype": "carry"},
+                Role.ADC: {"handle": "Bvoy", "real_name": "Ju Yeong-hoon", "country": "KR", "birth_year": 1997, "debut_year": 2016, "archetype": "carry"},
+                Role.SUPPORT: {"handle": "Damage", "real_name": "Yan Neves", "country": "BR", "birth_year": 2000, "debut_year": 2018, "archetype": "mediano"},
+            },
+            "LOUD": {
+                Role.TOP: {"handle": "Robo", "real_name": "Leonardo Souza", "country": "BR", "birth_year": 1998, "debut_year": 2015, "archetype": "carry"},
+                Role.JUNGLE: {"handle": "Croc", "real_name": "Park Jong-hoon", "country": "KR", "birth_year": 1998, "debut_year": 2017, "archetype": "carry"},
+                Role.MID: {"handle": "Tinowns", "real_name": "Thiago Sartori", "country": "BR", "birth_year": 1997, "debut_year": 2014, "archetype": "carry"},
+                Role.ADC: {"handle": "Route", "real_name": "Moon Geom-su", "country": "KR", "birth_year": 1999, "debut_year": 2017, "archetype": "carry"},
+                Role.SUPPORT: {"handle": "Ceos", "real_name": "Denilson Oliveira", "country": "BR", "birth_year": 1999, "debut_year": 2017, "archetype": "carry"},
+            },
+        },
+    },
+    2024: REAL_ROSTERS,
+    2025: {
+        "LCK": {
+            **_LCK_ROSTERS,
+            "T1": {
+                Role.TOP: {"handle": "Doran", "real_name": "Choi Hyeon-joon", "country": "KR", "birth_year": 2000, "debut_year": 2019, "archetype": "mediano"},
+                Role.JUNGLE: {"handle": "Oner", "real_name": "Mun Hyeon-jun", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "carry"},
+                Role.MID: {"handle": "Faker", "real_name": "Lee Sang-hyeok", "country": "KR", "birth_year": 1996, "debut_year": 2013, "archetype": "carry"},
+                Role.ADC: {"handle": "Gumayusi", "real_name": "Lee Min-hyeong", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "carry"},
+                Role.SUPPORT: {"handle": "Keria", "real_name": "Ryu Min-seok", "country": "KR", "birth_year": 2002, "debut_year": 2020, "archetype": "carry"},
+            },
+            "HLE": {
+                Role.TOP: {"handle": "Zeus", "real_name": "Choi Woo-je", "country": "KR", "birth_year": 2004, "debut_year": 2021, "archetype": "carry"},
+                Role.JUNGLE: {"handle": "Peanut", "real_name": "Han Wang-ho", "country": "KR", "birth_year": 1998, "debut_year": 2015, "archetype": "carry"},
+                Role.MID: {"handle": "Zeka", "real_name": "Kim Geon-woo", "country": "KR", "birth_year": 2002, "debut_year": 2020, "archetype": "carry"},
+                Role.ADC: {"handle": "Viper", "real_name": "Park Do-hyeon", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
+                Role.SUPPORT: {"handle": "Delight", "real_name": "Yoo Hwan-joong", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "carry"},
+            },
+        },
+        "LEC": _LEC_ROSTERS,
+        "LPL": _LPL_ROSTERS,
+        "LTA-N": _LTAN_ROSTERS,
+        "LCS": _LTAN_ROSTERS,
+        "CBLOL": _CBLOL_ROSTERS,
+    },
+}
+
 # Pool de pro-players reservas / free agents conhecidos para rotação e churn
 REAL_FREE_AGENTS: dict[Role, list[dict]] = {
     Role.TOP: [
