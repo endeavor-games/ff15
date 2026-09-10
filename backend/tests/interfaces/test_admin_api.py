@@ -3,17 +3,41 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+import interfaces.api.routers.admin as admin_router
 from interfaces.api.main import app
+from src.shared_kernel.config import Settings
 
 pytestmark = pytest.mark.db
 client = TestClient(app)
-AUTH_HEADER = {"X-Admin-Token": "ff15-admin-dev"}
+
+_TOKEN = "test-admin-secret"
+AUTH_HEADER = {"X-Admin-Token": _TOKEN}
+
+
+@pytest.fixture(autouse=True)
+def _configured_admin_token(monkeypatch):
+    monkeypatch.setattr(
+        admin_router, "get_settings", lambda: Settings(admin_token=_TOKEN, _env_file=None)
+    )
+
+
+def test_admin_fails_closed_when_token_unset(monkeypatch):
+    monkeypatch.setattr(
+        admin_router, "get_settings", lambda: Settings(admin_token=None, _env_file=None)
+    )
+    res = client.get("/admin/config/rarity", headers={"X-Admin-Token": "qualquer-coisa"})
+    assert res.status_code == 503
 
 
 def test_admin_endpoints_require_token():
     res = client.get("/admin/config/rarity")
     assert res.status_code == 401
     assert "inválida" in res.json()["detail"].lower()
+
+
+def test_admin_endpoints_reject_wrong_token():
+    res = client.get("/admin/config/rarity", headers={"X-Admin-Token": "errado"})
+    assert res.status_code == 401
 
 
 def test_admin_rarity_get_and_put():
@@ -55,9 +79,9 @@ def test_admin_rating_get_and_put():
             "spread_scale": 60.0,
             "lck_multiplier": 1.10,
             "lpl_multiplier": 0.98,
-            "lec_multiplier": 1.00,
-            "lcs_multiplier": 1.00,
-            "cblol_multiplier": 1.00,
+            "lec_multiplier": 0.80,
+            "lcs_multiplier": 0.68,
+            "cblol_multiplier": 0.58,
             "max_accolade_bonus": 2.0,
         },
         headers=AUTH_HEADER,

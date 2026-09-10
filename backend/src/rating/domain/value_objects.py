@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 from src.shared_kernel.value_objects import Role
 
@@ -49,9 +50,6 @@ class TeamOverall:
         else:
             mean_value = 0.0
         return cls(team_season_id, dict(role_overalls), Overall(mean_value))
-
-
-from enum import Enum
 
 
 class AccoladeType(str, Enum):

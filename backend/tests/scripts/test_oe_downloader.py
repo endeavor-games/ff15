@@ -1,6 +1,7 @@
 from pathlib import Path
-from unittest.mock import patch, MagicMock
-from scripts.etl_oracles_elixir.download import get_target_csv_path, get_download_url, download_csv
+from unittest.mock import MagicMock, patch
+
+from scripts.etl_oracles_elixir.download import download_csv, get_download_url, get_target_csv_path
 
 
 def test_get_target_csv_path():

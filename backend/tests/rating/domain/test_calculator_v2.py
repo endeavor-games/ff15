@@ -5,8 +5,6 @@ import pytest
 
 from src.rating.domain.calculator_v2 import (
     ANCHOR_OVR,
-    DEFAULT_LEAGUE_FACTOR,
-    LEAGUE_FACTORS,
     MAX_ACCOLADE_BONUS,
     OverallCalculatorV2,
 )

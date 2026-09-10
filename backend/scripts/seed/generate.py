@@ -20,7 +20,7 @@ from scripts.seed.real_data import (
     REAL_TEAMS,
 )
 from src.rating.domain.services import GLOBAL_BASELINE, METRICS
-from src.shared_kernel.value_objects import ChampionClass, DataSource, Role
+from src.shared_kernel.value_objects import DataSource, Role
 
 ROLES: tuple[Role, ...] = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
 ARCHETYPES = ("carry", "mediano", "fraco")

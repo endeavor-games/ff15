@@ -79,12 +79,12 @@ def test_tournament_repo_get_player_roster_data_empty_or_missing(db_session):
 
 
 def test_tournament_repo_sample_opponents_unique_franchises(db_session):
+    from datetime import date
+
+    from src.performance.domain.entities import PlayerSeasonProfile
     from src.rating.domain.entities import TeamSeasonOverall
     from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
-    from src.performance.domain.entities import PlayerSeasonProfile
     from src.shared_kernel.value_objects import Role
-
-    from datetime import date
 
     # Setup region, league, seasons
     reg = Region(id=901, code="LCK", name="LCK")
@@ -159,11 +159,12 @@ def test_tournament_repo_sample_opponents_unique_franchises(db_session):
 
 
 def test_tournament_repo_sample_opponents_unique_team_names_and_codes(db_session):
+    from datetime import date
+
+    from src.performance.domain.entities import PlayerSeasonProfile
     from src.rating.domain.entities import TeamSeasonOverall
     from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
-    from src.performance.domain.entities import PlayerSeasonProfile
     from src.shared_kernel.value_objects import Role
-    from datetime import date
 
     reg1 = Region(id=981, code="CBLOL", name="CBLOL")
     reg2 = Region(id=982, code="LLA", name="LLA")

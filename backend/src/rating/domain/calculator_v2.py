@@ -16,6 +16,7 @@ Pilares:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+
 from scipy.stats import norm
 
 from src.rating.domain.services import (
@@ -25,6 +26,7 @@ from src.rating.domain.services import (
 )
 from src.rating.domain.value_objects import AccoladeType, OverallV2
 from src.shared_kernel.value_objects import Role
+
 
 @dataclass(frozen=True)
 class RatingV2Config:

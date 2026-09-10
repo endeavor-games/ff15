@@ -9,7 +9,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://ff15:ff15@localhost:5432/ff15"
     riot_api_key: str | None = None
-    admin_token: str = "ff15-admin-dev"
+    admin_token: str | None = None
 
 
 @lru_cache

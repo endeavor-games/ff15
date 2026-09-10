@@ -1,12 +1,13 @@
 import re
+
 import pytest
 from sqlalchemy import select
 
+from scripts.recompute_card_overalls.__main__ import run as run_recompute_cards
+from scripts.recompute_ratings.__main__ import run as run_recompute_ratings
 from scripts.seed.config import DEFAULT_CONFIG
 from scripts.seed.generate import generate
 from scripts.seed.load import load
-from scripts.recompute_card_overalls.__main__ import run as run_recompute_cards
-from scripts.recompute_ratings.__main__ import run as run_recompute_ratings
 from src.performance.domain.entities import Champion, PlayerSeasonProfile
 from src.rating.domain.entities import PlayerSeasonOverall
 from src.roster.domain.entities import Player, Team

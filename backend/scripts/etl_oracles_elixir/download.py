@@ -1,9 +1,8 @@
 """Utilitário de download de dados oficiais de partidas da Oracle's Elixir."""
 from __future__ import annotations
 
-from pathlib import Path
 import urllib.request
-
+from pathlib import Path
 
 OE_BASE_URL = "https://oracleselixir-downloadable-match-data.s3-us-west-2.amazonaws.com"
 

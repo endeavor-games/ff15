@@ -81,10 +81,9 @@ def test_cards_by_ids_hydrates(db_session):
 
 def test_pool_for_role_excludes_synthetic_when_requested(db_session):
     _seed_and_rate(db_session)
-    from src.rating.domain.entities import PlayerSeasonOverall
-    from src.roster.domain.entities import Player
     from src.performance.domain.entities import PlayerSeasonProfile
-    from src.roster.domain.entities import TeamSeason
+    from src.rating.domain.entities import PlayerSeasonOverall
+    from src.roster.domain.entities import Player, TeamSeason
 
     repo = SqlAlchemyCardPoolRepo(db_session)
     ts_id = db_session.scalar(select(TeamSeason.id).limit(1))

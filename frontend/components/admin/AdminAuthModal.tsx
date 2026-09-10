@@ -54,7 +54,7 @@ export function AdminAuthModal({ onSuccess }: AdminAuthModalProps) {
             </label>
             <input
               type="password"
-              placeholder="Ex: ff15-admin-dev"
+              placeholder="Cole a chave administrativa"
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded bg-lol-stone-950 border border-lol-stone-700 text-lol-gold-100 placeholder-lol-stone-500 text-sm focus:outline-none focus:border-lol-gold-400 font-mono transition-colors"
@@ -77,7 +77,7 @@ export function AdminAuthModal({ onSuccess }: AdminAuthModalProps) {
           </button>
 
           <p className="text-[11px] text-lol-stone-400 text-center">
-            Padrão para desenvolvimento local: <code className="text-lol-gold-400">ff15-admin-dev</code>
+            Definida via <code className="text-lol-gold-400">ADMIN_TOKEN</code> no ambiente do servidor.
           </p>
         </form>
       </div>

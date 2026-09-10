@@ -21,6 +21,7 @@ from src.manager.domain.tournament import (
     from_dict,
     to_dict,
 )
+from src.shared_kernel.value_objects import Role
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
 from src.simulation.domain.services import ChemistryCalculator
 

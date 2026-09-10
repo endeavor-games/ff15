@@ -76,7 +76,6 @@ def test_build_log_has_game_lines_plus_summary():
 
 def test_build_games_narrative_generates_3_acts_per_game():
     from src.simulation.domain.narrative import (
-        GameActNarrative,
         GameNarrative,
         build_games_narrative,
     )
