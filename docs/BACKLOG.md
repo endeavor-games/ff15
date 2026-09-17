@@ -3,7 +3,7 @@
 Planejamento de alto nível. Débito técnico fino fica em `docs/TECH_DEBT.md`;
 specs e planos de execução em `docs/superpowers/`.
 
-Última atualização: 2026-09-06.
+Última atualização: 2026-09-17.
 
 ---
 
@@ -60,6 +60,92 @@ Priorização atualizada em 2026-09-06 conforme direcionamento do usuário (M4 e
 5. **Limpeza da Base de Dados / Purga de Dados Sintéticos:** ✅ (concluído: 100% campeões canônicos oficiais, elencos titulares históricos 2023-2025, pool ampliado de free agents e lendas reais, extirpação dos geradores sintéticos com bloqueio estrito, utilitário de download da Oracle's Elixir e suíte de integridade da base).
 6. **M4** — sala de troféus / histórico de carreira / polimentos pós-torneio do Manager. (Fase final).
 7. **D-b** — torneio internacional customizado ("Time Machine"). (Fase final).
+8. **Deploy** — infraestrutura de nuvem na Azure (arquitetura híbrida serverless + VM mínima). ⏳ Arquitetura fechada, execução não iniciada. Ver seção dedicada abaixo.
+
+---
+
+## Infraestrutura & Deploy — Azure
+
+Arquitetura de hospedagem fechada em 2026-09-17. Objetivo: caber dentro de
+um crédito anual de ~$100 — nota importante se for crédito tipo *Azure for
+Students*: é único/não recorrente, então vale replanejar quando acabar
+(reavaliar tiers free vs. pagos, ou migrar pra outro provedor).
+
+Arquitetura escolhida é híbrida: hospedagem 100% serverless da aplicação
+(frontend + backend) combinada com um banco auto-hospedado mínimo — em vez
+de (a) uma VM única carregando tudo, ou (b) Postgres como serviço PaaS
+gerenciado.
+
+### Componentes
+
+| Componente | Serviço Azure | Detalhe |
+|---|---|---|
+| Frontend (Next.js) | Azure Static Web App | tier free |
+| Backend (FastAPI) | Azure Container App | dentro da cota grátis de consumo |
+| Banco (PostgreSQL) | Container Docker + volume persistente numa VM **B2pts_v2** | Arm64, 2 vCPU, 1GB RAM; **sem IP público** — Container App acessa por dentro da mesma VNet |
+| DNS | Azure DNS zone | único item mantido fixo desde o início (base essencial, já confirmado) |
+
+### FinOps estimado (preços Azure, jul/2026)
+
+| Componente | Custo/mês |
+|---|---|
+| Static Web App | $0 |
+| Container App | $0 |
+| VM B2pts_v2 (banco) | $4,09 |
+| Disco de dados (20GB) | ~$1,50 |
+| Azure DNS zone | $0,50 |
+| **Total** | **~$6,09/mês → ~$73/ano** |
+
+### Alternativas descartadas (com números)
+
+- **VM única com tudo dentro** (x64 B2s, 2vCPU/4GB) + IP público + DNS →
+  ~$37/mês — mais caro que a arquitetura serverless pura, porque VM cobra
+  24/7 mesmo ociosa.
+- **2 VMs separadas** (app + banco, x64 B1ms cada) → ~$39/mês — overhead de
+  disco duplicado não compensa nessa escala.
+- **Banco como PaaS gerenciado** (Postgres Flexible Server B1ms) →
+  $12–$26/mês sozinho, dependendo da região (Brasil South é a mais cara).
+
+**Achado principal:** a alavanca de economia real não foi separar/juntar
+VMs — foi trocar a família da instância de x64 pra **Arm64 (série
+Bpsv2/Bpts_v2)**, mesma especificação por ~46% do preço. Exige imagens
+Docker multi-arch, já padrão nas imagens oficiais de Python/Node/Postgres —
+sem obstáculo real.
+
+### Persistência e backup do banco (sem serviço gerenciado)
+
+Volume Docker persistente separado do disco de SO. Backup via `pg_dump`
+agendado (cron) pra Azure Blob Storage (armazém frio, centavos/GB) —
+compensa a perda do backup automático que um PaaS daria.
+
+### IaC: Terraform (não Bicep)
+
+Escolha deliberada por portabilidade multi-cloud, caso o projeto precise
+migrar ou expandir pra outro provedor no futuro.
+
+### Fases de execução (planejamento, não iniciado)
+
+1. **Fundação** — Azure DNS zone (mantida fixa) + resource group + VNet.
+2. **Banco** — VM Arm64 B2pts_v2 sem IP público, disco de dados 20GB
+   anexado, container Postgres com volume persistente dentro da VNet.
+3. **Backend** — Azure Container App (FastAPI) na mesma VNet, acesso ao
+   banco por rede interna, variáveis de ambiente / secrets (`ADMIN_TOKEN`,
+   `RIOT_API_KEY` etc. via Container App secrets, não `.env` versionado).
+4. **Frontend** — Azure Static Web App (Next.js), tier free, apontando pro
+   backend do Container App.
+5. **Backup & observabilidade** — cron `pg_dump` → Azure Blob Storage
+   (tier frio); rotina de restore testada ao menos uma vez antes de
+   considerar "pronto".
+6. **DNS & TLS** — domínio apontado pra Static Web App + Container App,
+   certificados gerenciados pela plataforma.
+7. **IaC** — módulos Terraform cobrindo os passos 1–6; pipeline de CI/CD
+   (GitHub Actions) pra `terraform plan`/`apply`.
+8. **FinOps guard-rail** — budget alert configurado na assinatura Azure pra
+   avisar antes de estourar o crédito anual.
+
+Cada fase acima, quando priorizada pra execução, ganha spec + plano própria
+em `docs/superpowers/` seguindo o mesmo processo dos sub-projetos de
+aplicação (brainstorming → spec → plano → execução).
 
 ---
 
