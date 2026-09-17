@@ -1,18 +1,24 @@
-"""OverallCalculatorV2 — Cálculo do Rating v2 do FF15 com Âncora 65 e Descompressão do Topo.
+"""OverallCalculatorV2 — Cálculo do Rating v2 do FF15 com Âncora 70 e Descompressão do Topo.
 
 Pilares:
 1. Performance base (z-score com shrinkage bayesiano e descompressão por sigma_eff=0.65).
-2. Escala probabilística ancorada em 65.0 com amplitude 70.0.
-3. Fator de força de liga (League Tier Factor ancorado em 65.0):
-   - LCK: 1.00 (Teto 99.0) — Acesso pleno a Desafiante (91+)
-   - LPL: 0.94 (Teto 97.0) — Acesso pleno a Desafiante (91+)
+2. Escala probabilística ancorada em 70.0 com amplitude 60.0.
+3. Fator de força de liga (League Tier Factor ancorado em 70.0):
+   - LCK: 1.05 (Teto 99.0) — Acesso pleno a Desafiante (91+)
+   - LPL: 0.98 (Teto 98.0) — Acesso pleno a Desafiante (91+)
    - LEC: 0.76 (Teto 89.0) — Grão-Mestre e Mestre (Blindagem estrita < 90)
    - LCS: 0.65 (Teto 84.0) — Grão-Mestre e Mestre (Teto < 85)
-   - CBLOL: 0.56 (Teto 80.0) — Mestre e Esmeralda (Teto < 81)
-   - Outras / Wildcards: 0.48 (Teto 76.0) — Mestre e Esmeralda (Teto < 77)
-4. Bônus de premiações e títulos (trava máxima de 4.5).
+   - CBLOL: 0.56 (Teto 79.0) — Mestre e Esmeralda (Teto < 80)
+   - Outras / Wildcards: 0.48 (Teto 75.0) — Mestre e Esmeralda (Teto < 76)
+4. Bônus de premiações e títulos (trava máxima de 2.5).
 5. Limite garantido [0.0, Ceiling] — Desafiante (91+) 100% exclusivo para a Ásia.
-"""
+
+Os 5 fatores de liga + âncora/amplitude/trava-de-honrarias acima são o que o
+painel /admin persiste em `rating_v2_configs` (RatingV2Config) e o
+OverallCalculatorV2 de fato lê — ver `config` abaixo. Tetos regionais e o
+mapa de bônus por honraria (ACCOLADE_BONUSES) não são editáveis pelo painel
+de propósito: são a blindagem "Desafiante só pra Ásia", não um parâmetro de
+calibração fina."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -34,9 +40,9 @@ class RatingV2Config:
     spread_scale: float = 60.0
     lck_multiplier: float = 1.05
     lpl_multiplier: float = 0.98
-    lec_multiplier: float = 1.00
-    lcs_multiplier: float = 1.00
-    cblol_multiplier: float = 1.00
+    lec_multiplier: float = 0.76
+    lcs_multiplier: float = 0.65
+    cblol_multiplier: float = 0.56
     max_accolade_bonus: float = 2.5
 
 
@@ -46,16 +52,26 @@ ANCHOR_OVR: float = 70.0
 Z_SCALE_STD: float = 0.65
 SPREAD_SCALE: float = 60.0
 
-LEAGUE_FACTORS: dict[str, float] = {
-    "LCK": 1.05,
-    "LPL": 0.98,
-    "LEC": 0.76,
-    "LCS": 0.65,
-    "LTA-N": 0.65,
-    "CBLOL": 0.56,
-}
-
 DEFAULT_LEAGUE_FACTOR: float = 0.48
+
+
+def _league_factors(config: RatingV2Config) -> dict[str, float]:
+    """Fator de força por código de liga, derivado do RatingV2Config vigente
+    (persistido em rating_v2_configs / editável no painel /admin)."""
+    return {
+        "LCK": config.lck_multiplier,
+        "LPL": config.lpl_multiplier,
+        "LEC": config.lec_multiplier,
+        "LCS": config.lcs_multiplier,
+        "LTA-N": config.lcs_multiplier,
+        "CBLOL": config.cblol_multiplier,
+    }
+
+
+# Mantido pra compatibilidade de leitura externa (ex.: scripts, notebooks) —
+# reflete o DEFAULT_RATING_V2_CONFIG. O cálculo em compute() usa
+# _league_factors(self.config), não este dict.
+LEAGUE_FACTORS: dict[str, float] = _league_factors(DEFAULT_RATING_V2_CONFIG)
 
 REGIONAL_OVR_CEILINGS: dict[str, float] = {
     "LCK": 99.0,
@@ -86,9 +102,8 @@ MAX_ACCOLADE_BONUS: float = 2.5
 @dataclass
 class OverallCalculatorV2:
     base_calculator: OverallCalculator = field(default_factory=OverallCalculator)
-    anchor_ovr: float = ANCHOR_OVR
+    config: RatingV2Config = field(default_factory=lambda: DEFAULT_RATING_V2_CONFIG)
     z_scale_std: float = Z_SCALE_STD
-    spread_scale: float = SPREAD_SCALE
     default_league_factor: float = DEFAULT_LEAGUE_FACTOR
     default_ovr_ceiling: float = DEFAULT_OVR_CEILING
 
@@ -100,7 +115,8 @@ class OverallCalculatorV2:
         region_code: str = "DEFAULT",
         accolades: list[AccoladeType] | None = None,
     ) -> OverallV2:
-        """Calcula o Overall v2 descomprimindo z-scores, ancorando em 65 e modulando por liga."""
+        """Calcula o Overall v2 descomprimindo z-scores, ancorando em self.config.anchor_ovr
+        e modulando pelos fatores de liga de self.config."""
         weights = ROLE_WEIGHTS[role]
         weighted_z = 0.0
         for metric in METRICS:
@@ -111,22 +127,24 @@ class OverallCalculatorV2:
             z = (player_metrics[metric] - stats.mean) / std
             weighted_z += z * weights[metric]
 
+        anchor_ovr = self.config.anchor_ovr
+
         # 1. Descompressão do z-score composto
         z_comp = weighted_z / self.z_scale_std
 
-        # 2. Base ancorada em 65.0
+        # 2. Base ancorada em anchor_ovr
         prob = float(norm.cdf(z_comp))
-        base_ovr = self.anchor_ovr + (prob - 0.5) * self.spread_scale
+        base_ovr = anchor_ovr + (prob - 0.5) * self.config.spread_scale
 
-        # 3. Fator de força regional ancorado em 65.0
+        # 3. Fator de força regional ancorado em anchor_ovr
         reg = region_code.upper()
-        factor = LEAGUE_FACTORS.get(reg, self.default_league_factor)
+        factor = _league_factors(self.config).get(reg, self.default_league_factor)
         ceiling = REGIONAL_OVR_CEILINGS.get(reg, self.default_ovr_ceiling)
-        regional_ovr = self.anchor_ovr + (base_ovr - self.anchor_ovr) * factor
+        regional_ovr = anchor_ovr + (base_ovr - anchor_ovr) * factor
 
         # 4. Bônus de honrarias com trava anti-inflação
         raw_bonus = sum(ACCOLADE_BONUSES.get(acc, 0.0) for acc in (accolades or []))
-        awards_bonus = min(MAX_ACCOLADE_BONUS, round(raw_bonus, 2))
+        awards_bonus = min(self.config.max_accolade_bonus, round(raw_bonus, 2))
 
         # 5. Clamp estrito [0.0, ceiling]
         final_ovr = min(ceiling, max(0.0, regional_ovr + awards_bonus))

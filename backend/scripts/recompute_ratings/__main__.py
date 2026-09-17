@@ -15,6 +15,7 @@ from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
 from src.rating.infrastructure.sqlalchemy.overall_cache_repo import (
     SqlAlchemyOverallCacheRepo,
 )
+from src.rating.infrastructure.sqlalchemy.rating_repo import SqlAlchemyRatingConfigRepo
 from src.rating.infrastructure.sqlalchemy.team_season_directory import (
     SqlAlchemyTeamSeasonDirectory,
 )
@@ -30,6 +31,7 @@ def run(
         SqlAlchemyOverallCacheRepo(session),
         card_cache=SqlAlchemyCardOverallCacheRepo(session),
         version=version,
+        rating_config=SqlAlchemyRatingConfigRepo(session).get_config(),
     )
     return service.recompute(season_id)
 

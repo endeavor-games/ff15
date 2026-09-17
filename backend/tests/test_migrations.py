@@ -11,7 +11,7 @@ EXPECTED_TABLES = {
     "game_player_timeline_snapshots", "game_objectives",
     "team_season_overall", "player_season_overall", "league_runs", "external_identity",
     "manager_runs", "manager_run_slots", "manager_run_tournaments",
-    "awards", "player_awards",
+    "awards", "player_awards", "draft_rarity_configs", "rating_v2_configs",
 }
 
 

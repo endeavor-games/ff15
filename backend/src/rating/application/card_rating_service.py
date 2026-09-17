@@ -11,12 +11,15 @@ from datetime import UTC, datetime
 
 from src.performance.application.ports import PlayerSeasonRepository
 from src.rating.application.ports import CardDirectory, CardOverallCacheRepo
-from src.rating.domain.calculator_v2 import OverallCalculatorV2
+from src.rating.domain.calculator_v2 import (
+    DEFAULT_RATING_V2_CONFIG,
+    OverallCalculatorV2,
+    RatingV2Config,
+)
 from src.rating.domain.services import METRICS, OverallCalculator
 from src.shared_kernel.value_objects import Role
 
 _CALCULATOR = OverallCalculator()
-_CALCULATOR_V2 = OverallCalculatorV2()
 
 
 class PlayerSeasonNotFound(Exception):
@@ -56,10 +59,12 @@ class CardRatingService:
         player_seasons: PlayerSeasonRepository,
         directory: CardDirectory,
         cache: CardOverallCacheRepo,
+        rating_config: RatingV2Config | None = None,
     ) -> None:
         self._player_seasons = player_seasons
         self._directory = directory
         self._cache = cache
+        self._calculator_v2 = OverallCalculatorV2(config=rating_config or DEFAULT_RATING_V2_CONFIG)
 
     def recompute(
         self, season_id: int | None = None, version: int = 1
@@ -107,7 +112,7 @@ class CardRatingService:
                     ref = refs_by_id.get(ps_id)
                     region_code = ref.region_code if ref else "DEFAULT"
                     accs = accolades_map.get(ps_id, [])
-                    overall = _CALCULATOR_V2.compute(
+                    overall = self._calculator_v2.compute(
                         role,
                         ps.as_metrics_dict(),
                         cohort_metrics,

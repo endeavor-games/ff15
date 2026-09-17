@@ -20,6 +20,7 @@ from src.rating.infrastructure.sqlalchemy.card_directory import SqlAlchemyCardDi
 from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
     SqlAlchemyCardOverallCacheRepo,
 )
+from src.rating.infrastructure.sqlalchemy.rating_repo import SqlAlchemyRatingConfigRepo
 from src.shared_kernel.database import SessionLocal
 
 
@@ -30,6 +31,7 @@ def run(
         SqlAlchemyPlayerSeasonRepository(session),
         SqlAlchemyCardDirectory(session),
         SqlAlchemyCardOverallCacheRepo(session),
+        rating_config=SqlAlchemyRatingConfigRepo(session).get_config(),
     )
     return service.recompute(season_id, version=version)
 
