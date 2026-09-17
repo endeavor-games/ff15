@@ -227,6 +227,42 @@ def test_start_tournament_success(service_setup):
     assert len(state_data["standings"]["B"]) == 4
 
 
+def test_start_tournament_challenger_boosts_opponent_overalls(service_setup):
+    """Dificuldade Desafiante reforça os oponentes de fato, não só o draft
+    (E3a/M-review: 'Dificuldade & Torneio' era mentira até este fix)."""
+    service = service_setup["service"]
+    run = service_setup["run"]
+    run.difficulty = "challenger"
+
+    record = service.start_tournament(run.id)
+
+    opponents = [t for t in record.state_data["teams"] if t["id"] != 0]
+    assert len(opponents) == 7
+    # role_overalls mockado em 72.0 parelho; boost de 1.08 -> 77.8
+    assert all(t["overall"] == pytest.approx(77.8, abs=0.05) for t in opponents)
+
+    user_t = next(t for t in record.state_data["teams"] if t["id"] == 0)
+    assert user_t["overall"] == 80.0  # time do usuário nunca é reforçado
+
+
+def test_play_next_round_challenger_passes_opponent_boost_to_simulator(service_setup):
+    service = service_setup["service"]
+    run = service_setup["run"]
+    run.difficulty = "challenger"
+    service.start_tournament(run.id)
+
+    captured: dict = {}
+
+    def _factory(**kwargs):
+        captured.update(kwargs)
+        return service_setup["mock_sim"]
+
+    service._simulator_factory = _factory
+    service.play_next_round(run.id)
+
+    assert captured["opponent_boost"] == pytest.approx(1.08)
+
+
 def test_start_tournament_invalid_status(service_setup):
     service = service_setup["service"]
     run = service_setup["run"]

@@ -8,7 +8,10 @@ from dataclasses import dataclass
 import numpy as np
 
 from src.manager.application.ports import CardPoolRepo, RunRepo, TournamentRepo
-from src.manager.application.tournament_simulator import TournamentSimulator
+from src.manager.application.tournament_simulator import (
+    CHALLENGER_OPPONENT_BOOST,
+    TournamentSimulator,
+)
 from src.manager.domain.entities import ManagerRunTournament
 from src.manager.domain.tournament import (
     TournamentMatch,
@@ -92,6 +95,16 @@ def _calculate_team_overall(role_overalls: dict[Role, float]) -> float:
     return 0.0
 
 
+def _opponent_boost_for(difficulty: str) -> float:
+    return CHALLENGER_OPPONENT_BOOST if difficulty == "challenger" else 1.0
+
+
+def _boosted(role_overalls: dict[Role, float], boost: float) -> dict[Role, float]:
+    if boost == 1.0:
+        return role_overalls
+    return {role: value * boost for role, value in role_overalls.items()}
+
+
 class TournamentService:
     def __init__(
         self,
@@ -147,10 +160,11 @@ class TournamentService:
         opp_ids = self._tournaments.sample_opponent_team_seasons(count=7, seed=seed)
         if len(opp_ids) != 7:
             raise NotEnoughOpponents(len(opp_ids), 7)
+        opponent_boost = _opponent_boost_for(run.difficulty)
         opponents: list[TournamentTeam] = []
         for opp_id in opp_ids:
             label = self._strength_source.label(opp_id)
-            roles_ov = self._strength_source.role_overalls(opp_id)
+            roles_ov = _boosted(self._strength_source.role_overalls(opp_id), opponent_boost)
             avg_ov = _calculate_team_overall(roles_ov)
             roster = self._chemistry_source.roster(opp_id)
             chem = round(ChemistryCalculator().calculate_synergy_score(roster), 1)
@@ -210,12 +224,14 @@ class TournamentService:
                 for _ in range(5)
             ]
 
+        opponent_boost = _opponent_boost_for(run.difficulty)
         if self._simulator_factory is not None:
             simulator = self._simulator_factory(
                 user_overalls=user_overalls,
                 user_roster=user_roster,
                 base_strength=self._strength_source,
                 base_chemistry=self._chemistry_source,
+                opponent_boost=opponent_boost,
             )
         else:
             simulator = TournamentSimulator(
@@ -223,6 +239,7 @@ class TournamentService:
                 user_roster=user_roster,
                 base_strength=self._strength_source,
                 base_chemistry=self._chemistry_source,
+                opponent_boost=opponent_boost,
             )
 
         last_user_match: TournamentMatch | None = None
