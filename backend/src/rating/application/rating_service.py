@@ -10,7 +10,11 @@ from src.rating.application.ports import (
     OverallCacheRepo,
     TeamSeasonDirectory,
 )
-from src.rating.domain.calculator_v2 import OverallCalculatorV2
+from src.rating.domain.calculator_v2 import (
+    DEFAULT_RATING_V2_CONFIG,
+    OverallCalculatorV2,
+    RatingV2Config,
+)
 from src.rating.domain.entities import TeamSeasonOverall
 from src.rating.domain.services import (
     METRICS,
@@ -22,7 +26,6 @@ from src.rating.domain.value_objects import Overall, TeamOverall
 from src.shared_kernel.value_objects import Role
 
 _CALCULATOR = OverallCalculator()
-_CALCULATOR_V2 = OverallCalculatorV2()
 
 
 class TeamSeasonNotFound(Exception):
@@ -82,12 +85,14 @@ class RatingService:
         cache: OverallCacheRepo,
         card_cache: CardOverallCacheRepo | None = None,
         version: int = 2,
+        rating_config: RatingV2Config | None = None,
     ) -> None:
         self._player_seasons = player_seasons
         self._directory = directory
         self._cache = cache
         self._card_cache = card_cache
         self.version = version
+        self._calculator_v2 = OverallCalculatorV2(config=rating_config or DEFAULT_RATING_V2_CONFIG)
 
     def compute(self, team_season_id: int) -> TeamOverall:
         ref = self._directory.resolve(team_season_id)
@@ -114,7 +119,7 @@ class RatingService:
             }
             if self.version == 2:
                 region_code = getattr(ref, "region_code", "DEFAULT")
-                v2_res = _CALCULATOR_V2.compute(
+                v2_res = self._calculator_v2.compute(
                     role,
                     starter.as_metrics_dict(),
                     cohort_metrics,

@@ -30,6 +30,22 @@ class AwardsSyncReport:
     unmatched_teams: list[tuple[str, str]]
 
 
+def _escape(value: str) -> str:
+    return value.replace("'", "''")
+
+
+def _season_scope_where(seasons_lookup: dict[tuple[str, int, str], int], field: str) -> str | None:
+    """Restringe a busca do Cargo às ligas/anos de `seasons_lookup` — sem isso a
+    query varre o histórico inteiro de eventos e estoura o cap de páginas do
+    CargoClient (E3b review, Major 1). Aproximação por LIKE em (liga, ano); o
+    match fino de split continua em `match_tournament_to_season`, em Python."""
+    league_years = sorted({(league, year) for (league, year, _split) in seasons_lookup})
+    if not league_years:
+        return None
+    clauses = [f"{field} LIKE '%{_escape(league)}%{year}%'" for league, year in league_years]
+    return "(" + " OR ".join(clauses) + ")"
+
+
 class LeaguepediaAwardsService:
     def __init__(
         self,
@@ -43,15 +59,27 @@ class LeaguepediaAwardsService:
         self._redirect_map = redirect_map
         self._overrides = overrides
 
-    def _resolve_player_id(self, player_name: str, players_by_page: dict[str, int]) -> int | None:
+    def _resolve_player_id(
+        self,
+        player_name: str,
+        page_to_player_id: dict[str, int],
+        players_by_handle: dict[str, int],
+    ) -> int | None:
+        """Prioriza o join por external_identity (source LEAGUEPEDIA, populado
+        pelo E3a) — é o único que sobrevive a nomes desambiguados/trocados
+        (TD-E3a-2). Cai pro handle cru só pra quem o E3a ainda não casou."""
         key = player_name.strip().lower()
         canonical_page = self._overrides.get(key) or self._redirect_map.get(key) or player_name.strip()
-        return players_by_page.get(canonical_page) or players_by_page.get(player_name.strip())
+        player_id = page_to_player_id.get(canonical_page)
+        if player_id is not None:
+            return player_id
+        return players_by_handle.get(player_name.strip())
 
     def sync(
         self,
         seasons_lookup: dict[tuple[str, int, str], int],
-        players_by_page: dict[str, int],
+        page_to_player_id: dict[str, int],
+        players_by_handle: dict[str, int],
         teams_by_name: dict[str, int],
     ) -> AwardsSyncReport:
         awards_inserted = 0
@@ -60,10 +88,22 @@ class LeaguepediaAwardsService:
         unmatched_teams: list[tuple[str, str]] = []
 
         # 1. Buscar Prêmios Individuais
+        achievements_filter = (
+            "IndividualAchievements.Description LIKE '%MVP%' "
+            "OR IndividualAchievements.Description LIKE '%All-Pro%' "
+            "OR IndividualAchievements.Description LIKE '%Rookie%' "
+            "OR IndividualAchievements.Description LIKE '%Player of the Split%'"
+        )
+        achievements_scope = _season_scope_where(seasons_lookup, "IndividualAchievements.OverviewPage")
+        achievements_where = (
+            f"({achievements_scope}) AND ({achievements_filter})"
+            if achievements_scope
+            else achievements_filter
+        )
         achievements = self._client.query(
             "IndividualAchievements",
             "IndividualAchievements.Player, IndividualAchievements.OverviewPage, IndividualAchievements.Description",
-            where="IndividualAchievements.Description LIKE '%MVP%' OR IndividualAchievements.Description LIKE '%All-Pro%' OR IndividualAchievements.Description LIKE '%Rookie%'",
+            where=achievements_where,
         )
 
         for item in achievements:
@@ -79,7 +119,7 @@ class LeaguepediaAwardsService:
             if not season_id:
                 continue
 
-            player_id = self._resolve_player_id(raw_player, players_by_page)
+            player_id = self._resolve_player_id(raw_player, page_to_player_id, players_by_handle)
             if not player_id:
                 unmatched_players.append((raw_player, raw_desc))
                 continue
@@ -88,10 +128,13 @@ class LeaguepediaAwardsService:
                 awards_inserted += 1
 
         # 2. Buscar Colocações de Playoff
+        results_filter = "TournamentResults.Place_Number IS NOT NULL"
+        results_scope = _season_scope_where(seasons_lookup, "TournamentResults.Event")
+        results_where = f"({results_scope}) AND ({results_filter})" if results_scope else results_filter
         results = self._client.query(
             "TournamentResults",
             "TournamentResults.Event, TournamentResults.Team, TournamentResults.Place_Number",
-            where="TournamentResults.Place_Number IS NOT NULL",
+            where=results_where,
         )
 
         for res in results:

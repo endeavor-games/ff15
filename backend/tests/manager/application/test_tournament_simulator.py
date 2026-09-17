@@ -74,6 +74,24 @@ def test_manager_team_strength_adapter():
         adapter_no_base.season_id(101)
 
 
+def test_manager_team_strength_adapter_boosts_only_opponent_overalls():
+    mock_base = MagicMock(spec=TeamStrengthSource)
+    mock_base.role_overalls.return_value = dict(opponent_overalls)
+
+    adapter = ManagerTeamStrengthAdapter(
+        user_overalls=user_overalls,
+        base_strength=mock_base,
+        opponent_boost=1.08,
+    )
+
+    # Time do usuário nunca é reforçado.
+    assert adapter.role_overalls(0) == user_overalls
+
+    boosted = adapter.role_overalls(101)
+    for role, value in opponent_overalls.items():
+        assert boosted[role] == pytest.approx(value * 1.08)
+
+
 def test_manager_chemistry_adapter():
     mock_base = MagicMock(spec=ChemistryRosterSource)
     mock_base.roster.return_value = opponent_roster

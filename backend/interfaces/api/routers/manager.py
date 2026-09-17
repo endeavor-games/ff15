@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -46,7 +47,7 @@ router = APIRouter(prefix="/runs", tags=["manager"])
 
 class StartRunIn(BaseModel):
     seed: int | None = Field(default=None, ge=0, lt=2**63)
-    difficulty: str = Field(default="normal")
+    difficulty: Literal["normal", "challenger"] = Field(default="normal")
 
 
 class PickIn(BaseModel):

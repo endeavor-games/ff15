@@ -11,8 +11,10 @@ class _FakeCargoClient:
     def __init__(self, achievements_data: list[dict], results_data: list[dict]) -> None:
         self._achievements = achievements_data
         self._results = results_data
+        self.calls: list[tuple[str, str | None]] = []
 
     def query(self, tables: str, fields: str, *, where: str | None = None, order_by: str | None = None) -> list[dict]:
+        self.calls.append((tables, where))
         if tables == "IndividualAchievements":
             return self._achievements
         if tables == "TournamentResults":
@@ -38,7 +40,8 @@ def test_service_syncs_awards_and_standings():
     loader.update_team_standing.return_value = True
 
     seasons_lookup = {("LCK", 2024, "Spring"): 1}
-    players_by_page = {"Faker": 42}
+    page_to_player_id = {"Faker": 42}
+    players_by_handle: dict[str, int] = {}
     teams_by_name = {"T1": 10}
 
     service = LeaguepediaAwardsService(
@@ -50,7 +53,8 @@ def test_service_syncs_awards_and_standings():
 
     report = service.sync(
         seasons_lookup=seasons_lookup,
-        players_by_page=players_by_page,
+        page_to_player_id=page_to_player_id,
+        players_by_handle=players_by_handle,
         teams_by_name=teams_by_name,
     )
 
@@ -58,3 +62,55 @@ def test_service_syncs_awards_and_standings():
     assert report.standings_updated == 1
     assert len(report.unmatched_players) == 1
     assert report.unmatched_players[0][0] == "Unknown"
+
+
+def test_resolve_player_id_prefers_page_join_over_handle_fallback():
+    client = _FakeCargoClient([], [])
+    loader = MagicMock()
+    # override "chovy" -> uma página desambiguada; o handle cru também existe
+    # com um id DIFERENTE — o join por página deve ganhar.
+    service = LeaguepediaAwardsService(
+        client=client, loader=loader, redirect_map={}, overrides={"chovy": "Chovy (Jeong Ji-hoon)"}
+    )
+    page_to_player_id = {"Chovy (Jeong Ji-hoon)": 1}
+    players_by_handle = {"Chovy": 999}
+
+    assert service._resolve_player_id("Chovy", page_to_player_id, players_by_handle) == 1
+
+
+def test_resolve_player_id_falls_back_to_handle_when_no_identity_row():
+    client = _FakeCargoClient([], [])
+    loader = MagicMock()
+    service = LeaguepediaAwardsService(client=client, loader=loader, redirect_map={}, overrides={})
+
+    assert service._resolve_player_id("Ghost", {}, {"Ghost": 7}) == 7
+
+
+def test_sync_scopes_cargo_queries_by_season_league_and_year():
+    """E3b review Major 1 — sem escopo, a query varre o histórico inteiro e
+    estoura o cap de páginas do CargoClient antes de completar."""
+    client = _FakeCargoClient([], [])
+    loader = MagicMock()
+    service = LeaguepediaAwardsService(client=client, loader=loader, redirect_map={}, overrides={})
+
+    seasons_lookup = {("LCK", 2024, "Spring"): 1, ("LPL", 2023, "Summer"): 2}
+    service.sync(seasons_lookup, {}, {}, {})
+
+    where_by_table = dict(client.calls)
+    assert "LCK" in where_by_table["IndividualAchievements"]
+    assert "2024" in where_by_table["IndividualAchievements"]
+    assert "LPL" in where_by_table["IndividualAchievements"]
+    assert "2023" in where_by_table["IndividualAchievements"]
+    assert "LCK" in where_by_table["TournamentResults"]
+    assert "Place_Number IS NOT NULL" in where_by_table["TournamentResults"]
+
+
+def test_sync_with_no_seasons_omits_scope_clause():
+    client = _FakeCargoClient([], [])
+    loader = MagicMock()
+    service = LeaguepediaAwardsService(client=client, loader=loader, redirect_map={}, overrides={})
+
+    service.sync({}, {}, {}, {})
+
+    where_by_table = dict(client.calls)
+    assert where_by_table["TournamentResults"] == "TournamentResults.Place_Number IS NOT NULL"

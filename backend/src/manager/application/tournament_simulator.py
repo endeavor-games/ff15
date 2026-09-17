@@ -8,28 +8,43 @@ from src.shared_kernel.value_objects import MatchFormat, Role
 from src.simulation.application.match_simulator import MatchSimulator
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
 from src.simulation.domain.entities import GameResult, SimulatedMatch
-from src.simulation.domain.narrative import build_games_narrative
+from src.simulation.domain.narrative import (
+    MINUTE_MARK_BASE,
+    MINUTE_MARK_SLOPE,
+    build_games_narrative,
+)
 
 
 class ManagerTeamStrengthAdapter:
-    """TeamStrengthSource adapter routing team_season_id=0 to user team and others to base_strength."""
+    """TeamStrengthSource adapter routing team_season_id=0 to user team and others to base_strength.
+
+    `opponent_boost` escala os overalls dos adversários (nunca o do usuário) —
+    é o que faz a dificuldade Desafiante render oponentes de fato mais fortes,
+    não só um draft mais raro. Mesmo padrão de escala do ChemistryCalculator
+    (`adj = overall * (1 + modifier)`), sem clamp adicional — o teto por
+    região do rating v2 já limita o quão alto um overall real pode chegar."""
 
     def __init__(
         self,
         user_overalls: dict[Role, float],
         user_label: str = "Seu Time",
         base_strength: TeamStrengthSource | None = None,
+        opponent_boost: float = 1.0,
     ) -> None:
         self._user_overalls = user_overalls
         self._user_label = user_label
         self._base_strength = base_strength
+        self._opponent_boost = opponent_boost
 
     def role_overalls(self, team_season_id: int) -> dict[Role, float]:
         if team_season_id == 0:
             return self._user_overalls
         if self._base_strength is None:
             raise ValueError(f"Base strength source is required for team_season_id={team_season_id}")
-        return self._base_strength.role_overalls(team_season_id)
+        overalls = self._base_strength.role_overalls(team_season_id)
+        if self._opponent_boost == 1.0:
+            return overalls
+        return {role: value * self._opponent_boost for role, value in overalls.items()}
 
     def label(self, team_season_id: int) -> str:
         if team_season_id == 0:
@@ -80,7 +95,7 @@ def build_manager_narrative_log(
         tf_res = g.phase_results[-1] if g.phase_results else None
         p_tf_a = tf_res.win_probability_a if tf_res else 0.5
         decisiveness = min(abs(2 * p_tf_a - 1), 1.0)
-        mins = round(38 - 12 * decisiveness)
+        mins = round(MINUTE_MARK_BASE - MINUTE_MARK_SLOPE * decisiveness)
 
         lines.append(f"Game {g.game_number} (~{mins} min): Vitória de {w}!")
 
@@ -127,6 +142,12 @@ def build_manager_narrative_log(
     return lines
 
 
+#: Dificuldade Desafiante reforça os adversários do torneio — não só o draft
+#: fica mais raro (rarity config), a IA em si joga "mais forte". Mesma ordem
+#: de grandeza do modificador de chemistry (±5%).
+CHALLENGER_OPPONENT_BOOST: float = 1.08
+
+
 class TournamentSimulator:
     """Orquestrador de simulação de partidas para o torneio do modo Manager."""
 
@@ -138,11 +159,13 @@ class TournamentSimulator:
         base_strength: TeamStrengthSource | None = None,
         base_chemistry: ChemistryRosterSource | None = None,
         match_simulator: MatchSimulator | None = None,
+        opponent_boost: float = 1.0,
     ) -> None:
         self._strength = ManagerTeamStrengthAdapter(
             user_overalls=user_overalls,
             user_label=user_label,
             base_strength=base_strength,
+            opponent_boost=opponent_boost,
         )
         self._chemistry = ManagerChemistryAdapter(
             user_roster=user_roster,

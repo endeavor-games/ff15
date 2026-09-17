@@ -18,6 +18,8 @@ from src.performance.infrastructure.etl.leaguepedia.overrides import load_overri
 from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
 from src.roster.domain.entities import Player, Season, Team
 from src.shared_kernel.database import SessionLocal
+from src.shared_kernel.identity import ExternalIdentity
+from src.shared_kernel.value_objects import DataSource
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -32,7 +34,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def _load_lookups(session: Session, args: argparse.Namespace) -> tuple[dict, dict, dict]:
+def _load_lookups(session: Session, args: argparse.Namespace) -> tuple[dict, dict, dict, dict]:
     stmt = select(Season)
     if args.season_id:
         stmt = stmt.where(Season.id == args.season_id)
@@ -43,13 +45,25 @@ def _load_lookups(session: Session, args: argparse.Namespace) -> tuple[dict, dic
     }
 
     players = session.scalars(select(Player)).all()
-    players_by_page = {p.handle: p.id for p in players}
+    # Fallback pra quem o E3a (bio) ainda não casou com uma OverviewPage.
+    players_by_handle = {p.handle: p.id for p in players}
+
+    # Join primário: página Leaguepedia -> player_id, via a external_identity
+    # que o E3a já populou (source LEAGUEPEDIA). Sobrevive a nome
+    # desambiguado/trocado; o handle cru não (TD-E3a-2, E3b review Major 2).
+    identity_rows = session.scalars(
+        select(ExternalIdentity).where(
+            ExternalIdentity.source == DataSource.LEAGUEPEDIA,
+            ExternalIdentity.entity_type == "player",
+        )
+    ).all()
+    page_to_player_id = {row.external_id: row.entity_id for row in identity_rows}
 
     teams = session.scalars(select(Team)).all()
     teams_by_name = {t.name: t.id for t in teams}
     teams_by_name.update({t.short_code: t.id for t in teams})
 
-    return seasons_lookup, players_by_page, teams_by_name
+    return seasons_lookup, page_to_player_id, players_by_handle, teams_by_name
 
 
 def _print_report(report: AwardsSyncReport) -> None:
@@ -70,7 +84,9 @@ def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     session = SessionLocal()
     try:
-        seasons_lookup, players_by_page, teams_by_name = _load_lookups(session, args)
+        seasons_lookup, page_to_player_id, players_by_handle, teams_by_name = _load_lookups(
+            session, args
+        )
         if not seasons_lookup:
             raise SystemExit("Nenhuma temporada encontrada para os filtros fornecidos.")
 
@@ -85,7 +101,9 @@ def main(argv: list[str] | None = None) -> None:
                 redirect_map=redirect_map,
                 overrides=overrides,
             )
-            report = service.sync(seasons_lookup, players_by_page, teams_by_name)
+            report = service.sync(
+                seasons_lookup, page_to_player_id, players_by_handle, teams_by_name
+            )
         finally:
             client.close()
 
