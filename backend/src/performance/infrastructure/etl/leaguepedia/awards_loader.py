@@ -39,11 +39,15 @@ class LeaguepediaAwardsLoader:
     def update_team_standing(
         self, team_id: int, season_id: int, place_number: int
     ) -> bool:
+        # Só preenche NULL — nunca sobrescreve um final_standing já gravado
+        # (pelo simulador de liga ou por uma rodada anterior desta mesma
+        # ETL). TD-25 era sobre o NULL pós-OE, não sobre substituir dado real.
         stmt = (
             update(TeamSeason)
             .where(
                 TeamSeason.team_id == team_id,
                 TeamSeason.season_id == season_id,
+                TeamSeason.final_standing.is_(None),
             )
             .values(final_standing=place_number)
         )

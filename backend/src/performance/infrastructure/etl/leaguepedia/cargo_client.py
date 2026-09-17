@@ -20,6 +20,7 @@ _PAGE_SIZE = 500
 _MAX_PAGES = 20
 _MAX_RETRIES = 3
 _BACKOFF_SECONDS = 3.0
+_USER_AGENT = "FF15-ETL/1.0 (github.com/endeavor-games/ff15; non-commercial, fan project)"
 
 
 class CargoApiError(Exception):
@@ -45,7 +46,9 @@ class CargoClient:
         timeout: float = 10.0,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        self._client = httpx.Client(transport=transport, timeout=timeout)
+        self._client = httpx.Client(
+            transport=transport, timeout=timeout, headers={"User-Agent": _USER_AGENT}
+        )
         self._rate_limiter = rate_limiter or RateLimiter(2.0)
         self._sleep = sleep
 
