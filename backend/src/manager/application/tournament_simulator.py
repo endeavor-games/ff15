@@ -8,7 +8,11 @@ from src.shared_kernel.value_objects import MatchFormat, Role
 from src.simulation.application.match_simulator import MatchSimulator
 from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
 from src.simulation.domain.entities import GameResult, SimulatedMatch
-from src.simulation.domain.narrative import build_games_narrative
+from src.simulation.domain.narrative import (
+    MINUTE_MARK_BASE,
+    MINUTE_MARK_SLOPE,
+    build_games_narrative,
+)
 
 
 class ManagerTeamStrengthAdapter:
@@ -91,7 +95,7 @@ def build_manager_narrative_log(
         tf_res = g.phase_results[-1] if g.phase_results else None
         p_tf_a = tf_res.win_probability_a if tf_res else 0.5
         decisiveness = min(abs(2 * p_tf_a - 1), 1.0)
-        mins = round(38 - 12 * decisiveness)
+        mins = round(MINUTE_MARK_BASE - MINUTE_MARK_SLOPE * decisiveness)
 
         lines.append(f"Game {g.game_number} (~{mins} min): Vitória de {w}!")
 

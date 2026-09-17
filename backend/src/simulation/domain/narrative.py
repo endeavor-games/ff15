@@ -17,11 +17,22 @@ def _close(pr: PhaseResult) -> bool:
     return 0.45 <= pr.win_probability_a <= 0.55
 
 
+#: Minuto-base (jogo mais apertado possível) e quanto ele antecipa por ponto
+#: de decisividade — a MESMA constante usada em build_games_narrative()
+#: (duration_min) e em tournament_simulator.build_manager_narrative_log().
+#: Precisam bater: o mesmo game aparece com os dois textos/campos ao mesmo
+#: tempo (match_simulator chama build_narrative_log + build_games_narrative
+#: sobre os mesmos `games`) — divergir aqui faz o resumo e o duration_min
+#: contarem minutos diferentes pro mesmo jogo.
+MINUTE_MARK_BASE = 38
+MINUTE_MARK_SLOPE = 12
+
+
 def _minute_mark(pr: PhaseResult) -> int:
-    """Jogo mais decidido (prob longe de 0.5) fecha mais cedo (~25min);
+    """Jogo mais decidido (prob longe de 0.5) fecha mais cedo (~26min);
     jogo apertado ~38min."""
     decisiveness = min(abs(2 * pr.win_probability_a - 1), 1.0)
-    return round(38 - 13 * decisiveness)
+    return round(MINUTE_MARK_BASE - MINUTE_MARK_SLOPE * decisiveness)
 
 
 def describe_game(game: GameResult, label_a: str, label_b: str) -> str:
@@ -84,9 +95,9 @@ def build_games_narrative(
         p_tf_a = tf.win_probability_a if tf else 0.5
         p_win = p_tf_a if g.winner_is_a else 1.0 - p_tf_a
 
-        # Duração determinística baseada na disparidade
+        # Duração determinística baseada na disparidade — mesma constante de _minute_mark
         decisiveness = min(abs(2 * p_win - 1), 1.0)
-        mins = round(38 - 12 * decisiveness)
+        mins = round(MINUTE_MARK_BASE - MINUTE_MARK_SLOPE * decisiveness)
 
         # Placar de kills determinístico
         base_kills = 14 + round(6 * (1.0 - decisiveness))
