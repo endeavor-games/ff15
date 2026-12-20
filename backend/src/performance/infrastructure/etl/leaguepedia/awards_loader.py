@@ -32,9 +32,10 @@ class LeaguepediaAwardsLoader:
             .on_conflict_do_nothing(
                 index_elements=["player_id", "season_id", "award_id"]
             )
+            # RETURNING, not rowcount: psycopg 3 reports rowcount -1 here.
+            .returning(PlayerAward.player_id)
         )
-        res = self._session.execute(stmt)
-        return res.rowcount > 0
+        return self._session.execute(stmt).first() is not None
 
     def update_team_standing(
         self, team_id: int, season_id: int, place_number: int
