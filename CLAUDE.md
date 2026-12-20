@@ -55,7 +55,7 @@ Rotas do Frontend:
 
 ## Arquitetura
 
-Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.0 + numpy/scipy) e `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS, TypeScript).
+Monorepo: `backend/` (Python 3.12, FastAPI + SQLAlchemy 2.1 com psycopg 3 + numpy/scipy) e `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS, TypeScript).
 
 ### Backend: organizado por bounded context, não por camada
 
