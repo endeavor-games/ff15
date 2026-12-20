@@ -1,4 +1,4 @@
-<a href="https://github.com/endeavor-games"><img src="docs/assets/endeavor-logo.svg" width="28" alt="" align="absmiddle"></a> **Endeavor Games**
+<a href="https://github.com/endeavor-games"><img src="docs/assets/endeavor-logo.svg" width="28" alt="" align="absmiddle"> <strong>Endeavor Games</strong></a>
 
 # FF15
 
