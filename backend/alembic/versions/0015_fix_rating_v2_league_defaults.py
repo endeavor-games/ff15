@@ -10,6 +10,7 @@ Revision ID: 0015
 Revises: 0014
 Create Date: 2026-09-10
 """
+from decimal import Decimal
 from typing import Sequence, Union
 
 from alembic import op
@@ -22,6 +23,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 _OLD = {"lec": "1.00", "lcs": "1.00", "cblol": "1.00"}
 _NEW = {"lec": "0.76", "lcs": "0.65", "cblol": "0.56"}
+
+
+def _params(**values: str) -> dict[str, Decimal]:
+    # Bind as Decimal so the driver sends numeric params: psycopg 3 binds
+    # server-side and Postgres rejects `numeric = varchar`.
+    return {name: Decimal(value) for name, value in values.items()}
 
 
 def upgrade() -> None:
@@ -38,8 +45,10 @@ def upgrade() -> None:
               AND cblol_multiplier = :old_cblol
             """
         ).bindparams(
-            new_lec=_NEW["lec"], new_lcs=_NEW["lcs"], new_cblol=_NEW["cblol"],
-            old_lec=_OLD["lec"], old_lcs=_OLD["lcs"], old_cblol=_OLD["cblol"],
+            **_params(
+                new_lec=_NEW["lec"], new_lcs=_NEW["lcs"], new_cblol=_NEW["cblol"],
+                old_lec=_OLD["lec"], old_lcs=_OLD["lcs"], old_cblol=_OLD["cblol"],
+            )
         )
     )
     op.alter_column("rating_v2_configs", "lec_multiplier", server_default=_NEW["lec"])
@@ -64,7 +73,9 @@ def downgrade() -> None:
               AND cblol_multiplier = :new_cblol
             """
         ).bindparams(
-            old_lec=_OLD["lec"], old_lcs=_OLD["lcs"], old_cblol=_OLD["cblol"],
-            new_lec=_NEW["lec"], new_lcs=_NEW["lcs"], new_cblol=_NEW["cblol"],
+            **_params(
+                old_lec=_OLD["lec"], old_lcs=_OLD["lcs"], old_cblol=_OLD["cblol"],
+                new_lec=_NEW["lec"], new_lcs=_NEW["lcs"], new_cblol=_NEW["cblol"],
+            )
         )
     )
