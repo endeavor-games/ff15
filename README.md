@@ -1,3 +1,5 @@
+<a href="https://github.com/endeavor-games"><img src="docs/assets/endeavor-logo.svg" width="28" alt="" align="absmiddle"></a> **Endeavor Games**
+
 # FF15
 
 Simulador de elencos e temporadas de League of Legends. Monta times por
