@@ -6,8 +6,6 @@ def test_all_regions_and_teams_have_complete_starting_five():
     """Garante que todos os 50 times das 5 ligas possuem os 5 titulares reais mapeados."""
     roles = set(Role)
     for code, teams in REAL_TEAMS.items():
-        if code in ("LCS", "KR", "EU", "CN", "BR"):
-            continue
         for team in teams:
             short = team["short_code"]
             roster = REAL_ROSTERS.get(code, {}).get(short, {})
@@ -28,8 +26,19 @@ def test_historical_rosters_by_year_covers_three_years():
     assert 2024 in REAL_ROSTERS_BY_YEAR
     assert 2025 in REAL_ROSTERS_BY_YEAR
     for year in (2023, 2024, 2025):
-        assert "LCK" in REAL_ROSTERS_BY_YEAR[year]
-        assert "CBLOL" in REAL_ROSTERS_BY_YEAR[year]
-        assert "T1" in REAL_ROSTERS_BY_YEAR[year]["LCK"]
-        assert "PNG" in REAL_ROSTERS_BY_YEAR[year]["CBLOL"]
+        assert "KR" in REAL_ROSTERS_BY_YEAR[year]
+        assert "SA" in REAL_ROSTERS_BY_YEAR[year]
+        assert "T1" in REAL_ROSTERS_BY_YEAR[year]["KR"]
+        assert "PNG" in REAL_ROSTERS_BY_YEAR[year]["SA"]
 
+
+def test_seed_region_codes_match_etl_and_rating_vocabulary():
+    """Seed, ETL e Rating V2 falam o mesmo `regions.code`; divergir faz o overall
+    cair em silêncio no fator/teto default."""
+    from scripts.seed.config import DEFAULT_CONFIG
+    from src.performance.infrastructure.etl.oracles_elixir.league_map import REGION_BY_LEAGUE
+    from src.rating.domain.calculator_v2 import LEAGUE_FACTORS, REGIONAL_OVR_CEILINGS
+
+    seed_codes = set(DEFAULT_CONFIG.regions)
+    assert seed_codes == set(REAL_TEAMS) == set(LEAGUE_FACTORS) == set(REGIONAL_OVR_CEILINGS)
+    assert seed_codes <= {code for code, _ in REGION_BY_LEAGUE.values()}

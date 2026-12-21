@@ -87,7 +87,7 @@ def test_tournament_repo_sample_opponents_unique_franchises(db_session):
     from src.shared_kernel.value_objects import Role
 
     # Setup region, league, seasons
-    reg = Region(id=901, code="LCK", name="LCK")
+    reg = Region(id=901, code="KR", name="Korea")
     league = League(id=901, name="LCK", region_id=901)
     s1 = Season(id=901, league_id=901, year=2023, split_name="Spring", patch_start="13.1", patch_end="13.10", start_date=date(2023, 1, 1), end_date=date(2023, 4, 30))
     s2 = Season(id=902, league_id=901, year=2024, split_name="Spring", patch_start="14.1", patch_end="14.10", start_date=date(2024, 1, 1), end_date=date(2024, 4, 30))
@@ -166,7 +166,7 @@ def test_tournament_repo_sample_opponents_unique_team_names_and_codes(db_session
     from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
     from src.shared_kernel.value_objects import Role
 
-    reg1 = Region(id=981, code="CBLOL", name="CBLOL")
+    reg1 = Region(id=981, code="SA", name="South America")
     reg2 = Region(id=982, code="LLA", name="LLA")
     league = League(id=981, name="CBLOL", region_id=981)
     s1 = Season(id=981, league_id=981, year=2024, split_name="Split 1", patch_start="14.1", patch_end="14.10", start_date=date(2024, 1, 1), end_date=date(2024, 4, 30))

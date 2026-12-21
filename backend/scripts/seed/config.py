@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class SeedConfig:
-    regions: tuple[str, ...] = ("LCK", "LEC", "LPL", "LTA-N", "CBLOL")  # 1 liga tier 1 por região
+    regions: tuple[str, ...] = ("KR", "EU", "CN", "NA", "SA")  # 1 liga tier 1 por região
     seasons_per_league: int = 3          # anos 2023, 2024, 2025
     teams_per_season: int = 10           # ~= número real numa liga tier 1
     roster_churn: float = 0.20           # fração do roster que troca entre seasons

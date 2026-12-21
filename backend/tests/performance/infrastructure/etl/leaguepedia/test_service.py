@@ -20,6 +20,9 @@ class _FakeLoader:
         self.applied: list[tuple[int, BioUpdate, str]] = []
 
     def region_id_for(self, code: str) -> int:
+        # mesmo contrato do LeaguepediaBioLoader: região ausente -> ValueError
+        if code not in self._region_ids:
+            raise ValueError(code)
         return self._region_ids[code]
 
     def apply(self, player_id, bio, overview_page) -> None:

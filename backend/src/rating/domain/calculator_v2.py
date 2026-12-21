@@ -4,11 +4,11 @@ Pilares:
 1. Performance base (z-score com shrinkage bayesiano e descompressão por sigma_eff=0.65).
 2. Escala probabilística ancorada em 70.0 com amplitude 60.0.
 3. Fator de força de liga (League Tier Factor ancorado em 70.0):
-   - LCK: 1.05 (Teto 99.0) — Acesso pleno a Desafiante (91+)
-   - LPL: 0.98 (Teto 98.0) — Acesso pleno a Desafiante (91+)
-   - LEC: 0.76 (Teto 89.0) — Grão-Mestre e Mestre (Blindagem estrita < 90)
-   - LCS: 0.65 (Teto 84.0) — Grão-Mestre e Mestre (Teto < 85)
-   - CBLOL: 0.56 (Teto 79.0) — Mestre e Esmeralda (Teto < 80)
+   - KR (LCK): 1.05 (Teto 99.0) — Acesso pleno a Desafiante (91+)
+   - CN (LPL): 0.98 (Teto 98.0) — Acesso pleno a Desafiante (91+)
+   - EU (LEC): 0.76 (Teto 89.0) — Grão-Mestre e Mestre (Blindagem estrita < 90)
+   - NA (LCS): 0.65 (Teto 84.0) — Grão-Mestre e Mestre (Teto < 85)
+   - SA (CBLOL/LLA): 0.56 (Teto 79.0) — Mestre e Esmeralda (Teto < 80)
    - Outras / Wildcards: 0.48 (Teto 75.0) — Mestre e Esmeralda (Teto < 76)
 4. Bônus de premiações e títulos (trava máxima de 2.5).
 5. Limite garantido [0.0, Ceiling] — Desafiante (91+) 100% exclusivo para a Ásia.
@@ -56,15 +56,14 @@ DEFAULT_LEAGUE_FACTOR: float = 0.48
 
 
 def _league_factors(config: RatingV2Config) -> dict[str, float]:
-    """Fator de força por código de liga, derivado do RatingV2Config vigente
+    """Fator de força por `regions.code`, derivado do RatingV2Config vigente
     (persistido em rating_v2_configs / editável no painel /admin)."""
     return {
-        "LCK": config.lck_multiplier,
-        "LPL": config.lpl_multiplier,
-        "LEC": config.lec_multiplier,
-        "LCS": config.lcs_multiplier,
-        "LTA-N": config.lcs_multiplier,
-        "CBLOL": config.cblol_multiplier,
+        "KR": config.lck_multiplier,
+        "CN": config.lpl_multiplier,
+        "EU": config.lec_multiplier,
+        "NA": config.lcs_multiplier,
+        "SA": config.cblol_multiplier,
     }
 
 
@@ -74,12 +73,11 @@ def _league_factors(config: RatingV2Config) -> dict[str, float]:
 LEAGUE_FACTORS: dict[str, float] = _league_factors(DEFAULT_RATING_V2_CONFIG)
 
 REGIONAL_OVR_CEILINGS: dict[str, float] = {
-    "LCK": 99.0,
-    "LPL": 98.0,
-    "LEC": 89.0,
-    "LCS": 84.0,
-    "LTA-N": 84.0,
-    "CBLOL": 79.0,
+    "KR": 99.0,
+    "CN": 98.0,
+    "EU": 89.0,
+    "NA": 84.0,
+    "SA": 79.0,
 }
 
 DEFAULT_OVR_CEILING: float = 75.0

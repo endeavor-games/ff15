@@ -143,3 +143,25 @@ def test_load_reflects_updated_metric(db_session, tmp_path):
     )
     # vspm subiu (visionscore 45 -> 90 no game 1)
     assert float(faker_ps.vision_score_per_min) > 1.5
+
+
+def test_lck_team_from_etl_gets_lck_factor_and_ceiling(db_session, tmp_path):
+    from src.rating.domain.calculator_v2 import OverallCalculatorV2
+    from src.rating.domain.services import GLOBAL_BASELINE
+    from src.rating.domain.value_objects import AccoladeType
+    from src.rating.infrastructure.sqlalchemy.team_season_directory import (
+        SqlAlchemyTeamSeasonDirectory,
+    )
+
+    _load_fixture(db_session, tmp_path)
+    ts_id = db_session.scalar(select(TeamSeason.id))
+    ref = SqlAlchemyTeamSeasonDirectory(db_session).resolve(ts_id)
+
+    dominant = {m: mean + 5 * std for m, (mean, std) in GLOBAL_BASELINE.items()}
+    res = OverallCalculatorV2().compute(
+        Role.MID, dominant, {}, region_code=ref.region_code,
+        accolades=[AccoladeType.SPLIT_MVP],
+    )
+
+    assert res.league_factor == 1.05
+    assert res.overall == 99.0
