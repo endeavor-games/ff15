@@ -4,6 +4,8 @@ interface MatchResultProps {
   match: MatchView;
   headingLevel: "h1" | "h2";
   headingId?: string;
+  /** Mostra "Assistir de novo" abaixo do placar. */
+  onReplay?: () => void;
 }
 
 const summary = (g: GameView) => `${g.winner} venceu em ${g.minutes} min, abates ${g.kills[0]}\u00a0x\u00a0${g.kills[1]}`;
@@ -30,7 +32,7 @@ function Side({ side, other }: { side: SideView; other: SideView }) {
   );
 }
 
-export function MatchResult({ match, headingLevel: Heading, headingId }: MatchResultProps) {
+export function MatchResult({ match, headingLevel: Heading, headingId, onReplay }: MatchResultProps) {
   const { title, a, b, games, log } = match;
   return (
     <div className="text-[17px]">
@@ -46,6 +48,11 @@ export function MatchResult({ match, headingLevel: Heading, headingId }: MatchRe
           <Side side={b} other={a} />
         </div>
       </div>
+      {onReplay && (
+        <button type="button" className="text-link mt-3" onClick={onReplay}>
+          Assistir de novo
+        </button>
+      )}
 
       <div className="mt-6 border-t border-lol-gold-500/50">
         {games.length === 1 ? (

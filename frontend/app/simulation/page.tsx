@@ -8,6 +8,7 @@ import { quickMatch, type MatchView } from "@/lib/match";
 import type { MatchFormat, TeamSeason } from "@/lib/types";
 import { Button } from "@/components/Button";
 import { MatchResult } from "@/components/MatchResult";
+import { LiveMatch } from "@/components/live/LiveMatch";
 import { Notice } from "@/components/Notice";
 
 const FORMATS: { id: MatchFormat; label: string }[] = [
@@ -37,6 +38,8 @@ function QuickMatch() {
   const [nameB, setNameB] = useState("");
   const [format, setFormat] = useState<MatchFormat>("BO3");
   const [result, setResult] = useState<{ id: number; view: MatchView } | null>(null);
+  // Partida com lances abre ao vivo; o resumo só aparece depois.
+  const [watching, setWatching] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // O estado só muda no próximo desenho; a ref barra o segundo clique já neste.
@@ -63,8 +66,8 @@ function QuickMatch() {
   }, [load]);
 
   useEffect(() => {
-    if (result) resultRef.current?.focus();
-  }, [result]);
+    if (result && !watching) resultRef.current?.focus();
+  }, [result, watching]);
 
   const a = teams?.get(nameA);
   const b = teams?.get(nameB);
@@ -78,7 +81,9 @@ function QuickMatch() {
     setError(null);
     try {
       const match = await api.simulateMatch({ team_season_a_id: a, team_season_b_id: b, match_format: format });
-      setResult({ id: match.match_id, view: quickMatch(match, { id: a, name: nameA }, { id: b, name: nameB }) });
+      const view = quickMatch(match, { id: a, name: nameA }, { id: b, name: nameB });
+      setResult({ id: match.match_id, view });
+      setWatching(view.live !== null);
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 422
@@ -111,12 +116,22 @@ function QuickMatch() {
     );
   }
 
+  if (result && watching && result.view.live) {
+    return <LiveMatch key={result.id} live={result.view.live} onFinish={() => setWatching(false)} />;
+  }
+
   if (result) {
     return (
       <>
         {error && <Notice message={error} onClose={() => setError(null)} />}
         <div ref={resultRef} tabIndex={-1} aria-labelledby="result-title" role="region" className="outline-none">
-          <MatchResult key={result.id} match={result.view} headingLevel="h1" headingId="result-title" />
+          <MatchResult
+            key={result.id}
+            match={result.view}
+            headingLevel="h1"
+            headingId="result-title"
+            onReplay={result.view.live ? () => setWatching(true) : undefined}
+          />
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
           <Button onClick={play} busy={busy} busyLabel="Jogando…">
