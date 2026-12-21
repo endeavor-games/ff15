@@ -9,7 +9,9 @@
   text-align: left;
 }
 button.card { transition: translate 0.15s; }
-button.card:not(:disabled):hover { translate: 0 -6px; }
+@media (hover: hover) {
+  button.card:not(:disabled):hover { translate: 0 -6px; }
+}
 button.card:disabled { cursor: default; }
 .card:focus-visible { outline: 2px solid #0ac8b9; outline-offset: 6px; }
 .card > * { position: absolute; }

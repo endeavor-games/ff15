@@ -45,6 +45,51 @@
   }
 }
 
+@layer components {
+  .btn {
+    border: 1px solid #c8aa6e;
+    background: #1e2328;
+    padding: 13px 24px;
+    font: 600 15px / 1.4 var(--font-cinzel), serif;
+    text-transform: uppercase;
+    color: #f0e6d2;
+  }
+
+  .btn:hover {
+    background: #2b3138;
+  }
+
+  .btn:disabled {
+    border-color: #45413a;
+    background: none;
+    color: #8f8b7c;
+  }
+
+  .btn[aria-disabled] {
+    cursor: default;
+    background: #1e2328;
+    color: #b9b4a0;
+  }
+
+  .text-link {
+    padding: 8px 0;
+    color: #f0e6d2;
+    text-decoration: underline;
+    text-decoration-color: #785a28;
+    text-underline-offset: 4px;
+  }
+
+  .text-link:hover {
+    color: #c8aa6e;
+  }
+
+  .landscape {
+    background:
+      linear-gradient(#010a13d9, #010a13f2 60%, #010a13),
+      url(/img/runeterra-landscape.webp) center top / cover;
+  }
+}
+
 @layer utilities {
   /* Ornate League Gold Borders & Frames */
   .lol-frame {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cardLabel, chemistryFacts } from "../../lib/roster.ts";
+import { cardLabel, chemistryFacts, rerollText, runStatusLabel } from "../../lib/roster.ts";
 
 const card = (extra) => ({
   player_season_id: 1, handle: "Faker", role: "MID", overall: 95, cohort_size: 10,
@@ -37,4 +37,19 @@ test("chemistryFacts põe país antes de equipe no empate e ignora país desconh
 test("chemistryFacts sem relação", () => {
   const cards = ["KR", "BR", "CN", "US", "FR"].map((country, i) => card({ country, team_name: `Time ${i}` }));
   assert.deepEqual(chemistryFacts(cards, nome), ["Nenhum jogador em comum de país ou equipe"]);
+});
+
+test("rerollText conta as trocas", () => {
+  assert.equal(rerollText(3), "Restam 3 trocas até o fim do draft");
+  assert.equal(rerollText(1), "Resta 1 troca até o fim do draft");
+  assert.equal(rerollText(0), "Você já usou as 3 trocas");
+});
+
+test("runStatusLabel traduz cada estado", () => {
+  assert.equal(runStatusLabel("DRAFTING"), "Draft em andamento");
+  assert.equal(runStatusLabel("ROSTER_LOCKED"), "Time completo");
+  assert.equal(runStatusLabel("TOURNAMENT_GROUPS"), "Mundial, fase de grupos");
+  assert.equal(runStatusLabel("TOURNAMENT_PLAYOFFS"), "Mundial, mata-mata");
+  assert.equal(runStatusLabel("COMPLETED"), "Mundial encerrado");
+  assert.equal(runStatusLabel("ABANDONED"), "Encerrado");
 });
