@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useState, type CSSProperties } from "react";
 import { ANONYMOUS, photoFor } from "@/lib/photos";
 
 interface PlayerPhotoProps {
@@ -14,7 +16,9 @@ const place = (face: number, size: number, target: number) =>
   Math.min(0, Math.max(100 - size, target - face * size));
 
 export function PlayerPhoto({ handle, glow, shape, className }: PlayerPhotoProps) {
-  const photo = photoFor(handle);
+  // Foto que não carrega vira a do jogador anônimo.
+  const [broken, setBroken] = useState(false);
+  const photo = broken ? ANONYMOUS : photoFor(handle);
   const anonymous = photo === ANONYMOUS;
   // Na carta o rosto fica à direita, longe da nota; no círculo do mapa, no centro.
   const [height, width, x, y] =
@@ -34,6 +38,7 @@ export function PlayerPhoto({ handle, glow, shape, className }: PlayerPhotoProps
       <img
         src={photo.src}
         alt=""
+        onError={() => setBroken(true)}
         style={{
           position: "absolute",
           maxWidth: "none",
