@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FF15: cartas com foto real</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Source+Sans+3:wght@400;600&display=swap">
+<link rel="stylesheet" href="carta.css">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#010a13;color:#b9b4a0;font:16px/1.45 "Source Sans 3",sans-serif;padding:28px 40px 60px}
+h1,h2{font-family:Cinzel,serif;color:#f0e6d2}h1{font-size:28px}h2{font-size:22px;margin:76px 0 4px}h1+p+h2{margin-top:36px}p{max-width:75ch}a{color:#c8aa6e}
+.quatro{display:grid;grid-template-columns:repeat(4,minmax(0,250px));justify-content:space-between;gap:36px;margin-top:62px}
+.nove{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:72px 36px;margin-top:62px}.perto{display:grid;grid-template-columns:repeat(2,minmax(0,440px));gap:110px 80px;justify-content:center;margin-top:90px}figcaption{text-align:center;margin-top:30px;font-size:15px}
+footer{margin-top:80px;font-size:14px}footer li{margin-top:4px}
+.rotas{display:grid;grid-template-columns:repeat(5,minmax(0,96px));gap:36px 72px;margin-top:32px}.rotas .ic{width:100%;display:block}.rotas figcaption{margin-top:12px}
+@media(max-width:800px){body{padding:20px 22px 60px}.rotas{gap:24px 18px}.quatro,.nove,.perto{grid-template-columns:1fr 1fr;gap:58px 28px}.pe{font-size:8.4cqw}.eq{font-size:8.6cqw}}
+</style></head><body>
+<h1>Carta em coluna</h1><p>Bordas redesenhadas para os nove elos. As notas são ilustrativas.</p>
+<div id="pg"></div>
+<footer><h2>Créditos das fotos</h2><p>Wikimedia Commons. Fotos reduzidas e enquadradas para caber na carta.</p><ul id="cred"></ul></footer>
+<script src="carta.js"></script><script>
+const J=[["Faker",95,"MID","T1","LCK","KR","faker",8],["Chovy",93,"MID","Gen.G","LCK","KR","chovy",8],["Caps",87,"MID","G2 Esports","LEC","DK","caps",7],["Keria",78,"SUP","T1","LCK","KR","keria",6]].filter(j=>F[j[6]]);
+const fig=(v,j)=>`<figure>${carta(v,j)}<figcaption>${E[j[7]][0]}</figcaption></figure>`;
+const A=E.map((e,n)=>[e[6],e[1],e[7],e[8],e[11],e[10],"anonimo",n]);
+pg.innerHTML=`<h2>Com foto</h2><div class="quatro">${J.map(j=>fig("coluna",j)).join("")}</div><h2>Sem foto, nos nove elos</h2><p>Jogadores e equipes fictícios.</p><div class="nove">${A.map(j=>fig("coluna",j)).join("")}</div><h2>Ícones de rota</h2><div class="rotas">${Object.keys(POS).map(k=>`<figure>${ic(k)}<figcaption>${POS[k]}</figcaption></figure>`).join("")}</div><h2>De perto</h2><div class="perto">${[8,7,6,5].map(n=>`<figure>${carta("coluna",A[n])}<figcaption>${E[n][0]}</figcaption></figure>`).join("")}</div>`;
+fetch("fotos/CREDITOS.txt").then(r=>r.text()).then(t=>cred.innerHTML=t.trim().split("\n").slice(2).map(l=>{const u=l.match(/https:\/\/commons\S+/)[0];return`<li><a href="${u}">${l.split(": ").slice(1).join(": ").replace(u,"").trim()}</a></li>`}).join("")).catch(()=>cred.innerHTML="<li>Veja fotos/CREDITOS.txt</li>");
+</script></body></html>
