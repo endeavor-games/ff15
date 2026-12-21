@@ -51,7 +51,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        cinzel: ["Cinzel", "Marcellus", "Trajan Pro", "Georgia", "serif"],
+        cinzel: ["var(--font-cinzel)", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       boxShadow: {
         "hextech-gold": "0 0 15px rgba(200, 170, 110, 0.35)",
