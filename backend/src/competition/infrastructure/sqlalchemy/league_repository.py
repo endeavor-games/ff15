@@ -1,7 +1,7 @@
 """Implementação SQLAlchemy de LeagueRepository."""
 from __future__ import annotations
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from src.competition.application.ports import (
@@ -39,22 +39,19 @@ class SqlAlchemyLeagueRepository:
             )
         )
 
-    def set_final_standings(self, standings: dict[int, int]) -> None:
-        for team_season_id, standing in standings.items():
-            self._session.execute(
-                update(TeamSeason)
-                .where(TeamSeason.id == team_season_id)
-                .values(final_standing=standing)
-            )
-
     def record_run(
-        self, season_id: int, seed: int, champion_team_season_id: int
+        self,
+        season_id: int,
+        seed: int,
+        champion_team_season_id: int,
+        final_standings: dict[int, int],
     ) -> None:
         self._session.add(
             LeagueRun(
                 season_id=season_id,
                 seed=seed,
                 champion_team_season_id=champion_team_season_id,
+                final_standings={str(t): s for t, s in final_standings.items()},
             )
         )
         self._session.flush()
@@ -73,11 +70,6 @@ class SqlAlchemyLeagueRepository:
         self._session.execute(
             delete(LeagueRun).where(LeagueRun.season_id == season_id)
         )
-        self._session.execute(
-            update(TeamSeason)
-            .where(TeamSeason.season_id == season_id)
-            .values(final_standing=None)
-        )
 
     def load_run(self, season_id: int) -> LeagueRunView | None:
         row = self._session.execute(
@@ -85,10 +77,16 @@ class SqlAlchemyLeagueRepository:
                 LeagueRun.season_id,
                 LeagueRun.seed,
                 LeagueRun.champion_team_season_id,
+                LeagueRun.final_standings,
                 LeagueRun.created_at,
             ).where(LeagueRun.season_id == season_id)
         ).first()
-        return LeagueRunView(*row) if row is not None else None
+        if row is None:
+            return None
+        season, seed, champion, standings, created_at = row
+        return LeagueRunView(
+            season, seed, champion, {int(t): s for t, s in standings.items()}, created_at
+        )
 
     def load_league_series(self, season_id: int) -> list[PersistedSeries]:
         rows = self._session.execute(

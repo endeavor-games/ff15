@@ -164,3 +164,37 @@ def test_force_preserves_exhibition(db_session, seeded):
     orch.simulate(sid, seed=1)
     _orchestrator(db_session).simulate(sid, seed=2, force=True)
     assert db_session.get(Match, exhib_id) is not None
+
+
+def test_simulate_and_force_resimulate_keep_real_final_standing_and_card_overalls(
+    db_session, seeded
+):
+    from scripts.recompute_card_overalls.__main__ import run as recompute_cards
+    from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
+        SqlAlchemyCardOverallCacheRepo,
+    )
+
+    sid = seeded["season_id"]
+
+    def real_standings():
+        return {ts.id: ts.final_standing
+                for ts in db_session.query(TeamSeason).filter_by(season_id=sid)}
+
+    def card_overalls():
+        recompute_cards(db_session, sid)
+        db_session.flush()
+        cache = SqlAlchemyCardOverallCacheRepo(db_session)
+        ids = db_session.scalars(select(PlayerSeasonProfile.id)).all()
+        return {i: float(cache.get(i).overall) for i in ids}
+
+    real_before = real_standings()
+    assert all(v is not None for v in real_before.values())
+    cards_before = card_overalls()
+
+    result = _orchestrator(db_session).simulate(sid, seed=1)
+    run = SqlAlchemyLeagueRepository(db_session).load_run(sid)
+    assert run.final_standings == result.final_standings
+    _orchestrator(db_session).simulate(sid, seed=2, force=True)
+
+    assert real_standings() == real_before
+    assert card_overalls() == cards_before

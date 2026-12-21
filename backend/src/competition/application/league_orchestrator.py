@@ -175,8 +175,7 @@ class LeagueOrchestrator:
         ]
         final_standings = assign_final_standings(ranked, standings, resolved)
 
-        self._repo.set_final_standings(final_standings)
-        self._repo.record_run(season_id, root, champion)
+        self._repo.record_run(season_id, root, champion, final_standings)
 
         return LeagueResult(
             season_id=season_id,
