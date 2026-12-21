@@ -55,20 +55,16 @@ def test_run_exists_and_record_run(db_session, season_with_two_teams):
     ctx = season_with_two_teams
     repo = SqlAlchemyLeagueRepository(db_session)
     assert repo.run_exists(ctx["season_id"]) is False
-    repo.record_run(ctx["season_id"], seed=42, champion_team_season_id=ctx["ts"][0])
+    standings = {ctx["ts"][0]: 1, ctx["ts"][1]: 2}
+    repo.record_run(ctx["season_id"], seed=42, champion_team_season_id=ctx["ts"][0],
+                    final_standings=standings)
     assert repo.run_exists(ctx["season_id"]) is True
     view = repo.load_run(ctx["season_id"])
     assert view.seed == 42 and view.champion_team_season_id == ctx["ts"][0]
-
-
-def test_set_final_standings(db_session, season_with_two_teams):
-    ctx = season_with_two_teams
-    repo = SqlAlchemyLeagueRepository(db_session)
-    repo.set_final_standings({ctx["ts"][0]: 1, ctx["ts"][1]: 2})
-    db_session.flush()
-    got = {ts.id: ts.final_standing
-           for ts in db_session.query(TeamSeason).filter_by(season_id=ctx["season_id"])}
-    assert got == {ctx["ts"][0]: 1, ctx["ts"][1]: 2}
+    assert view.final_standings == standings
+    # a colocação simulada nunca toca a colocação REAL
+    assert all(ts.final_standing is None
+               for ts in db_session.query(TeamSeason).filter_by(season_id=ctx["season_id"]))
 
 
 def test_load_league_series_and_wipe(db_session, season_with_two_teams):
@@ -96,8 +92,9 @@ def test_load_league_series_and_wipe(db_session, season_with_two_teams):
     assert series[0].stage == "GROUP" and series[0].round == 0
     assert (series[0].games_a, series[0].games_b) == (2, 0)
 
-    repo.record_run(ctx["season_id"], seed=1, champion_team_season_id=a)
-    repo.set_final_standings({a: 1, b: 2})
+    db_session.get(TeamSeason, a).final_standing = 3  # real: o wipe não pode anular
+    repo.record_run(ctx["season_id"], seed=1, champion_team_season_id=a,
+                    final_standings={a: 1, b: 2})
     db_session.flush()
     repo.wipe_league(ctx["season_id"])
     db_session.flush()
@@ -105,3 +102,5 @@ def test_load_league_series_and_wipe(db_session, season_with_two_teams):
     assert repo.run_exists(ctx["season_id"]) is False
     assert db_session.get(Match, exhib.id) is not None       # exhibition intacta
     assert db_session.get(Match, grp.id) is None
+    db_session.refresh(db_session.get(TeamSeason, a))
+    assert db_session.get(TeamSeason, a).final_standing == 3

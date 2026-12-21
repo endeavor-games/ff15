@@ -179,6 +179,11 @@ class LeagueRun(Base):
     champion_team_season_id: Mapped[int] = mapped_column(
         ForeignKey("team_seasons.id")
     )
+    # Colocação SIMULADA {str(team_season_id): posição}. Nunca vai pra
+    # team_seasons.final_standing, que guarda a colocação REAL (ETL E3b).
+    final_standings: Mapped[dict[str, int]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -215,14 +215,7 @@ def get_standings(
         out_groups[label] = _standings_out(
             StandingsCalculator.rank(ids, results, run.seed)
         )
-    final = session.execute(
-        select(TeamSeason.id, TeamSeason.final_standing)
-        .where(
-            TeamSeason.season_id == season_id,
-            TeamSeason.final_standing.is_not(None),
-        )
-        .order_by(TeamSeason.final_standing)
-    ).all()
+    final = sorted(run.final_standings.items(), key=lambda kv: kv[1])
     return {
         "groups": {g: [s.model_dump() for s in rows] for g, rows in out_groups.items()},
         "final_standings": [

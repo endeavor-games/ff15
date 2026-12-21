@@ -11,6 +11,7 @@ class LeagueRunView:
     season_id: int
     seed: int
     champion_team_season_id: int
+    final_standings: dict[int, int]
     created_at: datetime
 
 
@@ -30,9 +31,12 @@ class PersistedSeries:
 class LeagueRepository(Protocol):
     def run_exists(self, season_id: int) -> bool: ...
     def team_seasons_ranked(self, season_id: int) -> list[int]: ...
-    def set_final_standings(self, standings: dict[int, int]) -> None: ...
     def record_run(
-        self, season_id: int, seed: int, champion_team_season_id: int
+        self,
+        season_id: int,
+        seed: int,
+        champion_team_season_id: int,
+        final_standings: dict[int, int],
     ) -> None: ...
     def wipe_league(self, season_id: int) -> None: ...
     def load_run(self, season_id: int) -> LeagueRunView | None: ...
