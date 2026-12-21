@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { leagueRounds, playLabel, worldOutcome, worldRounds, worldStatus, worldTeamNames } from "../../lib/bracket.ts";
+import { leagueRounds, playLabel, seasonLabel, teamLabel, worldOutcome, worldRounds, worldStatus, worldTeamNames } from "../../lib/bracket.ts";
 import { match, seasons, state, teams, won } from "./world.mjs";
 
 const names = worldTeamNames(teams, seasons);
@@ -63,4 +63,12 @@ test("o fim diz quem ganhou e onde você parou", () => {
   assert.equal(end(1, "SEMIFINALISTA"), "T1, 2023 é campeão. Você parou na semifinal.");
   assert.equal(end(1, "QUARTAS DE FINAL"), "T1, 2023 é campeão. Você parou nas quartas.");
   assert.equal(worldOutcome(state("FINALS"), names), null);
+});
+
+test("o split só aparece quando a liga teve mais de um no ano", () => {
+  const spring = { ...seasons[0], season_name: "LCK 2024 Spring" };
+  const summer = { ...seasons[0], id: 3, season_name: "LCK 2024 Summer" };
+  assert.equal(teamLabel(spring, [spring, ...seasons]), "T1, LCK 2024");
+  assert.equal(teamLabel(summer, [spring, summer]), "T1, LCK 2024 Summer");
+  assert.equal(seasonLabel("LCK 2023 Spring", ["LCK 2023 Spring", "LCK 2024 Spring", "LPL 2023 Spring"]), "LCK 2023");
 });

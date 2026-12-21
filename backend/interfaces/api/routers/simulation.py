@@ -14,6 +14,7 @@ from src.rating.application.rating_service import (
 from src.rating.domain.services import IncompleteRoster
 from src.shared_kernel.value_objects import MatchFormat
 from src.simulation.application.match_simulator import MatchSimulator
+from src.simulation.domain.entities import GameNarrative
 from src.simulation.infrastructure.sqlalchemy.chemistry_roster_source import (
     SqlAlchemyChemistryRosterSource,
 )
@@ -50,6 +51,7 @@ class SimulateOut(BaseModel):
     chemistry_modifier_b: float
     games: list[GameOut]
     narrative_log: list[str]
+    games_narrative: list[GameNarrative]
 
 
 @router.post("/matches", response_model=SimulateOut)
@@ -99,4 +101,5 @@ def simulate_match(
             for g in sim.games
         ],
         narrative_log=sim.narrative_log,
+        games_narrative=sim.games_narrative,
     )

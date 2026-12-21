@@ -6,7 +6,7 @@ interface MatchResultProps {
   headingId?: string;
 }
 
-const summary = (g: GameView) => `${g.winner} venceu em ${g.minutes} min, abates ${g.kills[0]} x ${g.kills[1]}`;
+const summary = (g: GameView) => `${g.winner} venceu em ${g.minutes} min, abates ${g.kills[0]}\u00a0x\u00a0${g.kills[1]}`;
 
 function Acts({ game }: { game: GameView }) {
   return (

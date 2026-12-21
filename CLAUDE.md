@@ -50,7 +50,7 @@ npm run lint       # Linter Next.js/ESLint
 Rotas do Frontend:
 - `/` — Landing page com apresentação do FF15, cards de módulos e links diretos.
 - `/manager` — Modo Manager: entrada com os drafts do jogador (`RunLobby`), draft e time completo na mesma tela (`DraftScreen`, com o mapa em `RiftBoard` e a carta em `PlayerCard`) e o Mundial (`TournamentScreen`, com `GroupTable`, `Bracket` e `MatchResult`, que as outras telas também usam).
-- `/simulation` — Hub de simulação rápida de partidas (Exhibition) nos formatos BO1/BO3/BO5, com seletores de time e visualizador de série com log narrativo (`MatchViewer`).
+- `/simulation` — Partida rápida entre dois times de qualquer liga e ano (MD1/MD3/MD5, aceita `?teamA=` e `?teamB=` com ids de team_season), com o resultado em `MatchResult`.
 - `/leagues` — Explorador de ligas com classificação por grupos (`Standings`) e chaveamento visual de playoffs (`Bracket`).
 
 ## Arquitetura

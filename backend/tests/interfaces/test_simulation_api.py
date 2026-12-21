@@ -73,6 +73,10 @@ def test_simulate_persists_and_returns_narrative(client, db_session, two_full_te
     assert body["seed"] == 7
     assert body["winner_team_season_id"] in (two_full_teams["T1"], two_full_teams["GEN"])
     assert len(body["narrative_log"]) == len(body["games"]) + 1
+    assert [g["game_number"] for g in body["games_narrative"]] == [
+        g["game_number"] for g in body["games"]
+    ]
+    assert [a["phase"] for a in body["games_narrative"][0]["acts"]] == ["early", "mid", "late"]
     assert body["narrative_log"][-1].startswith("Série:")
     assert db_session.scalar(select(func.count()).select_from(Match)) == 1
 

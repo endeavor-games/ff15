@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { worldMatch } from "../../lib/match.ts";
+import { quickMatch, worldMatch } from "../../lib/match.ts";
 import { worldTeamNames } from "../../lib/bracket.ts";
 import { seasons, state, teams, won } from "./world.mjs";
 
@@ -44,4 +44,29 @@ test("sem detalhes dos jogos sobra o texto corrido, sem símbolos", () => {
     { ...won("QF1", "QUARTERS", 0, 1, 0), narrative_log: ["• Rotas: x", "🏆 Resultado da Série: y"] }, state("SEMIS"), names);
   assert.equal(v.games.length, 0);
   assert.deepEqual(v.log, ["Rotas: x", "Resultado da Série: y"]);
+});
+
+const t1 = { id: 1, name: "T1, LCK 2023" };
+const t1Next = { id: 2, name: "T1, LCK 2024" };
+const quick = {
+  match_id: 1, seed: 1, winner_team_season_id: 2, wins_a: 1, wins_b: 2,
+  chemistry_modifier_a: 0.0213, chemistry_modifier_b: 0,
+  games: [2, 1, 2].map((id, i) => ({ game_number: i + 1, blue_side_team_season_id: 1, winner_team_season_id: id })),
+  games_narrative: [1, 2, 3].map((n) => game(n, "T1", "T1")),
+  narrative_log: [],
+};
+
+test("partida rápida: o vencedor vem do id, nunca da sigla", () => {
+  const v = quickMatch(quick, t1, t1Next);
+  assert.equal(v.title, "T1, LCK 2024 venceu");
+  assert.deepEqual(v.games.map((g) => g.winner), ["T1, LCK 2024", "T1, LCK 2023", "T1, LCK 2024"]);
+  assert.deepEqual(v.games[0].kills, [14, 22]);
+  assert.deepEqual(v.games[1].kills, [22, 14]);
+});
+
+test("partida rápida: entrosamento é o efeito na força", () => {
+  const v = quickMatch(quick, t1, t1Next);
+  assert.deepEqual(v.a, { name: "T1, LCK 2023", score: 1, details: "entrosamento: +2,1% na força" });
+  assert.equal(v.b.details, "entrosamento: 0% na força");
+  assert.equal(quickMatch({ ...quick, chemistry_modifier_b: -0.05 }, t1, t1Next).b.details, "entrosamento: -5% na força");
 });

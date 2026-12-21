@@ -92,7 +92,7 @@ export interface SimulatedMatch {
   chemistry_modifier_b: number;
   games: GameOut[];
   narrative_log: string[];
-  games_narrative?: GameNarrative[];
+  games_narrative: GameNarrative[];
 }
 
 export interface Season {

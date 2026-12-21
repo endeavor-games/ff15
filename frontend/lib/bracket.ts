@@ -23,6 +23,16 @@ export interface Round {
   ties: Tie[];
 }
 
+/** "LCK 2024 Spring" vira "LCK 2024", a não ser que a liga tenha tido outro split no mesmo ano. */
+export function seasonLabel(season: string, all: string[]): string {
+  const year = season.match(/^.*?\d{4}/)?.[0] ?? season;
+  return all.some((other) => other !== season && other.startsWith(year)) ? season : year;
+}
+
+export function teamLabel(ts: TeamSeason, all: TeamSeason[]): string {
+  return `${ts.team_name}, ${seasonLabel(ts.season_name, all.map((t) => t.season_name))}`;
+}
+
 /** O Mundial envia só a sigla; nome e ano vêm da lista de times. */
 export function worldTeamNames(teams: TournamentTeam[], all: TeamSeason[]): Names {
   const seasons = new Map(all.map((ts) => [ts.id, ts]));

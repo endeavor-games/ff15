@@ -1,4 +1,4 @@
-import type { TournamentMatch, TournamentStateData } from "@/lib/types";
+import type { GameNarrative, SimulatedMatch, TournamentMatch, TournamentStateData } from "@/lib/types";
 import { displayRating } from "./tiers.ts";
 
 export interface SideView {
@@ -28,6 +28,16 @@ export interface MatchView {
 
 const ACTS = { early: "Rotas", mid: "Objetivos", late: "Luta final" };
 
+function gameView(g: GameNarrative, aWon: boolean, a: SideView, b: SideView): GameView {
+  return {
+    number: g.game_number,
+    winner: aWon ? a.name : b.name,
+    minutes: g.duration_min,
+    kills: aWon ? [g.kills_winner, g.kills_loser] : [g.kills_loser, g.kills_winner],
+    acts: g.acts.map((act) => ({ title: ACTS[act.phase], text: act.description })),
+  };
+}
+
 export function worldMatch(m: TournamentMatch, state: TournamentStateData, names: Record<number, string>): MatchView {
   const team = (id: number) => state.teams.find((t) => t.id === id);
   const user = state.teams.find((t) => t.is_user)?.id;
@@ -49,17 +59,35 @@ export function worldMatch(m: TournamentMatch, state: TournamentStateData, names
     title: !played ? `${names[m.winner_id!]} venceu` : m.winner_id === user ? "Vitória" : "Derrota",
     a,
     b,
-    games: (m.games_narrative ?? []).map((g) => {
-      // A API diz o vencedor pela sigla, que não se repete num Mundial.
-      const aWon = g.winner_name === team(sides[0][0])?.name;
-      return {
-        number: g.game_number,
-        winner: aWon ? a.name : b.name,
-        minutes: g.duration_min,
-        kills: aWon ? [g.kills_winner, g.kills_loser] : [g.kills_loser, g.kills_winner],
-        acts: g.acts.map((act) => ({ title: ACTS[act.phase], text: act.description })),
-      };
-    }),
+    // A API diz o vencedor pela sigla, que não se repete num Mundial.
+    games: (m.games_narrative ?? []).map((g) => gameView(g, g.winner_name === team(sides[0][0])?.name, a, b)),
     log: (m.narrative_log ?? []).map((line) => line.replace(/^[^\p{L}\p{N}]+/u, "")),
+  };
+}
+
+interface Team {
+  id: number;
+  name: string;
+}
+
+export function quickMatch(m: SimulatedMatch, teamA: Team, teamB: Team): MatchView {
+  const side = (name: string, score: number, chemistry: number): SideView => ({
+    name,
+    score,
+    details: `entrosamento: ${chemistry.toLocaleString("pt-BR", {
+      style: "percent",
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    })} na força`,
+  });
+  const a = side(teamA.name, m.wins_a, m.chemistry_modifier_a);
+  const b = side(teamB.name, m.wins_b, m.chemistry_modifier_b);
+  return {
+    title: `${m.winner_team_season_id === teamA.id ? a.name : b.name} venceu`,
+    a,
+    b,
+    // Pelo id, e não pela sigla: o mesmo time pode jogar contra si em outro ano.
+    games: m.games_narrative.map((g, i) => gameView(g, m.games[i].winner_team_season_id === teamA.id, a, b)),
+    log: m.narrative_log,
   };
 }
