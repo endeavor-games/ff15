@@ -181,6 +181,7 @@ de fila.
   - **FAQ (`/faq`):** Dúvidas frequentes sobre como o Overall v2 é calculado, entrosamento, zebras/upsets e gratuidade do jogo.
   - **Termos de Uso (`/termos`):** Uso recreativo sem fins comerciais, conduta e conformidade com a política *Legal Jibber Jabber* da Riot Games.
   - **Privacidade (`/privacidade`):** Compromisso de zero coleta de dados invasivos, sem anúncios e persistência puramente local/sessão da run.
+- **Ícones de rota facetados** — versão em metal com gema na cor do elo, pronta em `docs/mockups/direcao-visual/icones-facetados.html` (a da Selva foi a que mais agradou). O padrão é o SVG chapado, uma cor só e igual em todos os elos; usar esta só se surgir um lugar de destaque para a rota.
 
 ### Dados
 
