@@ -236,6 +236,17 @@ class TournamentService:
                 {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
                 for _ in range(5)
             ]
+        # As duas listas seguem a ordem de picked_ids.
+        user_roster = [
+            {
+                **entry,
+                "role": cards_map[pid].role.value,
+                "handle": cards_map[pid].handle,
+                "team": cards_map[pid].team_name,
+                "year": cards_map[pid].season_year,
+            }
+            for entry, pid in zip(user_roster, picked_ids, strict=True)
+        ]
 
         opponent_boost = _opponent_boost_for(run.difficulty)
         if self._simulator_factory is not None:

@@ -1,3 +1,5 @@
+import json
+from dataclasses import asdict
 from unittest.mock import MagicMock
 
 import pytest
@@ -17,12 +19,14 @@ user_overalls = {r: 75.0 for r in _ROLES}
 opponent_overalls = {r: 70.0 for r in _ROLES}
 
 user_roster = [
-    {"team_id": 0, "splits_together": 1, "country": "BR", "home_region_id": 1}
-    for _ in range(5)
+    {"team_id": 0, "splits_together": 1, "country": "BR", "home_region_id": 1,
+     "role": r.value, "handle": f"me-{r.value}", "team": "G2 Esports", "year": 2024}
+    for r in _ROLES
 ]
 opponent_roster = [
-    {"team_id": 101, "splits_together": 2, "country": "KR", "home_region_id": 2}
-    for _ in range(5)
+    {"team_id": 101, "splits_together": 2, "country": "KR", "home_region_id": 2,
+     "role": r.value, "handle": f"them-{r.value}", "team": "Gen.G", "year": 2024}
+    for r in _ROLES
 ]
 
 
@@ -317,3 +321,33 @@ def test_tournament_simulator_populates_games_narrative():
     assert all("acts" in g and len(g["acts"]) == 3 for g in match.games_narrative)
 
 
+
+
+def _play(team_a_id: int, team_b_id: int) -> TournamentMatch:
+    strength = MagicMock(spec=TeamStrengthSource)
+    strength.role_overalls.return_value = opponent_overalls
+    strength.label.side_effect = lambda tid: f"T{tid}"
+    chemistry = MagicMock(spec=ChemistryRosterSource)
+    chemistry.roster.return_value = opponent_roster
+    simulator = TournamentSimulator(
+        user_overalls=user_overalls, user_roster=user_roster,
+        base_strength=strength, base_chemistry=chemistry,
+    )
+    match = TournamentMatch(id="M1", phase="GROUPS", round_num=1, group_name="A",
+                            team_a_id=team_a_id, team_b_id=team_b_id, match_format="BO3")
+    simulator.simulate_match(match, seed=42)
+    return match
+
+
+def test_user_match_keeps_events_and_rosters():
+    match = _play(team_a_id=101, team_b_id=0)
+    assert all(g["timeline"][-1]["kind"] == "nexus" for g in match.games_narrative)
+    assert [p["handle"] for p in match.rosters["b"]] == [p["handle"] for p in user_roster]
+    assert match.rosters["a"][0] == {"role": "TOP", "handle": "them-TOP", "team": "Gen.G", "year": 2024}
+    json.dumps(asdict(match))
+
+
+def test_other_matches_do_not_store_events():
+    match = _play(team_a_id=101, team_b_id=102)
+    assert match.rosters is None
+    assert all(g["timeline"] == [] for g in match.games_narrative)

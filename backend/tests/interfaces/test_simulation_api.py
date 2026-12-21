@@ -77,6 +77,9 @@ def test_simulate_persists_and_returns_narrative(client, db_session, two_full_te
         g["game_number"] for g in body["games"]
     ]
     assert [a["phase"] for a in body["games_narrative"][0]["acts"]] == ["early", "mid", "late"]
+    assert len(body["rosters"]["a"]) == len(body["rosters"]["b"]) == 5
+    assert set(body["rosters"]["a"][0]) == {"role", "handle", "team", "year"}
+    assert body["games_narrative"][0]["timeline"][-1]["kind"] == "nexus"
     assert body["narrative_log"][-1].startswith("Série:")
     assert db_session.scalar(select(func.count()).select_from(Match)) == 1
 

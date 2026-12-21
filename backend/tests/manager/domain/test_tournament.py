@@ -438,3 +438,18 @@ def test_serialization_roundtrip():
     assert isinstance(deserialized.matches[0], TournamentMatch)
     assert isinstance(deserialized.standings["A"][0], GroupStanding)
     assert deserialized.matches[0].narrative_log == ["First blood in top lane", "Nexus destroyed"]
+
+
+def test_old_state_without_rosters_still_loads():
+    user_team, opponents = _make_teams()
+    data = to_dict(create_initial_tournament_state(user_team, opponents))
+    for m in data["matches"]:
+        m.pop("rosters")
+    assert all(m.rosters is None for m in from_dict(data).matches)
+
+
+def test_rosters_survive_the_roundtrip():
+    user_team, opponents = _make_teams()
+    state = create_initial_tournament_state(user_team, opponents)
+    state.matches[0].rosters = {"a": [{"role": "TOP", "handle": "x", "team": "T1", "year": 2024}], "b": []}
+    assert from_dict(to_dict(state)) == state

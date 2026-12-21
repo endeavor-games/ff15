@@ -67,7 +67,13 @@ def test_roster_returns_five_dicts_with_four_keys(league_ctx):
 
     roster = SqlAlchemyChemistryRosterSource(ctx["db"]).roster(ts.id)
     assert len(roster) == 5
-    assert all(set(d) == {"team_id", "country", "home_region_id", "splits_together"} for d in roster)
+    assert all(
+        set(d) == {"team_id", "country", "home_region_id", "splits_together", "role", "handle", "team", "year"}
+        for d in roster
+    )
+    assert [d["role"] for d in roster] == ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"]
+    assert [d["handle"] for d in roster] == [f"p-{r.value}" for r in _ROLES]
+    assert all(d["team"] == "T1" and d["year"] == 2024 for d in roster)
     assert isinstance(SqlAlchemyChemistryRosterSource(ctx["db"]), ChemistryRosterSource)
 
 

@@ -125,6 +125,7 @@ class TournamentMatchOut(BaseModel):
     score_b: int = 0
     narrative_log: list[str] | None = None
     games_narrative: list[dict] | None = None
+    rosters: dict | None = None
 
 
 class GroupStandingOut(BaseModel):
@@ -352,6 +353,7 @@ def _match_out(m: TournamentMatch | None) -> TournamentMatchOut | None:
         score_b=m.score_b,
         narrative_log=m.narrative_log,
         games_narrative=m.games_narrative,
+        rosters=m.rosters,
     )
 
 

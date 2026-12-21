@@ -6,7 +6,11 @@ from dataclasses import asdict
 from src.manager.domain.tournament import TournamentMatch
 from src.shared_kernel.value_objects import MatchFormat, Role
 from src.simulation.application.match_simulator import MatchSimulator
-from src.simulation.application.ports import ChemistryRosterSource, TeamStrengthSource
+from src.simulation.application.ports import (
+    ChemistryRosterSource,
+    TeamStrengthSource,
+    lineup,
+)
 from src.simulation.domain.entities import SimulatedMatch
 
 
@@ -129,5 +133,14 @@ class TournamentSimulator:
         match.score_b = sim.wins_b
         match.narrative_log = sim.narrative_log
         match.games_narrative = [asdict(gn) for gn in sim.games_narrative]
+        if 0 in (match.team_a_id, match.team_b_id):
+            match.rosters = {
+                "a": lineup(self._chemistry.roster(match.team_a_id)),
+                "b": lineup(self._chemistry.roster(match.team_b_id)),
+            }
+        else:
+            # Ninguém assiste às partidas dos outros; o registro do Mundial fica menor.
+            for game in match.games_narrative:
+                game["timeline"] = []
         return sim
 
