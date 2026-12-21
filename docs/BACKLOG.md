@@ -181,11 +181,14 @@ de fila.
   - **FAQ (`/faq`):** Dúvidas frequentes sobre como o Overall v2 é calculado, entrosamento, zebras/upsets e gratuidade do jogo.
   - **Termos de Uso (`/termos`):** Uso recreativo sem fins comerciais, conduta e conformidade com a política *Legal Jibber Jabber* da Riot Games.
   - **Privacidade (`/privacidade`):** Compromisso de zero coleta de dados invasivos, sem anúncios e persistência puramente local/sessão da run.
+- **Fotos dos demais jogadores** — só Faker, Chovy, Caps e Keria têm foto (Wikimedia Commons, com crédito em `/creditos`); os outros usam a do jogador anônimo. A licença da foto não cobre o direito de imagem da pessoa: conferir isso antes de divulgar o site ou de cobrar por algo.
+- **Admin no estilo novo** — `/admin` ficou fora do redesign de dezembro de 2026.
 - **Ícones de rota facetados** — versão em metal com gema na cor do elo, pronta em `docs/mockups/direcao-visual/icones-facetados.html` (a da Selva foi a que mais agradou). O padrão é o SVG chapado, uma cor só e igual em todos os elos; usar esta só se surgir um lugar de destaque para a rota.
 
 ### Dados
 
 - **Retirar jogadores aleatórios da base** — limpar o dataset sintético / o que não é dado real. ✅ (Concluído: 100% de pro-players, campeões e elencos reais).
+- **Estatísticas reais** — jogadores, times e elencos são reais, mas as estatísticas do seed são sorteadas em torno do perfil de cada um (`scripts/seed/generate.py`, `_metrics_row`). Rodar o ETL da Oracle's Elixir e trocar o aviso em `/sobre` e `/faq`.
 - **Adicionar mais ligas e mais jogadores** (depende de E1 expandido / E3).
 
 ### Modos & mecânicas

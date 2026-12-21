@@ -1,118 +1,69 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { TextPage } from "@/components/TextPage";
 import { RANKED_TIERS } from "@/lib/tiers";
 
+export const metadata: Metadata = { title: "Como jogar | FF15" };
+
+const TIERS = Object.values(RANKED_TIERS).filter((tier) => tier.id !== "BLIND");
+
 export default function ComoJogarPage() {
-  const tiersList = Object.values(RANKED_TIERS);
-
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-12">
-      {/* Header */}
-      <div className="text-center space-y-3">
-        <h1 className="text-3xl sm:text-4xl font-cinzel font-bold tracking-wider text-lol-gold-100">
-          Como Jogar o FF15
-        </h1>
-        <p className="text-sm sm:text-base text-lol-stone-300 max-w-2xl mx-auto">
-          Monte sua escalação dos sonhos, gerencie a sinergia entre os pro-players e conquiste o troféu mundial em um simulador 100% autêntico.
+    <TextPage title="Como jogar">
+      <section id="draft">
+        <h2>Draft</h2>
+        <p>
+          O draft tem cinco rodadas. Em cada uma você recebe cinco cartas e escolhe uma, que ocupa a posição dela no
+          time: Topo, Selva, Meio, Atirador ou Suporte.
         </p>
-      </div>
-
-      {/* 3 Passos Fundamentais */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Passo 1 */}
-        <div className="bg-lol-stone-900/80 border border-lol-gold-500/30 rounded-lg p-6 relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-lol-gold-500/5 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <div className="space-y-3">
-            <div className="text-xs font-mono font-bold text-lol-gold-400 uppercase tracking-widest">
-              Passo 01
-            </div>
-            <h2 className="text-xl font-cinzel font-bold text-lol-gold-100">
-              Drafte no Rift
-            </h2>
-            <p className="text-xs text-lol-stone-300 leading-relaxed">
-              Em cada uma das 5 rodadas, escolha uma carta para preencher uma rota em aberto (TOP, JUNGLE, MID, ADC ou SUPPORT). Use seus 3 re-rolls com sabedoria para buscar jogadores de maior prestígio.
-            </p>
-            <div className="pt-2 text-xs text-lol-cyan-400 font-semibold">
-              Desafio às Cegas: no modo Desafiante, os Overalls ficam ocultos até o trancamento do elenco!
-            </div>
-          </div>
-        </div>
-
-        {/* Passo 2 */}
-        <div className="bg-lol-stone-900/80 border border-lol-gold-500/30 rounded-lg p-6 relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-lol-gold-500/5 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <div className="space-y-3">
-            <div className="text-xs font-mono font-bold text-lol-gold-400 uppercase tracking-widest">
-              Passo 02
-            </div>
-            <h2 className="text-xl font-cinzel font-bold text-lol-gold-100">
-              Entrose seu Time
-            </h2>
-            <p className="text-xs text-lol-stone-300 leading-relaxed">
-              O poder do seu elenco não depende apenas de estrelas individuais. Jogadores que dividem a mesma nacionalidade ou que jogam na mesma equipe e liga real recebem multiplicadores de química essenciais para decisões apertadas.
-            </p>
-          </div>
-        </div>
-
-        {/* Passo 3 */}
-        <div className="bg-lol-stone-900/80 border border-lol-gold-500/30 rounded-lg p-6 relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-lol-gold-500/5 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
-          <div className="space-y-3">
-            <div className="text-xs font-mono font-bold text-lol-gold-400 uppercase tracking-widest">
-              Passo 03
-            </div>
-            <h2 className="text-xl font-cinzel font-bold text-lol-gold-100">
-              Conquiste o Mundial
-            </h2>
-            <p className="text-xs text-lol-stone-300 leading-relaxed">
-              Dispute a Fase Suíça com 8 equipes (você + 7 rivais de calibre mundial). Avance para as semifinais e grande final disputadas em séries MD3 e MD5 com narrativa de jogo detalhada!
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabela dos 9 Elos de Overall */}
-      <div className="bg-lol-stone-900/60 border border-lol-gold-500/30 rounded-lg p-6 space-y-6">
-        <div>
-          <h2 className="text-xl font-cinzel font-bold text-lol-gold-100">
-            Escala Oficial dos 9 Elos de Rating
-          </h2>
-          <p className="text-xs text-lol-stone-300 mt-1">
-            Cada carta reflete o desempenho real do atleta na temporada de 2024, calibrada pela âncora 70 do Rating V2.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {tiersList.map((tier) => (
-            <div
-              key={tier.id}
-              className={`p-3 rounded border ${tier.cardBorder} bg-lol-stone-950/60 flex items-center justify-between`}
-            >
-              <div className="flex items-center gap-2.5">
-                <span
-                  className="w-3 h-3 rounded-full"
-                  style={{ backgroundColor: tier.color }}
-                />
-                <span className="font-cinzel text-sm font-bold text-lol-gold-100">
-                  {tier.label}
-                </span>
-              </div>
-              <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-lol-stone-800 text-lol-stone-300 border border-lol-stone-700">
-                {tier.minOverall} - {tier.maxOverall} OVR
-              </span>
-            </div>
+        <p>
+          Se nenhuma carta agradar, troque a mão inteira por outra. São três trocas para o draft todo, e as que sobram
+          de uma rodada valem na próxima.
+        </p>
+      </section>
+      <section id="desafiante">
+        <h2>Modo Desafiante</h2>
+        <p>
+          As cartas aparecem sem nota e sem elo até o time ficar completo: você escolhe pelo nome, pela equipe e pela
+          temporada. As cartas mais fortes também saem menos, e os adversários do Mundial jogam mais forte.
+        </p>
+      </section>
+      <section id="entrosamento">
+        <h2>Entrosamento</h2>
+        <p>
+          Jogadores do mesmo país, da mesma região de origem ou que já jogaram juntos na mesma equipe se entendem
+          melhor. O entrosamento aumenta ou diminui um pouco a força do time em cada partida.
+        </p>
+      </section>
+      <section id="mundial">
+        <h2>Mundial</h2>
+        <p>
+          São oito times, o seu e sete reais, em dois grupos de quatro. Na fase de grupos todos se enfrentam em
+          partidas únicas (MD1). Os oito avançam: a colocação no grupo define quem pega quem nas quartas.
+        </p>
+        <p>
+          Quartas e semifinais são em melhor de três (MD3). A final é em melhor de cinco (MD5).
+        </p>
+      </section>
+      <section id="elos">
+        <h2>Notas e elos</h2>
+        <p>A nota vai de 0 a 100. A borda da carta mostra o elo dela.</p>
+        <ul className="mt-6 grid grid-cols-3 gap-x-6 gap-y-8 sm:grid-cols-5">
+          {TIERS.map((tier) => (
+            <li key={tier.id} className="text-center leading-snug">
+              {/* eslint-disable-next-line @next/next/no-img-element -- já em WebP no tamanho de uso */}
+              <img src={`/img/frames/${tier.frame}.webp`} alt="" loading="lazy" className="mx-auto w-full max-w-[110px]" />
+              <span className="mt-2 block text-lol-gold-100">{tier.label}</span>
+              {tier.minOverall} a {tier.maxOverall}
+            </li>
           ))}
-        </div>
-      </div>
-
-      {/* CTA Final */}
-      <div className="text-center pt-4">
-        <Link
-          href="/manager"
-          className="inline-flex items-center gap-2 px-8 py-3 rounded border border-lol-gold-400 bg-gradient-to-b from-lol-gold-500 to-lol-gold-600 text-lol-stone-950 font-cinzel font-bold tracking-wider hover:brightness-110 shadow-[0_0_20px_rgba(200,170,110,0.3)] transition-all"
-        >
-          Iniciar Novo Draft no Rift
+        </ul>
+      </section>
+      <p className="!mt-12">
+        <Link href="/manager" className="btn inline-block">
+          Começar draft
         </Link>
-      </div>
-    </div>
+      </p>
+    </TextPage>
   );
 }

@@ -48,10 +48,16 @@ npm run lint       # Linter Next.js/ESLint
 ```
 
 Rotas do Frontend:
-- `/` — Landing page com apresentação do FF15, cards de módulos e links diretos.
+- `/` — Início: chamada para o draft com três cartas gravadas no código (não depende da API) e links para Partida rápida e Ligas.
 - `/manager` — Modo Manager: entrada com os drafts do jogador (`RunLobby`), draft e time completo na mesma tela (`DraftScreen`, com o mapa em `RiftBoard` e a carta em `PlayerCard`) e o Mundial (`TournamentScreen`, com `GroupTable`, `Bracket` e `MatchResult`, que as outras telas também usam).
 - `/simulation` — Partida rápida entre dois times de qualquer liga e ano (MD1/MD3/MD5, aceita `?teamA=` e `?teamB=` com ids de team_season), com o resultado em `MatchResult`.
 - `/leagues` — Ligas por temporada: classificação dos grupos com a colocação final (`GroupTable`) e mata-mata (`Bracket`). "Simular de novo" só aparece com a chave de admin salva no navegador.
+- `/como-jogar`, `/sobre`, `/faq`, `/termos`, `/privacidade`, `/creditos` — páginas de texto, todas em `TextPage`.
+- `/admin` — painel de balanceamento (exige `ADMIN_TOKEN`); ainda no estilo antigo.
+
+Visual do frontend: spec em `docs/superpowers/specs/2026-12-21-redesign-visual-design.md`. Sem selos, setas, brilho, emoji nem "OVR" fora do admin (`tests/components/copy.test.mjs` confere).
+- Bordas das cartas (`public/img/frames/0.webp` a `9.webp`): geradas por `node docs/mockups/direcao-visual/bordas.cjs`.
+- Foto de jogador: imagem WebP em `public/fotos`, uma linha em `lib/photos.ts` e o crédito completo (aparece sozinho em `/creditos`). Só entra foto cuja página de origem diz quem é a pessoa. Sem foto, a carta usa a do jogador anônimo.
 
 ## Arquitetura
 

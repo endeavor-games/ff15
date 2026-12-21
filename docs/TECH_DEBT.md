@@ -261,6 +261,9 @@ A colocação simulada vive em `league_runs.final_standings` (migration `0018`).
 - `tournament_simulator.py`: import de `GameResult` verificado contra o linter `ruff` como estritamente necessário para anotação de tipo de `build_manager_narrative_log`.
 
 
+### TD-UI-2 — Redesign visual (dezembro de 2026) — RESOLVIDO
+- Substitui as telas citadas em TD-M3-1, TD-M3-2, TD-M3-7, TD-UI-HEX e TD-M3-FE: `TournamentDashboard`, `GroupStageView`, `TournamentBracketView`, `MatchResultModal`, `DraftHand`, `RosterLockedView`, `MatchViewer` e `Standings` não existem mais. As rotas e os componentes atuais estão no `CLAUDE.md`.
+
 ### TD-UI-HEX — Reformulação Visual Hextech & Identidade LoL — RESOLVIDO
 - **Onde:** `frontend/` (Next.js 15 App Router, React 19, Tailwind CSS) e `backend/src/manager/`.
 - **Implementado:** 
