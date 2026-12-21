@@ -1,7 +1,7 @@
 # Partida ao vivo
 
 **Data:** 2026-12-21
-**Status:** aguardando aprovação
+**Status:** aprovado em 2026-12-21
 **Depende de:** `2026-12-21-redesign-visual-design.md` (cores, fontes, vocabulário e regras de texto)
 
 O que tem **[aprovado]** foi decidido vendo o protótipo. O que tem **[proposta]** vale a partir da aprovação deste documento.
