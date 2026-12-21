@@ -229,7 +229,7 @@ A branch `feat/multiplayer-ready` mexe em Ligas, Privacidade e nas chamadas à A
 ## 9. Riscos conhecidos
 
 - **Fotos:** as licenças cobrem o trabalho do fotógrafo, não o direito de imagem do jogador. Decidir isso antes de divulgar.
-- **Riot:** ícones e bordas seguem de perto as formas do LoL, e o mapa é do jogo. Conferir a política de projetos de fãs antes de divulgar.
+- **Riot:** os ícones de posição e o mapa são do próprio jogo (pedido em 21/12/2026; valem no lugar dos ícones do protótipo), e as bordas seguem de perto as formas do LoL. Conferir a política de projetos de fãs antes de divulgar.
 - **Bordas:** Ferro, Bronze, Ouro e Platina foram desenhadas sem referência direta; a pintura é um pouco mais lisa que a original.
 - **Peso no celular:** cinco cartas somam cerca de 800 KB nas imagens atuais. A meta é ficar abaixo de 400 KB com as fotos em WebP.
 

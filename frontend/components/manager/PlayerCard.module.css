@@ -32,7 +32,7 @@ button.card:disabled { cursor: default; }
   pointer-events: none;
 }
 .rating { left: 12%; top: 9.5%; font: 700 26cqw / 0.9 var(--font-cinzel), serif; color: #f8efd9; text-shadow: 0 1px 6px #000; }
-.role { left: 13.2%; top: 28%; width: 15%; color: #f0e6d2; filter: drop-shadow(0 1px 2px #000); }
+.role { left: 13.2%; top: 28%; width: 15%; color: #c8aa6e; filter: drop-shadow(0 1px 2px #000); }
 .flag { left: 13.4%; top: 41.3%; width: 14.5cqw; height: 9.7cqw; font-size: 8cqw; line-height: 9.7cqw; }
 .name { left: 12%; top: 65.5%; font: 700 12.6cqw / 1.1 var(--font-cinzel), serif; color: #fbf4e4; white-space: nowrap; }
 .team { left: 12%; right: 10%; top: 75%; font-size: 8cqw; line-height: 1.2; white-space: nowrap; }
