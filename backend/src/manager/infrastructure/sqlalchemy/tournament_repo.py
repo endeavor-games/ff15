@@ -136,8 +136,8 @@ class SqlAlchemyTournamentRepo:
         by_psid = {
             r[0]: {
                 "team_id": r[1] or 0,
-                "country": r[2] or "",
-                "home_region_id": r[3] or 0,
+                "country": r[2],
+                "home_region_id": r[3],
                 "splits_together": 1,
             }
             for r in results

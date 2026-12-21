@@ -124,7 +124,7 @@ class FakeRunRepo:
     def __init__(self) -> None:
         self.runs: dict[int, ManagerRun] = {}
 
-    def get(self, run_id: int) -> ManagerRun | None:
+    def get(self, run_id: int, for_update: bool = False) -> ManagerRun | None:
         return self.runs.get(run_id)
 
     def save(self, run: ManagerRun) -> None:

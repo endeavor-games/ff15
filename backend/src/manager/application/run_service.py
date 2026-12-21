@@ -120,7 +120,7 @@ class RunService:
         player_season_id: int,
         role: Role | None = None,
     ) -> RunView:
-        run = self._require(run_id)
+        run = self._require(run_id, for_update=True)
         if run.status != _DRAFTING:
             raise RunNotDrafting(run_id, run.status)
 
@@ -160,7 +160,7 @@ class RunService:
         return self._view(run, pools_by_role=pools_by_role)
 
     def reroll(self, run_id: int, role: Role | None = None) -> RunView:
-        run = self._require(run_id)
+        run = self._require(run_id, for_update=True)
         if run.status != _DRAFTING:
             raise RunNotDrafting(run_id, run.status)
         if role is not None:
@@ -187,8 +187,8 @@ class RunService:
 
     # --- helpers --------------------------------------------------------
 
-    def _require(self, run_id: int) -> ManagerRun:
-        run = self._runs.get(run_id)
+    def _require(self, run_id: int, for_update: bool = False) -> ManagerRun:
+        run = self._runs.get(run_id, for_update=for_update)
         if run is None:
             raise RunNotFound(run_id)
         return run

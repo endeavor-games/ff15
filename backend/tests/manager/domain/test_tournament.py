@@ -413,6 +413,7 @@ def test_serialization_roundtrip():
     m1.score_a = 1
     m1.score_b = 0
     m1.narrative_log = ["First blood in top lane", "Nexus destroyed"]
+    m1.games_narrative = [{"game_number": 1, "acts": []}]
 
     # Calculate standings for Group A
     state.standings["A"] = calculate_group_standings(state.teams, state.matches, "A")

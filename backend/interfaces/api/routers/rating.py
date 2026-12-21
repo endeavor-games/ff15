@@ -72,6 +72,7 @@ def _service(session: Session) -> RatingService:
         SqlAlchemyPlayerSeasonRepository(session),
         SqlAlchemyTeamSeasonDirectory(session),
         SqlAlchemyOverallCacheRepo(session),
+        card_cache=SqlAlchemyCardOverallCacheRepo(session),
         rating_config=SqlAlchemyRatingConfigRepo(session).get_config(),
     )
 

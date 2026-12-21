@@ -52,12 +52,12 @@ cd backend
 pip install -e ".[dev]"
 alembic upgrade head               # cria schema (22 tabelas, 7 enums)
 python -m scripts.seed --version 2             # popula dataset sintético (~600 player_seasons)
-python -m scripts.recompute_ratings --version 2        # popula o cache de overall dos times (team_season_overall)
 python -m scripts.recompute_card_overalls --version 2  # popula o overall por carta (player_season_overall)
+python -m scripts.recompute_ratings --version 2        # popula o cache de overall dos times (depois das cartas: usa o overall delas)
 pytest                             # suíte completa (precisa do Postgres pros testes @pytest.mark.db)
 pytest -m "not db"                 # só os testes que não tocam banco
 # `pytest` esvazia o banco via o fixture de sessão — re-rode `scripts.seed` +
-# `scripts.recompute_ratings` + `scripts.recompute_card_overalls` antes de usar a API localmente.
+# `scripts.recompute_card_overalls` + `scripts.recompute_ratings` antes de usar a API localmente.
 python -m uvicorn interfaces.api.main:app --reload
 ```
 

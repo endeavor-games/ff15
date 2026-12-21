@@ -27,6 +27,9 @@ from src.performance.infrastructure.sqlalchemy.player_season_repository import (
     SqlAlchemyPlayerSeasonRepository,
 )
 from src.rating.application.rating_service import RatingService
+from src.rating.infrastructure.sqlalchemy.card_overall_cache_repo import (
+    SqlAlchemyCardOverallCacheRepo,
+)
 from src.rating.infrastructure.sqlalchemy.overall_cache_repo import (
     SqlAlchemyOverallCacheRepo,
 )
@@ -95,6 +98,7 @@ def _orchestrator(session: Session) -> LeagueOrchestrator:
         SqlAlchemyPlayerSeasonRepository(session),
         SqlAlchemyTeamSeasonDirectory(session),
         SqlAlchemyOverallCacheRepo(session),
+        card_cache=SqlAlchemyCardOverallCacheRepo(session),
         rating_config=SqlAlchemyRatingConfigRepo(session).get_config(),
     )
     strength = SqlAlchemyTeamStrengthSource(session)
