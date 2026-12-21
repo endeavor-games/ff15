@@ -30,6 +30,7 @@ export interface Card {
   season_split: string;
   region_code: string;
   country?: string | null;
+  league: string;
 }
 
 export interface Slot {
@@ -54,6 +55,8 @@ export interface Run {
   rerolls_remaining: number;
   slots: Slot[];
   hand: Card[] | null;
+  /** Nota do time e entrosamento (0 a 100); null enquanto falta carta. */
+  team: { overall: number; chemistry: number } | null;
 }
 
 export interface RunSummary {

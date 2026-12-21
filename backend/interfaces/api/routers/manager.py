@@ -69,11 +69,17 @@ class CardOut(BaseModel):
     season_split: str
     region_code: str
     country: str | None = None
+    league: str
 
 
 class SlotOut(BaseModel):
     role: str
     picked: CardOut | None
+
+
+class TeamSummaryOut(BaseModel):
+    overall: float
+    chemistry: float
 
 
 class RunOut(BaseModel):
@@ -85,6 +91,7 @@ class RunOut(BaseModel):
     rerolls_remaining: int
     slots: list[SlotOut]
     hand: list[CardOut] | None
+    team: TeamSummaryOut | None = None
 
 
 class RunSummaryOut(BaseModel):
@@ -173,11 +180,17 @@ def _card_out(c: Card | None, hide_overall: bool = False) -> CardOut | None:
         season_split=c.season_split,
         region_code=c.region_code,
         country=c.country,
+        league=c.league,
     )
 
 
-def _run_out(v: RunView) -> RunOut:
+def _run_out(session: Session, player_id: UUID, v: RunView) -> RunOut:
     is_blind = (v.difficulty == "challenger" and v.status == "DRAFTING")
+    picked_ids = [s.picked.player_season_id for s in v.slots if s.picked is not None]
+    team = None
+    if len(picked_ids) == len(v.slots):
+        summary = _tournament_service(session, player_id).team_summary(picked_ids)
+        team = TeamSummaryOut(overall=summary.overall, chemistry=summary.chemistry)
     return RunOut(
         id=v.id,
         seed=v.seed,
@@ -193,6 +206,7 @@ def _run_out(v: RunView) -> RunOut:
             for s in v.slots
         ],
         hand=None if v.hand is None else [_card_out(c, hide_overall=is_blind) for c in v.hand],
+        team=team,
     )
 
 
@@ -204,7 +218,7 @@ def start_run(
 ) -> RunOut:
     seed = body.seed if body else None
     difficulty = body.difficulty if body and body.difficulty else "normal"
-    out = _run_out(_service(session, player_id).start_run(seed, difficulty=difficulty))
+    out = _run_out(session, player_id, _service(session, player_id).start_run(seed, difficulty=difficulty))
     session.commit()
     return out
 
@@ -230,7 +244,7 @@ def get_run(
     run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        return _run_out(_service(session, player_id).get_run(run_id))
+        return _run_out(session, player_id, _service(session, player_id).get_run(run_id))
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
 
@@ -240,7 +254,7 @@ def pick(
     run_id: int, body: PickIn, player_id: PlayerId, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        out = _run_out(_service(session, player_id).pick(run_id, body.player_season_id))
+        out = _run_out(session, player_id, _service(session, player_id).pick(run_id, body.player_season_id))
         session.commit()
         return out
     except RunNotFound:
@@ -260,7 +274,7 @@ def pick_slot_deprecated(
     session: Session = Depends(get_session),
 ) -> RunOut:
     try:
-        out = _run_out(_service(session, player_id).pick(run_id, body.player_season_id, role))
+        out = _run_out(session, player_id, _service(session, player_id).pick(run_id, body.player_season_id, role))
         session.commit()
         return out
     except RunNotFound:
@@ -276,7 +290,7 @@ def reroll(
     run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        out = _run_out(_service(session, player_id).reroll(run_id))
+        out = _run_out(session, player_id, _service(session, player_id).reroll(run_id))
         session.commit()
         return out
     except RunNotFound:
@@ -290,7 +304,7 @@ def reroll_slot_deprecated(
     run_id: int, role: Role, player_id: PlayerId, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        out = _run_out(_service(session, player_id).reroll(run_id, role))
+        out = _run_out(session, player_id, _service(session, player_id).reroll(run_id, role))
         session.commit()
         return out
     except RunNotFound:

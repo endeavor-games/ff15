@@ -174,3 +174,29 @@ def test_challenger_draft_hides_overall_until_roster_locked(client):
         assert isinstance(slot["picked"]["overall"], (int, float))
         assert slot["picked"]["overall"] > 0
 
+
+
+def _draft_five(client, **body):
+    run = client.post("/runs", json={"seed": 15, **body}).json()
+    for _ in range(5):
+        assert run["team"] is None
+        pick = run["hand"][0]["player_season_id"]
+        run = client.post(f"/runs/{run['id']}/pick", json={"player_season_id": pick}).json()
+    return run
+
+
+def test_card_has_league(client):
+    card = client.post("/runs", json={"seed": 15}).json()["hand"][0]
+    names = {s["league"] for s in client.get("/roster/seasons").json()}
+    assert card["league"] in names
+
+
+@pytest.mark.parametrize("difficulty", ["normal", "challenger"])
+def test_team_rating_and_chemistry_appear_when_roster_is_locked(client, difficulty):
+    run = _draft_five(client, difficulty=difficulty)
+    overalls = sorted((s["picked"]["overall"] for s in run["slots"]), reverse=True)
+    # os dois melhores valem metade da nota do time
+    expected = sum(overalls[:2]) * 0.25 + sum(overalls[2:]) * 0.5 / 3
+    assert run["team"]["overall"] == pytest.approx(expected, abs=0.06)
+    assert 25 <= run["team"]["chemistry"] <= 100
+    assert client.get(f"/runs/{run['id']}").json()["team"] == run["team"]
