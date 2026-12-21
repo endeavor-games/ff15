@@ -7,18 +7,17 @@ reviews finais de cada sub-projeto (os ledgers de execução são efêmeros).
 que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 `Destrava em: <sub-projeto>`.
 
-Última atualização: 2026-09-05 (Passo 3 — Polimento do Mundial e Mapa do Summoner's Rift concluídos; TD-M3-1, TD-M3-2 e TD-33 resolvidos).
+Última atualização: 2026-12-21 (auditoria geral). Anterior: 2026-09-05 (Passo 3 — Polimento do Mundial e Mapa do Summoner's Rift concluídos; TD-M3-1, TD-M3-2 e TD-33 resolvidos).
 
 ---
 
 ## 🔴 Load-bearing / Bloqueante — resolver com prioridade alta
 
-### TD-M3-8 — Torneio do Manager: sorteio de adversários permite 2 times da mesma organização/franquia na mesma simulação
-- **Onde:** `backend/src/manager/infrastructure/sqlalchemy/tournament_repo.py::sample_opponent_team_seasons`
-- **Contexto:** A consulta de candidatos seleciona `TeamSeason.id` distintos dos elencos completos ordenados por overall. No entanto, uma mesma franquia/organização (ex: "T1", "Gen.G", "paiN Gaming") possui múltiplos registros ao longo de diferentes anos e splits (`team_seasons`). O `rng.sample(pool, 7)` sorteia sobre `team_season_id` sem deduplicar por `TeamSeason.team_id`.
-- **Impacto:** O torneio mundial de 8 equipes pós-draft pode sortear duas temporadas do mesmo time (ex: duas T1s ou duas Gen.Gs na mesma fase de grupos ou playoffs), quebrando a imersão e a coerência competitiva da simulação.
-- **Fix:** Na amostragem de candidatos em `tournament_repo.py`, deduplicar os candidatos por `TeamSeason.team_id` (preservando para cada time a `team_season` com maior overall ou mais recente) antes de realizar a amostragem aleatória dos 7 adversários.
-- **Origem:** Marco M3, playtest pós-draft.
+### TD-38 — Sem limite de uso nas escritas públicas
+- **Onde:** `POST /simulation/matches`, `POST /runs` e a primeira `POST /leagues/{id}/simulate` gravam no banco sem limite por visitante.
+- **Impacto:** um visitante pode disparar simulações em sequência e encher o banco (o plano grátis do Neon para em 1 GB). Aceitável para teste com amigos; resolver antes de divulgar.
+- **Fix:** limite por IP na frente da API e limpeza periódica de partidas avulsas antigas.
+- **Origem:** preparação do deploy, 2026-12-21.
 
 ---
 
@@ -199,6 +198,28 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 ---
 
 ## Resolvidos
+
+### TD-36 — Modo Manager era single-user — RESOLVIDO
+`manager_runs.player_id` (migration 0019) guarda o id anônimo do navegador, enviado em `X-Player-Id`; a run de outro jogador responde 404. Runs anteriores ficam com `player_id` NULL e não aparecem para ninguém.
+
+### TD-37 — Escritas caras sem proteção na API pública — RESOLVIDO
+`POST /rating/recompute` removido, `?force=true` exige `ADMIN_TOKEN`, e as origens de CORS vêm de `CORS_ORIGINS`. O limite de uso ficou no TD-38.
+
+### TD-34 — Códigos de região divergiam entre o seed e os ETLs — RESOLVIDO (PR #7)
+Vocabulário único `KR/CN/EU/NA/SA` no seed, nos ETLs e no rating v2; migration `0017` converte bancos existentes. Banco com dados de ETL precisa rodar `recompute_card_overalls` e depois `recompute_ratings`.
+
+### TD-35 — Simular uma liga apagava a colocação real do time — RESOLVIDO (PR #8)
+A colocação simulada vive em `league_runs.final_standings` (migration `0018`). A migration zera `final_standing` nas seasons já simuladas: rode `etl_leaguepedia_awards --all` para restaurar a real.
+
+### TD-M3-8 — Torneio sorteava dois times da mesma organização — RESOLVIDO
+`sample_opponent_team_seasons` deduplica por `team_id`, nome e `short_code` antes do sorteio.
+
+### Auditoria de 2026-12-21 — correções — RESOLVIDO
+- `tournament.py::from_dict` descartava `games_narrative`: a narrativa detalhada das partidas anteriores sumia a cada rodada.
+- `pick`/`reroll`/torneio travam a run (`SELECT ... FOR UPDATE`): 8 re-rolls simultâneos passavam todos com orçamento de 3.
+- Os routers de `rating` e `competition` gravavam `team_season_overall` sem as honrarias das cartas; a força do time dependia de quem recomputou por último. Ordem documentada corrigida: cartas antes dos times.
+- `POST /simulation/matches` com seed negativo respondia 500; agora 422.
+- Jogadores sem país/região conhecidos contavam como compatriotas no entrosamento do time do usuário.
 
 ### TD-1 — Semântica de "região" divergente entre `resolve` e `list_for_cohort` — RESOLVIDO em M1 (commit 0aad4d0)
 `SqlAlchemyTeamSeasonDirectory.resolve` deriva `region_id` de `Team.region_id`, a mesma coluna que `list_for_cohort` filtra; `SqlAlchemyCardDirectory` idem. Testes de EmptyCohort re-alvejados p/ stub de `list_for_cohort` em 7e48126 (o cohort-vazio-por-divergência-de-região deixou de existir — que era o ponto).

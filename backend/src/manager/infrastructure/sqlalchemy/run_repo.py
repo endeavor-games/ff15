@@ -42,12 +42,16 @@ class SqlAlchemyRunRepo:
         self._session.flush()
         return run
 
-    def get(self, run_id: int) -> ManagerRun | None:
-        return self._session.scalar(
+    def get(self, run_id: int, for_update: bool = False) -> ManagerRun | None:
+        stmt = (
             select(ManagerRun)
             .where(ManagerRun.id == run_id, ManagerRun.player_id == self._player_id)
             .options(selectinload(ManagerRun.slots))
         )
+        if for_update:
+            # Serializa cliques simultâneos na mesma run até o commit do router.
+            stmt = stmt.with_for_update()
+        return self._session.scalar(stmt)
 
     def list_all(self) -> list[ManagerRun]:
         return list(

@@ -226,3 +226,39 @@ def test_tournament_repo_sample_opponents_unique_team_names_and_codes(db_session
     assert sampled_names.count("LOUD") <= 1
 
 
+def test_roster_data_keeps_unknown_origin_as_none(db_session):
+    """País/região desconhecidos não podem virar um valor comum: dois jogadores
+    sem bio contariam como compatriotas no ChemistryCalculator."""
+    from datetime import date
+
+    from src.performance.domain.entities import PlayerSeasonProfile
+    from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
+    from src.shared_kernel.value_objects import Role
+
+    region = Region(name="Korea", code="KR")
+    db_session.add(region)
+    db_session.flush()
+    league = League(region_id=region.id, name="LCK", tier=1)
+    team = Team(name="T1", short_code="T1", region_id=region.id)
+    db_session.add_all([league, team])
+    db_session.flush()
+    season = Season(league_id=league.id, year=2024, split_name="Spring",
+                    patch_start="14.1", patch_end="14.5",
+                    start_date=date(2024, 1, 1), end_date=date(2024, 4, 30))
+    db_session.add(season)
+    db_session.flush()
+    ts = TeamSeason(team_id=team.id, season_id=season.id)
+    player = Player(handle="SemBio", country=None, home_region_id=None)
+    db_session.add_all([ts, player])
+    db_session.flush()
+    ps = PlayerSeasonProfile(
+        player_id=player.id, team_season_id=ts.id, role=Role.TOP, kda=3.0, cs_per_min=8.0,
+        gold_share=0.2, kill_participation=0.6, damage_share=0.2,
+        vision_score_per_min=1.0, consistency_score=0.8,
+    )
+    db_session.add(ps)
+    db_session.flush()
+
+    [data] = SqlAlchemyTournamentRepo(db_session).get_player_roster_data([ps.id])
+    assert data["country"] is None
+    assert data["home_region_id"] is None

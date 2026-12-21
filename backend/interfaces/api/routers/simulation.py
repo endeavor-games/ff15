@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from interfaces.api.deps import get_session
@@ -31,7 +31,7 @@ class SimulateIn(BaseModel):
     team_season_a_id: int
     team_season_b_id: int
     match_format: MatchFormat = MatchFormat.BO3
-    seed: int | None = None
+    seed: int | None = Field(default=None, ge=0, lt=2**63)
 
 
 class GameOut(BaseModel):

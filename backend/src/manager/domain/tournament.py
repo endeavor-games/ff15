@@ -442,6 +442,7 @@ def from_dict(data: dict) -> TournamentState:
             score_a=m.get("score_a", 0),
             score_b=m.get("score_b", 0),
             narrative_log=m.get("narrative_log"),
+            games_narrative=m.get("games_narrative"),
         )
         for m in data.get("matches", [])
     ]
