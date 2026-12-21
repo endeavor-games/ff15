@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import type { Run, RunDifficulty, RunSummary, Tournament } from "@/lib/types";
+import type { Run, RunDifficulty, RunSummary, Tournament, TournamentMatch } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Notice } from "@/components/Notice";
 import { DraftScreen } from "@/components/manager/DraftScreen";
 import { RunLobby } from "@/components/manager/RunLobby";
-import { TournamentDashboard } from "@/components/manager/tournament/TournamentDashboard";
+import { TournamentScreen } from "@/components/manager/TournamentScreen";
 
 const IN_PROGRESS = ["DRAFTING", "TOURNAMENT_GROUPS", "TOURNAMENT_PLAYOFFS"];
 const WITH_TOURNAMENT = ["TOURNAMENT_GROUPS", "TOURNAMENT_PLAYOFFS", "COMPLETED"];
@@ -76,7 +76,7 @@ export default function ManagerPage() {
       } else if (run && (status === 409 || status === 422)) {
         // O servidor já está em outro ponto, por exemplo por uma segunda aba.
         const synced = await open(run.id).then(() => true, () => false);
-        setError(synced ? "O draft já tinha mudado em outra aba. A tela foi atualizada." : failure);
+        setError(synced ? "Isso já tinha mudado em outra aba. A tela foi atualizada." : failure);
       } else {
         setError(failure);
       }
@@ -118,6 +118,16 @@ export default function ManagerPage() {
       refreshRuns();
     });
 
+  async function playRound() {
+    let mine: TournamentMatch | null = null;
+    await act("round", "Não foi possível jogar a rodada. Tente de novo.", async () => {
+      const result = await api.playTournamentRound(run!.id);
+      setTournament(result.tournament);
+      mine = result.last_user_match;
+    });
+    return mine;
+  }
+
   return (
     <div className="landscape flex-1">
       <div className="mx-auto w-full max-w-[1280px] px-[18px] pb-10 pt-[22px] md:px-12">
@@ -137,13 +147,14 @@ export default function ManagerPage() {
             onOpen={(id) => act(id, "Não foi possível abrir o draft. Tente de novo.", () => open(id))}
           />
         ) : tournament ? (
-          <TournamentDashboard
+          <TournamentScreen
             key={run.id}
             run={run}
-            initialTournament={tournament}
-            onNewRun={() => askToStart(run.difficulty ?? "normal")}
-            onBackToLobby={leave}
-            onRunUpdated={setRun}
+            tournament={tournament}
+            busy={busy}
+            onPlay={playRound}
+            onNewDraft={() => askToStart(run.difficulty ?? "normal")}
+            onLeave={leave}
           />
         ) : (
           <DraftScreen

@@ -1,0 +1,213 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { api } from "@/lib/api";
+import { playLabel, worldOutcome, worldRounds, worldStatus, worldTeamNames } from "@/lib/bracket";
+import { worldMatch } from "@/lib/match";
+import type { Run, TeamSeason, Tournament, TournamentMatch } from "@/lib/types";
+import { Bracket } from "@/components/Bracket";
+import { Button } from "@/components/Button";
+import { GroupTable } from "@/components/GroupTable";
+import { MatchResult } from "@/components/MatchResult";
+import { Tabs } from "@/components/Tabs";
+import { PlayerCard } from "./PlayerCard";
+import styles from "./TournamentScreen.module.css";
+
+interface TournamentScreenProps {
+  run: Run;
+  tournament: Tournament;
+  busy: string | number | null;
+  /** Joga a próxima rodada e devolve a sua partida, se houve uma. */
+  onPlay: () => Promise<TournamentMatch | null>;
+  onNewDraft: () => void;
+  onLeave: () => void;
+}
+
+export function TournamentScreen({ run, tournament, busy, onPlay, onNewDraft, onLeave }: TournamentScreenProps) {
+  const state = tournament.state_data;
+  const [teamSeasons, setTeamSeasons] = useState<TeamSeason[]>([]);
+  const [tab, setTab] = useState("groups");
+  const [round, setRound] = useState(state.phase === "GROUPS" ? state.current_round : 3);
+  const [opened, setOpened] = useState<TournamentMatch | null>(null);
+
+  useEffect(() => {
+    // Sem a lista, os adversários aparecem pela sigla.
+    api.listTeamSeasons().then(setTeamSeasons, () => {});
+  }, []);
+
+  useEffect(() => {
+    if (state.phase !== "GROUPS") setTab("playoffs");
+  }, [state.phase]);
+
+  const names = worldTeamNames(state.teams, teamSeasons);
+  const outcome = worldOutcome(state, names);
+  const label = playLabel(state);
+  const userId = state.teams.find((t) => t.is_user)?.id;
+  const ratings = Object.fromEntries(state.teams.map((t) => [t.id, t.overall]));
+
+  async function play() {
+    if (state.phase === "GROUPS") setRound(state.current_round);
+    const mine = await onPlay();
+    if (mine) setOpened(mine);
+  }
+
+  return (
+    <div className={styles.screen}>
+      <header className={styles.header}>
+        <div className={styles.title}>
+          <div role="status">
+            <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">Mundial</h1>
+            <p className={`mt-1.5 ${outcome ? "text-xl text-lol-gold-100" : "text-[17px]"}`}>
+              {outcome ?? worldStatus(state)}
+            </p>
+          </div>
+          <button type="button" className="text-link mt-1" onClick={onLeave}>
+            Ver seus drafts
+          </button>
+        </div>
+        <div className={styles.action}>
+          <Button onClick={label ? play : onNewDraft} busy={busy !== null} busyLabel={label ? "Jogando…" : "Começando…"}>
+            {label ?? "Fazer outro draft"}
+          </Button>
+        </div>
+      </header>
+
+      {outcome && (
+        <ul className={styles.cards} aria-label="Seus jogadores">
+          {run.slots.map(
+            ({ role, picked }) =>
+              picked && (
+                <li key={role}>
+                  <PlayerCard card={picked} />
+                </li>
+              ),
+          )}
+        </ul>
+      )}
+
+      <div>
+        <Tabs
+          label="Fases do Mundial"
+          tabs={[
+            { id: "groups", label: "Grupos" },
+            { id: "playoffs", label: "Mata-mata" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        >
+          <div className="pt-6">
+            {tab === "playoffs" ? (
+              <Bracket
+                rounds={worldRounds(state, names)}
+                onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
+              />
+            ) : (
+              <>
+                <div className="mb-10 grid gap-x-14 gap-y-8 lg:grid-cols-2">
+                  {Object.entries(state.standings).map(([group, rows]) => (
+                    <GroupTable
+                      key={group}
+                      title={`Grupo ${group}`}
+                      rows={rows.map((r) => ({
+                        id: r.team_id,
+                        name: names[r.team_id],
+                        rating: ratings[r.team_id],
+                        wins: r.wins,
+                        losses: r.losses,
+                        diff: r.game_diff,
+                        isUser: r.is_user,
+                      }))}
+                    />
+                  ))}
+                </div>
+                <Tabs
+                  label="Rodadas"
+                  tabs={[1, 2, 3].map((n) => ({ id: String(n), label: `Rodada ${n}` }))}
+                  value={String(round)}
+                  onChange={(id) => setRound(Number(id))}
+                >
+                  <ul className="max-w-[860px]">
+                    {state.matches
+                      .filter((m) => m.phase === "GROUPS" && m.round_num === round)
+                      .map((m) => (
+                        <Fixture key={m.id} match={m} names={names} userId={userId} onOpen={setOpened} />
+                      ))}
+                  </ul>
+                </Tabs>
+              </>
+            )}
+          </div>
+        </Tabs>
+      </div>
+
+      <MatchDialog open={opened !== null} onClose={() => setOpened(null)}>
+        {opened && <MatchResult match={worldMatch(opened, state, names)} headingLevel="h2" headingId="result-title" />}
+      </MatchDialog>
+    </div>
+  );
+}
+
+interface FixtureProps {
+  match: TournamentMatch;
+  names: Record<number, string>;
+  userId?: number;
+  onOpen: (m: TournamentMatch) => void;
+}
+
+function Fixture({ match: m, names, userId, onOpen }: FixtureProps) {
+  const mine = m.team_a_id === userId || m.team_b_id === userId;
+  const name = (id: number) => (
+    <span className={m.winner_id === id ? "font-semibold text-lol-gold-100" : ""}>
+      {names[id]}
+      {m.winner_id === id && <span className="sr-only">, venceu</span>}
+    </span>
+  );
+  return (
+    <li
+      className={`grid min-h-[56px] grid-cols-[1fr_auto_1fr] items-center gap-x-4 border-b border-lol-gold-500/40 px-3 py-2 text-[17px] sm:grid-cols-[1fr_auto_1fr_100px] sm:gap-x-6 ${
+        mine ? "shadow-[inset_2px_0_#c8aa6e]" : ""
+      }`}
+    >
+      {name(m.team_a_id)}
+      <span className="whitespace-nowrap tabular-nums text-lol-gold-100">
+        {m.played ? `${m.score_a} x ${m.score_b}` : "x"}
+      </span>
+      {name(m.team_b_id)}
+      {m.played && (
+        <button
+          type="button"
+          className="text-link col-span-3 justify-self-start text-base sm:col-span-1 sm:justify-self-end"
+          aria-label={`Ver partida, ${names[m.team_a_id]} contra ${names[m.team_b_id]}`}
+          onClick={() => onOpen(m)}
+        >
+          Ver partida
+        </button>
+      )}
+    </li>
+  );
+}
+
+function MatchDialog({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!open) return ref.current?.close();
+    ref.current?.showModal();
+    // Começa no título, e não no primeiro jogo da lista.
+    ref.current?.focus();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      tabIndex={-1}
+      aria-labelledby="result-title"
+      onCancel={onClose}
+      // O evento "close" chega atrasado e não pode fechar um resultado aberto depois.
+      onClose={() => !ref.current?.open && onClose()}
+      className="m-auto max-h-[calc(100dvh-32px)] w-[min(720px,calc(100vw-24px))] overscroll-contain border border-lol-gold-300 bg-lol-bg p-5 text-[#b9b4a0] outline-none backdrop:bg-black/70 sm:p-8"
+    >
+      {children}
+      <div className="mt-6">
+        <Button onClick={onClose}>Continuar</Button>
+      </div>
+    </dialog>
+  );
+}

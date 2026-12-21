@@ -1,0 +1,22 @@
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; margin-bottom: 28px; }
+.action { flex-shrink: 0; }
+.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 170px)); justify-content: space-between; gap: 24px; margin: 8px 0 44px; }
+
+@media (max-width: 700px) {
+  .screen { display: flex; flex-direction: column; }
+  .header { display: contents; }
+  .title { margin-bottom: 20px; }
+  /* Preso embaixo enquanto a página rola; no fim, descansa abaixo do conteúdo sem cobrir nada. */
+  .action {
+    order: 1;
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 28px -18px 0;
+    padding: 12px 18px;
+    border-top: 1px solid #785a28;
+    background: #010a13;
+  }
+  .action > button { width: 100%; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
