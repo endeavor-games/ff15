@@ -97,3 +97,23 @@ def test_narrative_log_length():
                _roster(1, splits=0, country="KR"), _roster(2, splits=0, country="KR"))
     m = sim.simulate(1, 2, MatchFormat.BO5, seed=3)
     assert len(m.narrative_log) == len(m.games) + 1
+
+
+def test_winners_for_known_seeds_never_change():
+    sim = _sim(_flat_overalls(72), _flat_overalls(70),
+               _roster(1, splits=0, country="KR"), _roster(2, splits=0, country="KR"))
+    got = ["".join("A" if g.winner_is_a else "B"
+                   for g in sim.simulate(1, 2, MatchFormat.BO5, seed=s).games)
+           for s in range(12)]
+    assert got == ["AAA", "ABABA", "AABA", "AABA", "BABAA", "BBAAA",
+                   "AAA", "ABBAA", "ABABB", "BAABB", "BABAA", "AAA"]
+
+
+def test_every_game_has_its_own_repeatable_events():
+    sim = _sim(_flat_overalls(70), _flat_overalls(70),
+               _roster(1, splits=0, country="KR"), _roster(2, splits=0, country="KR"))
+    m = sim.simulate(1, 2, MatchFormat.BO5, seed=42)
+    again = sim.simulate(1, 2, MatchFormat.BO5, seed=42)
+    assert [g.timeline for g in m.games] == [g.timeline for g in again.games]
+    assert m.games[0].timeline != m.games[1].timeline
+    assert [g.timeline[-1].side == "a" for g in m.games] == [g.winner_is_a for g in m.games]

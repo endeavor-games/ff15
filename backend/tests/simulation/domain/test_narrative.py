@@ -1,61 +1,71 @@
-from src.shared_kernel.value_objects import Phase
-from src.simulation.domain.entities import GameResult, PhaseResult
+from dataclasses import replace
+
+from src.simulation.domain.entities import GameResult, Kill, TimelineEvent
 from src.simulation.domain.narrative import (
+    build_games_narrative,
     build_narrative_log,
-    describe_game,
     summarize_series,
 )
 
-_PHASES = (Phase.LANING, Phase.OBJECTIVES, Phase.TEAMFIGHT)
+
+def _kills(*sides: str) -> list[Kill]:
+    return [Kill(s, "MID", "TOP", []) for s in sides]
 
 
-def _pr(win_prob_a: float, phase: Phase) -> PhaseResult:
-    return PhaseResult(
-        phase=phase, raw_margin=0.0, state_entering=0.0,
-        effective_diff=0.0, win_probability_a=win_prob_a,
+game = GameResult(
+    game_number=1, blue_side_is_a=True, winner_is_a=True, phase_results=[],
+    timeline=[
+        TimelineEvent(4, "fight", "a", "top", _kills("a"), gold=300),
+        TimelineEvent(9, "dragon", "b", "river", gold=0),
+        TimelineEvent(16, "fight", "b", "mid", _kills("b", "b"), gold=-700),
+        TimelineEvent(22, "baron", "b", "river", gold=-2500),
+        TimelineEvent(28, "fight", "a", "mid", _kills("a", "b", "a", "a", "a"), gold=200),
+        TimelineEvent(30.4, "nexus", "a", "base", gold=1000),
+    ],
+)
+
+
+def _with(index: int, **changes) -> GameResult:
+    timeline = list(game.timeline)
+    timeline[index] = replace(timeline[index], **changes)
+    return replace(game, timeline=timeline)
+
+
+def _acts(g: GameResult) -> list[str]:
+    [narrative] = build_games_narrative([g], "T1", "GEN")
+    return [a.description for a in narrative.acts]
+
+
+def test_score_and_length_come_from_the_events():
+    [g] = build_games_narrative([game], "T1", "GEN")
+    assert (g.winner_name, g.loser_name) == ("T1", "GEN")
+    assert (g.kills_winner, g.kills_loser, g.duration_min) == (5, 3, 30)
+    assert g.timeline == game.timeline
+    assert [a.phase for a in g.acts] == ["early", "mid", "late"]
+
+
+def test_acts_tell_only_what_happened():
+    assert _acts(game) == [
+        "Rotas equilibradas, com 1 abate para T1 e 0 para GEN.",
+        "T1 ficou sem dragões e GEN fez 1. GEN fez o Barão aos 22 min.",
+        "T1 estava atrás no ouro e virou: venceu a última luta por 4 a 1 e derrubou o Nexus aos 30 min.",
+    ]
+
+
+def test_early_lead_and_stolen_baron():
+    early, mid, _ = _acts(_with(1, gold=-900))
+    assert early == "GEN saiu na frente nas rotas, com 0 abates a 1."
+    assert _acts(_with(3, stolen=True))[1].endswith("GEN roubou o Barão aos 22 min.")
+
+
+def test_no_comeback_when_the_winner_was_never_far_behind():
+    assert _acts(_with(3, gold=-1000))[2] == (
+        "T1 venceu a última luta por 4 a 1 e derrubou o Nexus aos 30 min."
     )
 
 
-def _game(n: int, probs: tuple[float, float, float], winner_is_a: bool) -> GameResult:
-    return GameResult(
-        game_number=n, blue_side_is_a=(n % 2 == 1), winner_is_a=winner_is_a,
-        phase_results=[_pr(p, ph) for p, ph in zip(probs, _PHASES)],
-    )
-
-
-def test_dominant_win():
-    line = describe_game(_game(1, (0.8, 0.8, 0.8), winner_is_a=True), "T1", "GEN")
-    assert line.startswith("Game 1: T1 controlou do início ao fim")
-    assert "80%" in line
-
-
-def test_comeback_from_behind():
-    # A perdeu laning+obj, virou no teamfight
-    line = describe_game(_game(2, (0.3, 0.35, 0.62), winner_is_a=True), "T1", "GEN")
-    assert "GEN dominou o early" in line
-    assert "T1 virou no teamfight decisivo" in line
-
-
-def test_won_objectives_then_closed():
-    # A perdeu laning, ganhou obj + teamfight
-    line = describe_game(_game(1, (0.4, 0.6, 0.7), winner_is_a=True), "T1", "GEN")
-    assert "GEN venceu as rotas" in line
-    assert "T1 respondeu nos objetivos e fechou" in line
-
-
-def test_close_teamfight():
-    line = describe_game(_game(1, (0.6, 0.4, 0.52), winner_is_a=True), "T1", "GEN")
-    assert "decidiu no detalhe" in line
-
-
-def test_minute_mark_decided_is_earlier_than_close():
-    decided = describe_game(_game(1, (0.2, 0.2, 0.9), winner_is_a=True), "T1", "GEN")
-    close = describe_game(_game(1, (0.2, 0.2, 0.55), winner_is_a=True), "T1", "GEN")
-    # ambos têm "~Nmin"; o decidido fecha antes
-    import re
-    m_decided = int(re.search(r"~(\d+)min", decided).group(1))
-    m_close = int(re.search(r"~(\d+)min", close).group(1))
-    assert m_decided < m_close
+def test_dragons_on_both_sides():
+    assert _acts(_with(3, kind="dragon", side="a"))[1] == "Dragões: 1 para T1 e 1 para GEN."
 
 
 def test_summarize_series():
@@ -63,48 +73,8 @@ def test_summarize_series():
     assert summarize_series(1, 2, "T1", "GEN") == "Série: GEN 2-1 T1."
 
 
-def test_build_log_has_game_lines_plus_summary():
-    games = [
-        _game(1, (0.7, 0.7, 0.7), winner_is_a=True),
-        _game(2, (0.4, 0.4, 0.4), winner_is_a=False),
-        _game(3, (0.6, 0.6, 0.6), winner_is_a=True),
+def test_log_has_one_line_per_game_plus_the_series():
+    assert build_narrative_log([game], 1, 0, "T1", "GEN") == [
+        "Jogo 1: T1 venceu em 30 min, com 5 abates a 3.",
+        "Série: T1 1-0 GEN.",
     ]
-    log = build_narrative_log(games, 2, 1, "T1", "GEN")
-    assert len(log) == 4
-    assert log[-1] == "Série: T1 2-1 GEN."
-
-
-def test_build_games_narrative_generates_3_acts_per_game():
-    from src.simulation.domain.narrative import (
-        GameNarrative,
-        build_games_narrative,
-    )
-
-    g1 = _game(1, (0.65, 0.70, 0.75), winner_is_a=True)
-    g2 = _game(2, (0.40, 0.45, 0.35), winner_is_a=False)
-
-    narratives = build_games_narrative([g1, g2], label_a="T1", label_b="Gen.G")
-
-    assert len(narratives) == 2
-
-    # Game 1
-    gn1 = narratives[0]
-    assert isinstance(gn1, GameNarrative)
-    assert gn1.game_number == 1
-    assert gn1.winner_name == "T1"
-    assert gn1.loser_name == "Gen.G"
-    assert 20 <= gn1.duration_min <= 45
-    assert gn1.kills_winner > gn1.kills_loser
-    assert len(gn1.acts) == 3
-    assert gn1.acts[0].phase == "early"
-    assert gn1.acts[1].phase == "mid"
-    assert gn1.acts[2].phase == "late"
-    assert "T1" in gn1.acts[0].description or "T1" in gn1.acts[2].description
-
-    # Game 2
-    gn2 = narratives[1]
-    assert gn2.game_number == 2
-    assert gn2.winner_name == "Gen.G"
-    assert gn2.loser_name == "T1"
-    assert len(gn2.acts) == 3
-

@@ -10,6 +10,7 @@ from src.simulation.application.ports import ChemistryRosterSource, TeamStrength
 from src.simulation.domain.entities import GameResult, SimulatedMatch
 from src.simulation.domain.narrative import build_games_narrative, build_narrative_log
 from src.simulation.domain.services import CarryOverEngine, ChemistryCalculator
+from src.simulation.domain.timeline import build_timeline
 
 _WINS_NEEDED = {MatchFormat.BO1: 1, MatchFormat.BO3: 2, MatchFormat.BO5: 3}
 
@@ -52,6 +53,11 @@ class MatchSimulator:
                     blue_side_is_a=(n % 2 == 1),
                     winner_is_a=winner_is_a,
                     phase_results=list(phase_results),
+                    # Sorteio à parte: os lances nunca mudam quem vence.
+                    timeline=build_timeline(
+                        [pr.win_probability_a for pr in phase_results],
+                        winner_is_a, adj_a, adj_b, np.random.default_rng([seed, n, 1]),
+                    ),
                 )
             )
             wins_a += int(winner_is_a)
