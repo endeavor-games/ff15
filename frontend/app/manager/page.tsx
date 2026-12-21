@@ -610,10 +610,7 @@ export default function ManagerPage() {
                 <div className="w-full max-w-[440px] aspect-square">
                   <RiftBoard
                     slots={run.slots}
-                    highlightRole={highlightRole}
-                    onSlotClick={(role) => {
-                      setHighlightRole((prev) => (prev === role ? null : role));
-                    }}
+                    aimedRole={highlightRole}
                   />
                 </div>
               </div>
@@ -795,7 +792,7 @@ export default function ManagerPage() {
 
           {/* Center Summoner's Rift Map showing all 5 filled pedestals */}
           <div className="flex flex-col items-center justify-center">
-            <RiftBoard slots={run.slots} highlightRole={null} />
+            <RiftBoard slots={run.slots} />
           </div>
 
           {/* Roster Locked Full Analysis and Actions */}

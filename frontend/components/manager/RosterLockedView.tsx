@@ -3,7 +3,9 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import { Run, Card, Role } from "@/lib/types";
-import { PlayerCard, RoleIcon, ROLE_ACRONYMS, ROLE_LABELS } from "./PlayerCard";
+import { ROLE_INFO } from "@/lib/roles";
+import { PlayerCard } from "./PlayerCard";
+import { RoleIcon } from "./RoleIcon";
 
 export interface RosterLockedViewProps {
   run: Run;
@@ -194,7 +196,7 @@ export function RosterLockedView({
                   {mvpCard.handle}
                 </span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-cinzel font-bold bg-lol-gold-500/30 text-lol-gold-100 border border-lol-gold-400/50">
-                  {ROLE_ACRONYMS[mvpCard.role]} • {Math.round(mvpCard.overall ?? 0)}
+                  {ROLE_INFO[mvpCard.role].label} • {Math.round(mvpCard.overall ?? 0)}
                 </span>
               </div>
             ) : (
@@ -268,7 +270,7 @@ export function RosterLockedView({
                 >
                   <RoleIcon role={role} className="w-8 h-8 mb-2 opacity-50" />
                   <span className="text-xs font-cinzel font-bold uppercase">
-                    {ROLE_LABELS[role]} ({ROLE_ACRONYMS[role]})
+                    {ROLE_INFO[role].label}
                   </span>
                   <span className="text-[11px] font-cinzel text-lol-gold-500/40 mt-1">
                     Vaga não preenchida
@@ -288,7 +290,7 @@ export function RosterLockedView({
                   </div>
                 )}
                 <div className="w-full flex justify-center">
-                  <PlayerCard card={card} size="normal" selected={isMvp} />
+                  <PlayerCard card={card} />
                 </div>
               </div>
             );

@@ -1,0 +1,38 @@
+/* Medidas aprovadas em docs/mockups/direcao-visual/draft.html. */
+.map {
+  position: relative;
+  aspect-ratio: 1;
+  border: 1px solid #785a28;
+  background: linear-gradient(#010a134d, #010a134d), url(/img/rift.webp) center / cover;
+}
+.spot {
+  position: absolute;
+  translate: -50% -50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid #785a28;
+  background: #010a13d9;
+  color: #f0e6d2;
+  display: grid;
+  place-items: center;
+  transition: scale 0.15s, border-color 0.15s;
+}
+.spot > svg { width: 24px; opacity: 0.75; }
+.filled { width: 72px; height: 72px; border-color: #c8aa6e; }
+.aimed { border-color: #0ac8b9; color: #0ac8b9; scale: 1.2; }
+.aimed > svg { opacity: 1; }
+.face { position: absolute; inset: 0; border-radius: 50%; }
+.name {
+  position: absolute;
+  top: calc(100% + 3px);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.2;
+  color: #fff;
+  text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 0 8px #000;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spot { transition: none; }
+}
