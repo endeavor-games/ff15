@@ -69,12 +69,12 @@ def test_league_factor_hierarchy():
     calc = OverallCalculatorV2()
     player_metrics, cohort_metrics = _make_high_performance_cohort()
 
-    res_lck = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LCK")
-    res_lpl = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LPL")
-    res_lec = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LEC")
-    res_lcs = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LCS")
-    res_cblol = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="CBLOL")
-    res_wildcard = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LLA")
+    res_lck = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="KR")
+    res_lpl = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="CN")
+    res_lec = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="EU")
+    res_lcs = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="NA")
+    res_cblol = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="SA")
+    res_wildcard = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="VN")
 
     assert res_lck.league_factor == 1.05
     assert res_lpl.league_factor == 0.98
@@ -98,7 +98,7 @@ def test_average_player_anchored_around_70():
     calc = OverallCalculatorV2()
     player_metrics, cohort_metrics = _make_medium_performance_cohort()
 
-    res = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="LCK")
+    res = calc.compute(Role.MID, player_metrics, cohort_metrics, region_code="KR")
     assert abs(res.overall - ANCHOR_OVR) <= 5.0
     assert 67.0 <= res.overall <= 77.0
 
@@ -112,7 +112,7 @@ def test_elite_asian_pro_reaches_challenger():
         Role.ADC,
         player_metrics,
         cohort_metrics,
-        region_code="LCK",
+        region_code="KR",
         accolades=[AccoladeType.SPLIT_MVP, AccoladeType.CHAMPION],
     )
     assert res_lck.overall >= 91.0, f"Destaque da LCK deveria atingir Desafiante, obteve {res_lck.overall}"
@@ -121,7 +121,7 @@ def test_elite_asian_pro_reaches_challenger():
         Role.ADC,
         player_metrics,
         cohort_metrics,
-        region_code="LPL",
+        region_code="CN",
         accolades=[AccoladeType.SPLIT_MVP, AccoladeType.CHAMPION],
     )
     assert res_lpl.overall >= 91.0, f"Destaque da LPL deveria atingir Desafiante, obteve {res_lpl.overall}"
@@ -140,16 +140,16 @@ def test_blindagem_da_casa_dos_90_exclusividade_asiatica():
     ]
 
     res_lec_max = calc.compute(
-        Role.MID, player_metrics, cohort_metrics, region_code="LEC", accolades=all_accolades
+        Role.MID, player_metrics, cohort_metrics, region_code="EU", accolades=all_accolades
     )
     res_lcs_max = calc.compute(
-        Role.MID, player_metrics, cohort_metrics, region_code="LCS", accolades=all_accolades
+        Role.MID, player_metrics, cohort_metrics, region_code="NA", accolades=all_accolades
     )
     res_cblol_max = calc.compute(
-        Role.MID, player_metrics, cohort_metrics, region_code="CBLOL", accolades=all_accolades
+        Role.MID, player_metrics, cohort_metrics, region_code="SA", accolades=all_accolades
     )
     res_wildcard_max = calc.compute(
-        Role.MID, player_metrics, cohort_metrics, region_code="PCS", accolades=all_accolades
+        Role.MID, player_metrics, cohort_metrics, region_code="AP", accolades=all_accolades
     )
 
     # LEC para baixo é ESTRITAMENTE menor que 90
@@ -164,7 +164,7 @@ def test_accolade_bonuses_and_cap():
     player_metrics, cohort_metrics = _make_medium_performance_cohort()
 
     base_res = calc.compute(
-        Role.MID, player_metrics, cohort_metrics, region_code="LCK", accolades=[]
+        Role.MID, player_metrics, cohort_metrics, region_code="KR", accolades=[]
     )
     assert base_res.awards_bonus == 0.0
 
@@ -173,7 +173,7 @@ def test_accolade_bonuses_and_cap():
         Role.MID,
         player_metrics,
         cohort_metrics,
-        region_code="LCK",
+        region_code="KR",
         accolades=[AccoladeType.SPLIT_MVP, AccoladeType.CHAMPION],
     )
     assert res_mvp_champ.awards_bonus == pytest.approx(2.0, abs=0.01)
@@ -184,7 +184,7 @@ def test_accolade_bonuses_and_cap():
         Role.MID,
         player_metrics,
         cohort_metrics,
-        region_code="LCK",
+        region_code="KR",
         accolades=[
             AccoladeType.SPLIT_MVP,   # +1.2
             AccoladeType.FINALS_MVP,  # +0.6
@@ -201,7 +201,7 @@ def test_overall_v2_dataclass_structure():
     player_metrics, cohort_metrics = _make_high_performance_cohort()
 
     res = calc.compute(
-        Role.MID, player_metrics, cohort_metrics, region_code="CBLOL", accolades=[AccoladeType.SPLIT_MVP]
+        Role.MID, player_metrics, cohort_metrics, region_code="SA", accolades=[AccoladeType.SPLIT_MVP]
     )
     assert isinstance(res, OverallV2)
     assert 0.0 <= res.overall <= 99.0
@@ -220,12 +220,12 @@ def test_clamping_at_boundaries():
         Role.MID,
         top_metrics,
         top_cohort,
-        region_code="LCK",
+        region_code="KR",
         accolades=[AccoladeType.SPLIT_MVP, AccoladeType.CHAMPION, AccoladeType.ALL_PRO_1],
     )
     assert res_super.overall <= 99.0
 
     low_metrics = {m: -999.0 for m in METRICS}
     low_cohort = {m: [100.0] * 10 for m in METRICS}
-    res_low = calc.compute(Role.MID, low_metrics, low_cohort, region_code="LCK")
+    res_low = calc.compute(Role.MID, low_metrics, low_cohort, region_code="KR")
     assert res_low.overall >= 0.0

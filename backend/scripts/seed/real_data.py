@@ -184,22 +184,16 @@ REAL_CHAMPIONS: list[tuple[str, ChampionClass, int]] = [
 
 # Nomes canônicos das ligas
 REAL_LEAGUES: dict[str, str] = {
-    "LCK": "LCK",
-    "LEC": "LEC",
-    "LPL": "LPL",
-    "LTA-N": "LCS",
-    "LCS": "LCS",
-    "CBLOL": "CBLOL",
     "KR": "LCK",
     "EU": "LEC",
     "CN": "LPL",
-    "BR": "CBLOL",
     "NA": "LCS",
+    "SA": "CBLOL",
 }
 
 # Times reais por região: (nome, short_code, ano_fundacao, base_strength)
 REAL_TEAMS: dict[str, list[dict]] = {
-    "LCK": [
+    "KR": [
         {"name": "T1", "short_code": "T1", "founded_year": 2012, "strength": 0.85},
         {"name": "Gen.G", "short_code": "GEN", "founded_year": 2017, "strength": 0.82},
         {"name": "Hanwha Life Esports", "short_code": "HLE", "founded_year": 2018, "strength": 0.65},
@@ -211,7 +205,7 @@ REAL_TEAMS: dict[str, list[dict]] = {
         {"name": "DRX", "short_code": "DRX", "founded_year": 2019, "strength": -0.30},
         {"name": "OK BRION", "short_code": "BRO", "founded_year": 2021, "strength": -0.50},
     ],
-    "LEC": [
+    "EU": [
         {"name": "G2 Esports", "short_code": "G2", "founded_year": 2013, "strength": 0.75},
         {"name": "Fnatic", "short_code": "FNC", "founded_year": 2011, "strength": 0.55},
         {"name": "MAD Lions KOI", "short_code": "MDK", "founded_year": 2019, "strength": 0.40},
@@ -223,7 +217,7 @@ REAL_TEAMS: dict[str, list[dict]] = {
         {"name": "Rogue", "short_code": "RGE", "founded_year": 2018, "strength": -0.35},
         {"name": "Team Vitality", "short_code": "VIT", "founded_year": 2015, "strength": -0.40},
     ],
-    "LPL": [
+    "CN": [
         {"name": "Bilibili Gaming", "short_code": "BLG", "founded_year": 2017, "strength": 0.88},
         {"name": "Top Esports", "short_code": "TES", "founded_year": 2017, "strength": 0.78},
         {"name": "JD Gaming", "short_code": "JDG", "founded_year": 2017, "strength": 0.60},
@@ -235,7 +229,7 @@ REAL_TEAMS: dict[str, list[dict]] = {
         {"name": "Invictus Gaming", "short_code": "IG", "founded_year": 2011, "strength": -0.30},
         {"name": "EDward Gaming", "short_code": "EDG", "founded_year": 2013, "strength": -0.45},
     ],
-    "LTA-N": [
+    "NA": [
         {"name": "FlyQuest", "short_code": "FLY", "founded_year": 2017, "strength": 0.60},
         {"name": "Team Liquid", "short_code": "TL", "founded_year": 2015, "strength": 0.55},
         {"name": "Cloud9", "short_code": "C9", "founded_year": 2013, "strength": 0.45},
@@ -247,7 +241,7 @@ REAL_TEAMS: dict[str, list[dict]] = {
         {"name": "Golden Guardians", "short_code": "GG", "founded_year": 2017, "strength": -0.35},
         {"name": "TSM", "short_code": "TSM", "founded_year": 2011, "strength": -0.40},
     ],
-    "CBLOL": [
+    "SA": [
         {"name": "paiN Gaming", "short_code": "PNG", "founded_year": 2010, "strength": 0.45},
         {"name": "LOUD", "short_code": "LOUD", "founded_year": 2020, "strength": 0.40},
         {"name": "RED Canids", "short_code": "RED", "founded_year": 2016, "strength": 0.25},
@@ -261,11 +255,6 @@ REAL_TEAMS: dict[str, list[dict]] = {
     ],
 }
 
-REAL_TEAMS["LCS"] = REAL_TEAMS["LTA-N"]
-REAL_TEAMS["KR"] = REAL_TEAMS["LCK"]
-REAL_TEAMS["EU"] = REAL_TEAMS["LEC"]
-REAL_TEAMS["CN"] = REAL_TEAMS["LPL"]
-REAL_TEAMS["BR"] = REAL_TEAMS["CBLOL"]
 
 # Escalações titulares reais por time: (short_code, role) -> dados do pro-player
 _LCK_ROSTERS: dict[str, dict[Role, dict]] = {
@@ -634,21 +623,15 @@ _CBLOL_ROSTERS: dict[str, dict[Role, dict]] = {
 }
 
 REAL_ROSTERS: dict[str, dict[str, dict[Role, dict]]] = {
-    "LCK": _LCK_ROSTERS,
-    "LEC": _LEC_ROSTERS,
-    "LPL": _LPL_ROSTERS,
-    "LTA-N": _LTAN_ROSTERS,
-    "LCS": _LTAN_ROSTERS,
-    "CBLOL": _CBLOL_ROSTERS,
     "KR": _LCK_ROSTERS,
     "EU": _LEC_ROSTERS,
     "CN": _LPL_ROSTERS,
-    "BR": _CBLOL_ROSTERS,
     "NA": _LTAN_ROSTERS,
+    "SA": _CBLOL_ROSTERS,
 }
 
 _ROSTERS_2023 = {
-    "LCK": {
+    "KR": {
         **_LCK_ROSTERS,
         "GEN": {
             Role.TOP: {"handle": "Doran", "real_name": "Choi Hyeon-joon", "country": "KR", "birth_year": 2000, "debut_year": 2019, "archetype": "mediano"},
@@ -686,29 +669,22 @@ _ROSTERS_2023 = {
             Role.SUPPORT: {"handle": "Andil", "real_name": "Mun Gwan-bin", "country": "KR", "birth_year": 2002, "debut_year": 2022, "archetype": "mediano"},
         },
     },
-    "LEC": _LEC_ROSTERS,
-    "LPL": {
+    "EU": _LEC_ROSTERS,
+    "CN": {
         **_LPL_ROSTERS,
         "FPX": {
             **_LPL_ROSTERS["FPX"],
             Role.SUPPORT: {"handle": "QiuQiu", "real_name": "Zhang Ming", "country": "CN", "birth_year": 1998, "debut_year": 2016, "archetype": "mediano"},
         },
     },
-    "LTA-N": {
+    "NA": {
         **_LTAN_ROSTERS,
         "SR": {
             **_LTAN_ROSTERS["SR"],
             Role.ADC: {"handle": "WildTurtle", "real_name": "Jason Tran", "country": "CA", "birth_year": 1995, "debut_year": 2013, "archetype": "carry"},
         },
     },
-    "LCS": {
-        **_LTAN_ROSTERS,
-        "SR": {
-            **_LTAN_ROSTERS["SR"],
-            Role.ADC: {"handle": "WildTurtle", "real_name": "Jason Tran", "country": "CA", "birth_year": 1995, "debut_year": 2013, "archetype": "carry"},
-        },
-    },
-    "CBLOL": {
+    "SA": {
         **_CBLOL_ROSTERS,
         "PNG": {
             Role.TOP: {"handle": "Wizer", "real_name": "Choi Eui-seok", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
@@ -740,14 +716,9 @@ _ROSTERS_2023 = {
         },
     },
 }
-_ROSTERS_2023["KR"] = _ROSTERS_2023["LCK"]
-_ROSTERS_2023["EU"] = _ROSTERS_2023["LEC"]
-_ROSTERS_2023["CN"] = _ROSTERS_2023["LPL"]
-_ROSTERS_2023["BR"] = _ROSTERS_2023["CBLOL"]
-_ROSTERS_2023["NA"] = _ROSTERS_2023["LCS"]
 
 _ROSTERS_2025 = {
-    "LCK": {
+    "KR": {
         **_LCK_ROSTERS,
         "T1": {
             Role.TOP: {"handle": "Doran", "real_name": "Choi Hyeon-joon", "country": "KR", "birth_year": 2000, "debut_year": 2019, "archetype": "mediano"},
@@ -764,17 +735,11 @@ _ROSTERS_2025 = {
             Role.SUPPORT: {"handle": "Delight", "real_name": "Yoo Hwan-joong", "country": "KR", "birth_year": 2002, "debut_year": 2021, "archetype": "carry"},
         },
     },
-    "LEC": _LEC_ROSTERS,
-    "LPL": _LPL_ROSTERS,
-    "LTA-N": _LTAN_ROSTERS,
-    "LCS": _LTAN_ROSTERS,
-    "CBLOL": _CBLOL_ROSTERS,
+    "EU": _LEC_ROSTERS,
+    "CN": _LPL_ROSTERS,
+    "NA": _LTAN_ROSTERS,
+    "SA": _CBLOL_ROSTERS,
 }
-_ROSTERS_2025["KR"] = _ROSTERS_2025["LCK"]
-_ROSTERS_2025["EU"] = _ROSTERS_2025["LEC"]
-_ROSTERS_2025["CN"] = _ROSTERS_2025["LPL"]
-_ROSTERS_2025["BR"] = _ROSTERS_2025["CBLOL"]
-_ROSTERS_2025["NA"] = _ROSTERS_2025["LCS"]
 
 REAL_ROSTERS_BY_YEAR: dict[int, dict[str, dict[str, dict[Role, dict]]]] = {
     2023: _ROSTERS_2023,

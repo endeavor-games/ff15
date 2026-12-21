@@ -37,7 +37,7 @@ def _make_dummy_cards() -> dict[int, Card]:
             team_name="Test Team",
             season_year=2024,
             season_split="Spring",
-            region_code="CBLOL",
+            region_code="SA",
         )
         for idx, role in enumerate(_ROLES, start=1)
     }

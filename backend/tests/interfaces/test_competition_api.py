@@ -23,7 +23,7 @@ def client(db_session):
 def season_id(db_session):
     # import_rate=0.0: com uma única região o gerador não consegue sortear uma
     # região de origem distinta para imports (rng.choice sobre lista vazia).
-    load(db_session, generate(SeedConfig(regions=("LCK",), seasons_per_league=1,
+    load(db_session, generate(SeedConfig(regions=("KR",), seasons_per_league=1,
                                          teams_per_season=10, import_rate=0.0)))
     db_session.flush()
     return db_session.scalar(select(TeamSeason.season_id).limit(1))
@@ -31,7 +31,7 @@ def season_id(db_session):
 
 @pytest.fixture
 def small_season_id(db_session):
-    load(db_session, generate(SeedConfig(regions=("LCK",), seasons_per_league=1,
+    load(db_session, generate(SeedConfig(regions=("KR",), seasons_per_league=1,
                                          teams_per_season=5, import_rate=0.0)))
     db_session.flush()
     return db_session.scalar(select(TeamSeason.season_id).limit(1))

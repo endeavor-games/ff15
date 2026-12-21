@@ -15,7 +15,7 @@ pytestmark = pytest.mark.db
 
 # Configuração com times suficientes para sortear adversários
 SMALL = SeedConfig(
-    regions=("KR", "EU", "BR"),
+    regions=("KR", "EU", "SA"),
     seasons_per_league=2,
     teams_per_season=4,
     champions=6,

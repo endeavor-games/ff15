@@ -76,20 +76,16 @@ def _country_to_home_region_id(
 ) -> int:
     if not country:
         return current_region_id
-    if country == "KR":
-        return region_ids.get("LCK", region_ids.get("KR", current_region_id))
-    if country == "CN":
-        return region_ids.get("LPL", region_ids.get("CN", current_region_id))
+    if country in ("KR", "CN"):
+        return region_ids.get(country, current_region_id)
     if country == "BR":
-        return region_ids.get("CBLOL", region_ids.get("BR", current_region_id))
+        return region_ids.get("SA", current_region_id)
     if country in ("US", "CA"):
-        return region_ids.get(
-            "LTA-N", region_ids.get("LCS", region_ids.get("NA", current_region_id))
-        )
+        return region_ids.get("NA", current_region_id)
     if country in (
         "DE", "FR", "ES", "DK", "SE", "PL", "CZ", "SI", "BE", "GR", "RO", "NL", "BG", "HR", "TR"
     ):
-        return region_ids.get("LEC", region_ids.get("EU", current_region_id))
+        return region_ids.get("EU", current_region_id)
     return current_region_id
 
 

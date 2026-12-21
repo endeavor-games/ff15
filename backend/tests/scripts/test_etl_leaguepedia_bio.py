@@ -3,9 +3,11 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 import scripts.etl_leaguepedia_bio.__main__ as cli
+from scripts.seed.generate import generate
+from scripts.seed.load import load
 from src.roster.domain.entities import Player, Region
 from src.shared_kernel.database import SessionLocal, engine
 
@@ -13,7 +15,7 @@ pytestmark = pytest.mark.db
 
 # A CLI abre a própria Session e COMMITa — o rollback do db_session não
 # alcança. Mesmo padrão de test_etl_riot_soloq: TRUNCATE real antes/depois.
-_TOUCHED = "external_identity, players, regions"
+_TOUCHED = "external_identity, players, regions, champions"
 
 
 @pytest.fixture
@@ -93,3 +95,35 @@ def test_main_reports_unmatched_and_exits_zero(clean_tables, monkeypatch, capsys
     out = capsys.readouterr().out
     assert "matched: 0/1" in out
     assert "unmatched: 1" in out
+
+
+def test_main_runs_on_seeded_database(clean_tables, monkeypatch, capsys):
+    """O seed só cria 5 regiões: KR resolve; AP (Japan) não existe e vira
+    `sem região` em vez de derrubar o sync."""
+    with SessionLocal() as s:
+        load(s, generate())
+        s.commit()
+
+    class _Client(_FakeCargoClient):
+        def query(self, tables, fields, *, where=None, order_by=None):
+            if tables == "PlayerRedirects":
+                return [{"AllName": h, "OverviewPage": h} for h in ("Faker", "Chovy")]
+            return [
+                {"OverviewPage": "Faker", "Country": "South Korea"},
+                {"OverviewPage": "Chovy", "Country": "Japan"},
+            ]
+
+    monkeypatch.setattr(cli, "CargoClient", _Client)
+
+    cli.main(["--handle", "Faker", "--handle", "Chovy"])
+
+    out = capsys.readouterr().out
+    assert "matched: 2/2" in out
+    assert "sem região (completar COUNTRY_TO_REGION): 1" in out
+    with SessionLocal() as s:
+        home = dict(s.execute(
+            select(Player.handle, Region.code)
+            .outerjoin(Region, Region.id == Player.home_region_id)
+            .where(Player.handle.in_(["Faker", "Chovy"]))
+        ).all())
+    assert home == {"Faker": "KR", "Chovy": None}

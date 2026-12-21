@@ -62,7 +62,7 @@ def seeded(db_session):
     # import_rate=0.0: com uma única região o gerador não consegue sortear
     # uma região de origem distinta para imports (rng.choice sobre lista vazia).
     cfg = SeedConfig(
-        regions=("LCK",),
+        regions=("KR",),
         seasons_per_league=1,
         teams_per_season=10,
         import_rate=0.0,

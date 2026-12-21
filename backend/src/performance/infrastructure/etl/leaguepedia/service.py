@@ -107,7 +107,7 @@ class LeaguepediaBioService:
             if region_code:
                 try:
                     region_id = self._loader.region_id_for(region_code)
-                except KeyError:
+                except ValueError:
                     pass
             bio = build_bio_update(row, region_id)
 

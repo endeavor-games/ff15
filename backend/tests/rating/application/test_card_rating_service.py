@@ -115,25 +115,17 @@ def test_recompute_v2_applies_league_factors_and_awards(db_session):
     load(db_session, generate(SMALL))
     db_session.flush()
 
-    # Recomputa na versão 1
-    _service(db_session).recompute(None, version=1)
-    eu_ps = (
-        db_session.scalars(
-            select(PlayerSeasonProfile)
-            .join(TeamSeason, TeamSeason.id == PlayerSeasonProfile.team_season_id)
-            .join(Team, Team.id == TeamSeason.team_id)
-            .join(Region, Region.id == Team.region_id)
-            .where(Region.code == "EU")
-        )
-        .first()
-    )
-    v1_overall = db_session.get(PlayerSeasonOverall, eu_ps.id).overall
-
-    # Agora recomputa na versão 2
     _service(db_session).recompute(None, version=2)
-    v2_overall = db_session.get(PlayerSeasonOverall, eu_ps.id).overall
+    best = dict(db_session.execute(
+        select(Region.code, func.max(PlayerSeasonOverall.overall))
+        .join(Team, Team.region_id == Region.id)
+        .join(TeamSeason, TeamSeason.team_id == Team.id)
+        .join(PlayerSeasonProfile, PlayerSeasonProfile.team_season_id == TeamSeason.id)
+        .join(PlayerSeasonOverall, PlayerSeasonOverall.player_season_id == PlayerSeasonProfile.id)
+        .group_by(Region.code)
+    ).all())
 
-    # Como EU tem fator 0.70 < 1.0, o overall de jogadores acima da mediana (50) diminui no v2
-    if v1_overall > 50.0:
-        assert v2_overall < v1_overall
+    # acima do teto default (75) = os códigos foram reconhecidos; EU respeita o teto 89
+    assert 75.0 < best["EU"] <= 89.0
+    assert best["KR"] > best["EU"]
 
