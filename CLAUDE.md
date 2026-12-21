@@ -12,8 +12,8 @@ cd backend
 pip install -e ".[dev]"
 alembic upgrade head                                 # aplica migrations
 python -m scripts.seed                               # popula dataset sintético
-python -m scripts.recompute_ratings                  # recomputa/cacheia overall dos times (team_season_overall)
 python -m scripts.recompute_card_overalls            # (re)computa o overall congelado de cada carta (player_season_overall — Modo Manager)
+python -m scripts.recompute_ratings                  # recomputa/cacheia overall dos times (team_season_overall) — DEPOIS das cartas: usa o overall delas
 python -m scripts.etl_oracles_elixir --league LCK --years 2024,2025   # ingere CSV real da Oracle's Elixir (precisa do CSV em backend/data/oracles_elixir/)
 python -m scripts.etl_riot_soloq --all               # sincroniza solo queue via Riot API (RIOT_API_KEY no .env)
 python -m scripts.etl_leaguepedia_bio --all           # backfill de bio (país/região/idade) via Leaguepedia Cargo
@@ -32,7 +32,7 @@ Simular uma liga inteira: `POST /leagues/{season_id}/simulate` com `{seed?}` (qu
 
 Modo Manager (Draft no Rift por Rodadas & Mundial dos Campeões): `POST /runs` inicia uma run (`round=1`, `rerolls_remaining=3`, `hand` com 5 cartas); `POST /runs/{run_id}/pick` escolhe uma carta da mão (`{player_season_id}`) preenchendo o slot correspondente e avançando de rodada (fecha em `ROSTER_LOCKED` no 5º pick com `hand=None`); `POST /runs/{run_id}/reroll` queima 1 re-roll do orçamento global (3) e sorteia nova mão de 5 cartas para as posições vagas; `GET /runs` lista o histórico e `GET /runs/{run_id}` hidrata o estado e a mão determinística sob demanda. Torneio: `POST /runs/{run_id}/tournament/start` inicia o Mundial dos Campeões sorteando 7 adversários reais; `POST /runs/{run_id}/tournament/play-round` avança rodada a rodada na Fase de Grupos (MD1) e Playoffs (Quartas/Semis MD3, Final MD5) retornando `last_user_match` com placar e narrative log; `GET /runs/{run_id}/tournament` consulta o estado do torneio. `GET /roster/team-seasons` lista os times para simulações rápidas.
 
-Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. `pytest` esvazia o banco via o fixture de sessão (`_db_baseline` faz `TRUNCATE ... CASCADE`) — re-rode `python -m scripts.seed && python -m scripts.recompute_ratings && python -m scripts.recompute_card_overalls` antes de usar a API localmente. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_ratings && python -m scripts.recompute_card_overalls`.
+Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação revertida no teardown) e são pulados se o Postgres não responder. `pytest` esvazia o banco via o fixture de sessão (`_db_baseline` faz `TRUNCATE ... CASCADE`) — re-rode `python -m scripts.seed && python -m scripts.recompute_card_overalls && python -m scripts.recompute_ratings` antes de usar a API localmente. Re-semear: `alembic downgrade base && alembic upgrade head && python -m scripts.seed && python -m scripts.recompute_card_overalls && python -m scripts.recompute_ratings`.
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Lint via `ruff` (`[tool.ruff]` no `pyproject.toml`, escopo enxuto: F/E4/E7/E9/I/UP); não há formatter configurado (`ruff format` não adotado).
 

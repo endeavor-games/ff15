@@ -119,3 +119,12 @@ def test_incomplete_roster_422(client, db_session, two_full_teams):
     })
     assert r.status_code == 422
     assert r.json()["detail"] == {"missing_roles": ["SUPPORT"]}
+
+
+@pytest.mark.parametrize("seed", [-1, 2**63])
+def test_seed_out_of_range_422(client, two_full_teams, seed):
+    r = client.post("/simulation/matches", json={
+        "team_season_a_id": two_full_teams["T1"], "team_season_b_id": two_full_teams["GEN"],
+        "match_format": "BO1", "seed": seed,
+    })
+    assert r.status_code == 422

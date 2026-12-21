@@ -123,7 +123,7 @@ class TournamentService:
         self._simulator_factory = simulator_factory
 
     def start_tournament(self, run_id: int, seed: int | None = None) -> ManagerRunTournament:
-        run = self._runs.get(run_id)
+        run = self._runs.get(run_id, for_update=True)
         if run is None:
             raise RunNotFound(run_id)
         if self._tournaments.get_by_run_id(run_id) is not None:
@@ -199,7 +199,7 @@ class TournamentService:
         return record
 
     def play_next_round(self, run_id: int, seed: int | None = None) -> RoundPlayResult:
-        run = self._runs.get(run_id)
+        run = self._runs.get(run_id, for_update=True)
         if run is None:
             raise RunNotFound(run_id)
         record = self._tournaments.get_by_run_id(run_id)

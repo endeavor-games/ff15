@@ -4,9 +4,12 @@ from sqlalchemy import select
 
 from interfaces.api.deps import get_session
 from interfaces.api.main import app
+from scripts.recompute_card_overalls.__main__ import run as recompute_card_overalls
 from scripts.seed.config import SeedConfig
 from scripts.seed.generate import generate
 from scripts.seed.load import load
+from src.performance.domain.entities import PlayerSeasonProfile
+from src.rating.domain.entities import PlayerSeasonOverall, TeamSeasonOverall
 from src.roster.domain.entities import TeamSeason
 
 pytestmark = pytest.mark.db
@@ -92,3 +95,24 @@ def test_simulate_invalid_league_size_422(client, small_season_id):
     detail = r.json()["detail"]
     assert detail["n_teams"] == 5
     assert isinstance(detail["reason"], str) and detail["reason"]
+
+
+@pytest.mark.parametrize("path", ["/leagues/{}/simulate", "/rating/recompute"])
+def test_team_overall_cache_agrees_with_card_overalls(client, db_session, season_id, path):
+    """Todo caminho que grava team_season_overall usa o overall da carta (com
+    honrarias) — senão a força do time dependeria de quem recomputou por último."""
+    recompute_card_overalls(db_session, season_id)
+    r = client.post(path.format(season_id), json={})
+    assert r.status_code == 200, r.text
+
+    cards = dict(db_session.execute(
+        select(PlayerSeasonOverall.player_season_id, PlayerSeasonOverall.overall)
+    ).all())
+    rows = db_session.execute(
+        select(PlayerSeasonProfile.id, PlayerSeasonProfile.role, TeamSeasonOverall.role_overalls)
+        .join(TeamSeasonOverall,
+              TeamSeasonOverall.team_season_id == PlayerSeasonProfile.team_season_id)
+    ).all()
+    assert len(rows) == 50
+    for ps_id, role, role_overalls in rows:
+        assert role_overalls[role.value] == pytest.approx(float(cards[ps_id]))
