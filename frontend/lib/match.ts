@@ -1,4 +1,5 @@
 import type { GameNarrative, SimulatedMatch, TournamentMatch, TournamentStateData } from "@/lib/types";
+import { liveView, type LiveView } from "./live.ts";
 import { displayRating } from "./tiers.ts";
 
 export interface SideView {
@@ -24,6 +25,8 @@ export interface MatchView {
   games: GameView[];
   /** Texto corrido, para quando não há detalhes de cada jogo. */
   log: string[];
+  /** Nulo quando a partida não tem lances, como as jogadas antes deles existirem. */
+  live: LiveView | null;
 }
 
 const ACTS = { early: "Rotas", mid: "Objetivos", late: "Luta final" };
@@ -62,6 +65,8 @@ export function worldMatch(m: TournamentMatch, state: TournamentStateData, names
     // A API diz o vencedor pela sigla, que não se repete num Mundial.
     games: (m.games_narrative ?? []).map((g) => gameView(g, g.winner_name === team(sides[0][0])?.name, a, b)),
     log: (m.narrative_log ?? []).map((line) => line.replace(/^[^\p{L}\p{N}]+/u, "")),
+    // Seu time é sempre o lado azul, mesmo quando o servidor o pôs como B.
+    live: played ? liveView({ a: a.name, b: b.name }, m.rosters, m.games_narrative ?? [], m.team_b_id === user, true) : null,
   };
 }
 
@@ -89,5 +94,6 @@ export function quickMatch(m: SimulatedMatch, teamA: Team, teamB: Team): MatchVi
     // Pelo id, e não pela sigla: o mesmo time pode jogar contra si em outro ano.
     games: m.games_narrative.map((g, i) => gameView(g, m.games[i].winner_team_season_id === teamA.id, a, b)),
     log: m.narrative_log,
+    live: liveView({ a: a.name, b: b.name }, m.rosters, m.games_narrative, false, false),
   };
 }

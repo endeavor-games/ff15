@@ -70,3 +70,36 @@ test("partida rápida: entrosamento é o efeito na força", () => {
   assert.equal(v.b.details, "entrosamento: 0% na força");
   assert.equal(quickMatch({ ...quick, chemistry_modifier_b: -0.05 }, t1, t1Next).b.details, "entrosamento: -5% na força");
 });
+
+const lineup = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"].map((role) => ({ role, handle: role, team: "T1", year: 2023 }));
+const timeline = (side) => [
+  { minute: 30, kind: "nexus", side, place: "base", kills: [], stolen: false, gold: side === "a" ? 1000 : -1000 },
+];
+
+test("partida do Mundial com lances pode ser assistida, com seu time azul", () => {
+  const m = {
+    ...asB,
+    rosters: { a: lineup, b: lineup },
+    games_narrative: asB.games_narrative.map((g, i) => ({ ...g, timeline: timeline(i === 1 ? "a" : "b") })),
+  };
+  const { live } = worldMatch(m, state("SEMIS"), names);
+  assert.equal(live.names.a, "Seu time");
+  assert.equal(live.userIsA, true);
+  assert.deepEqual(live.games.map((g) => g.winner), ["a", "b", "a"]);
+});
+
+test("partida antiga, sem lances, não pode ser assistida", () => {
+  assert.equal(worldMatch(asB, state("SEMIS"), names).live, null);
+});
+
+test("partida rápida com lances é vista do lado do primeiro time", () => {
+  const m = {
+    ...quick,
+    rosters: { a: lineup, b: lineup },
+    games_narrative: quick.games.map((g, i) => ({ ...quick.games_narrative[i], timeline: timeline(g.winner_team_season_id === 1 ? "a" : "b") })),
+  };
+  const { live } = quickMatch(m, t1, t1Next);
+  assert.equal(live.userIsA, false);
+  assert.deepEqual(live.names, { a: "T1, LCK 2023", b: "T1, LCK 2024" });
+  assert.deepEqual(live.games.map((g) => g.winner), ["b", "a", "b"]);
+});
