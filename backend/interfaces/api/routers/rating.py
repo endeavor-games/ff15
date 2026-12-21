@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -51,20 +51,6 @@ class CardOverallOut(BaseModel):
     cohort_size: int
     role: str
     computed_at: datetime
-
-
-class RecomputeIn(BaseModel):
-    season_id: int | None = None
-
-
-class SkippedOut(BaseModel):
-    team_season_id: int
-    reason: str
-
-
-class RecomputeOut(BaseModel):
-    recomputed: int
-    skipped: list[SkippedOut]
 
 
 def _service(session: Session) -> RatingService:
@@ -132,20 +118,4 @@ def get_card_overall(
         cohort_size=card.cohort_size,
         role=card.role.value,
         computed_at=card.computed_at,
-    )
-
-
-@router.post("/recompute", response_model=RecomputeOut)
-def recompute(
-    body: RecomputeIn = Body(default_factory=RecomputeIn),
-    session: Session = Depends(get_session),
-) -> RecomputeOut:
-    report = _service(session).recompute(body.season_id)
-    session.commit()
-    return RecomputeOut(
-        recomputed=report.recomputed,
-        skipped=[
-            SkippedOut(team_season_id=s.team_season_id, reason=s.reason)
-            for s in report.skipped
-        ],
     )

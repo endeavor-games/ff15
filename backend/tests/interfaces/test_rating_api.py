@@ -142,23 +142,8 @@ def test_get_empty_cohort_422(client, db_session, season_with_two_teams, monkeyp
     assert r.json()["detail"] == {"empty_cohort_role": "TOP"}
 
 
-def test_recompute_no_body_defaults_to_all(client, season_with_two_teams):
-    r = client.post("/rating/recompute")
-    assert r.status_code == 200
-    assert r.json()["recomputed"] >= 2
-
-
-def test_recompute_by_season(client, season_with_two_teams):
-    r = client.post("/rating/recompute", json={"season_id": season_with_two_teams["season_id"]})
-    assert r.status_code == 200
-    assert r.json()["recomputed"] == 2
-    assert r.json()["skipped"] == []
-
-
-def test_recompute_all(client, season_with_two_teams):
-    r = client.post("/rating/recompute", json={})
-    assert r.status_code == 200
-    assert r.json()["recomputed"] >= 2
+def test_recompute_is_not_public(client):
+    assert client.post("/rating/recompute").status_code == 404
 
 
 def test_get_card_overall_200(client, db_session):

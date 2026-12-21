@@ -28,14 +28,30 @@ const API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 ).replace(/\/$/, "");
 
+let playerId: string | undefined;
+
+/** Id anônimo deste navegador: é ele que diz ao servidor quais partidas são suas. */
+function getPlayerId(): string {
+  if (playerId) return playerId;
+  try {
+    playerId = localStorage.getItem("ff15_player_id") ?? crypto.randomUUID();
+    localStorage.setItem("ff15_player_id", playerId);
+  } catch {
+    // Armazenamento bloqueado: o id vale só até recarregar a página.
+    playerId ??= crypto.randomUUID();
+  }
+  return playerId;
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${path}`;
   const res = await fetch(url, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(path.startsWith("/runs") && { "X-Player-Id": getPlayerId() }),
       ...options?.headers,
     },
-    ...options,
   });
 
   if (!res.ok) {
@@ -131,11 +147,13 @@ export const api = {
   async simulateLeague(
     seasonId: number,
     seed?: number | null,
-    force: boolean = false
+    adminToken?: string | null
   ): Promise<LeagueResult> {
-    const query = force ? "?force=true" : "";
+    // Refazer uma liga já simulada é só para admin.
+    const query = adminToken ? "?force=true" : "";
     return request<LeagueResult>(`/leagues/${seasonId}/simulate${query}`, {
       method: "POST",
+      headers: adminToken ? adminHeaders(adminToken) : undefined,
       body: JSON.stringify(seed !== undefined && seed !== null ? { seed } : {}),
     });
   },

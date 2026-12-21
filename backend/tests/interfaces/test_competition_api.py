@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+import interfaces.api.routers.admin as admin_router
 from interfaces.api.deps import get_session
 from interfaces.api.main import app
 from scripts.recompute_card_overalls.__main__ import run as recompute_card_overalls
@@ -11,6 +12,7 @@ from scripts.seed.load import load
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.rating.domain.entities import PlayerSeasonOverall, TeamSeasonOverall
 from src.roster.domain.entities import TeamSeason
+from src.shared_kernel.config import Settings
 
 pytestmark = pytest.mark.db
 
@@ -68,8 +70,18 @@ def test_simulate_conflict_without_force(client, season_id):
     client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
     r = client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
     assert r.status_code == 409
-    r2 = client.post(f"/leagues/{season_id}/simulate?force=true", json={"seed": 1})
-    assert r2.status_code == 200
+
+
+def test_force_requires_admin_token(client, season_id, monkeypatch):
+    monkeypatch.setattr(
+        admin_router, "get_settings", lambda: Settings(admin_token="segredo", _env_file=None)
+    )
+    url = f"/leagues/{season_id}/simulate?force=true"
+    client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
+    assert client.post(url, json={"seed": 1}).status_code == 401
+    assert client.post(url, json={"seed": 1}, headers={"X-Admin-Token": "errado"}).status_code == 401
+    r = client.post(url, json={"seed": 1}, headers={"X-Admin-Token": "segredo"})
+    assert r.status_code == 200
 
 
 def test_standings_404_before_run(client, season_id):
@@ -97,12 +109,11 @@ def test_simulate_invalid_league_size_422(client, small_season_id):
     assert isinstance(detail["reason"], str) and detail["reason"]
 
 
-@pytest.mark.parametrize("path", ["/leagues/{}/simulate", "/rating/recompute"])
-def test_team_overall_cache_agrees_with_card_overalls(client, db_session, season_id, path):
+def test_team_overall_cache_agrees_with_card_overalls(client, db_session, season_id):
     """Todo caminho que grava team_season_overall usa o overall da carta (com
     honrarias) — senão a força do time dependeria de quem recomputou por último."""
     recompute_card_overalls(db_session, season_id)
-    r = client.post(path.format(season_id), json={})
+    r = client.post(f"/leagues/{season_id}/simulate", json={})
     assert r.status_code == 200, r.text
 
     cards = dict(db_session.execute(

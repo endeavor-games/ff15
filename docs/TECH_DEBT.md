@@ -13,17 +13,11 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 
 ## 🔴 Load-bearing / Bloqueante — resolver com prioridade alta
 
-### TD-36 — Modo Manager é single-user (bloqueia o deploy)
-- **Onde:** `RunService.start_run` abandona QUALQUER draft ativo do banco; `GET /runs` lista as runs de todos; `frontend/app/manager/page.tsx` retoma a primeira run ativa que encontrar.
-- **Impacto:** com duas pessoas usando, uma iniciar o draft derruba o da outra (reproduzido: `409 ABANDONED`), e ambas veem e jogam as runs alheias.
-- **Fix:** id anônimo do navegador (`localStorage`) enviado em header e gravado em `manager_runs`, filtrando todas as rotas de `/runs`.
-- **Origem:** auditoria de 2026-12-21.
-
-### TD-37 — Escritas caras sem proteção na API pública
-- **Onde:** `POST /rating/recompute` (duplica `/admin/recompute/ratings`, mas sem token) e `POST /leagues/{id}/simulate?force=true`. CORS só aceita `localhost:3000`, fixo em `main.py`.
-- **Impacto:** qualquer visitante dispara recompute do banco inteiro ou apaga a liga simulada.
-- **Fix:** remover `POST /rating/recompute`, exigir `ADMIN_TOKEN` no `force`, e ler as origens de CORS de `Settings`.
-- **Origem:** auditoria de 2026-12-21.
+### TD-38 — Sem limite de uso nas escritas públicas
+- **Onde:** `POST /simulation/matches`, `POST /runs` e a primeira `POST /leagues/{id}/simulate` gravam no banco sem limite por visitante.
+- **Impacto:** um visitante pode disparar simulações em sequência e encher o banco (o plano grátis do Neon para em 1 GB). Aceitável para teste com amigos; resolver antes de divulgar.
+- **Fix:** limite por IP na frente da API e limpeza periódica de partidas avulsas antigas.
+- **Origem:** preparação do deploy, 2026-12-21.
 
 ---
 
@@ -204,6 +198,12 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 ---
 
 ## Resolvidos
+
+### TD-36 — Modo Manager era single-user — RESOLVIDO
+`manager_runs.player_id` (migration 0019) guarda o id anônimo do navegador, enviado em `X-Player-Id`; a run de outro jogador responde 404. Runs anteriores ficam com `player_id` NULL e não aparecem para ninguém.
+
+### TD-37 — Escritas caras sem proteção na API pública — RESOLVIDO
+`POST /rating/recompute` removido, `?force=true` exige `ADMIN_TOKEN`, e as origens de CORS vêm de `CORS_ORIGINS`. O limite de uso ficou no TD-38.
 
 ### TD-34 — Códigos de região divergiam entre o seed e os ETLs — RESOLVIDO (PR #7)
 Vocabulário único `KR/CN/EU/NA/SA` no seed, nos ETLs e no rating v2; migration `0017` converte bancos existentes. Banco com dados de ETL precisa rodar `recompute_card_overalls` e depois `recompute_ratings`.

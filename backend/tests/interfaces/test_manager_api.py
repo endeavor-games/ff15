@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -23,7 +25,7 @@ def client(db_session):
     recompute_cards(db_session, None)
     db_session.flush()
     app.dependency_overrides[get_session] = lambda: db_session
-    yield TestClient(app)
+    yield TestClient(app, headers={"X-Player-Id": str(uuid4())})
     app.dependency_overrides.clear()
 
 

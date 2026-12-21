@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -43,6 +44,9 @@ from src.simulation.infrastructure.sqlalchemy.team_strength_source import (
 )
 
 router = APIRouter(prefix="/runs", tags=["manager"])
+
+# Id anônimo gerado no navegador. Quem o conhece joga as runs dele, então nunca volta na resposta.
+PlayerId = Annotated[UUID, Header(alias="X-Player-Id")]
 
 
 class StartRunIn(BaseModel):
@@ -151,8 +155,8 @@ class PlayRoundOut(BaseModel):
     last_user_match: TournamentMatchOut | None
 
 
-def _service(session: Session) -> RunService:
-    return RunService(SqlAlchemyRunRepo(session), SqlAlchemyCardPoolRepo(session))
+def _service(session: Session, player_id: UUID) -> RunService:
+    return RunService(SqlAlchemyRunRepo(session, player_id), SqlAlchemyCardPoolRepo(session))
 
 
 def _card_out(c: Card | None, hide_overall: bool = False) -> CardOut | None:
@@ -193,16 +197,22 @@ def _run_out(v: RunView) -> RunOut:
 
 
 @router.post("", response_model=RunOut)
-def start_run(body: StartRunIn | None = None, session: Session = Depends(get_session)) -> RunOut:
+def start_run(
+    player_id: PlayerId,
+    body: StartRunIn | None = None,
+    session: Session = Depends(get_session),
+) -> RunOut:
     seed = body.seed if body else None
     difficulty = body.difficulty if body and body.difficulty else "normal"
-    out = _run_out(_service(session).start_run(seed, difficulty=difficulty))
+    out = _run_out(_service(session, player_id).start_run(seed, difficulty=difficulty))
     session.commit()
     return out
 
 
 @router.get("", response_model=list[RunSummaryOut])
-def list_runs(session: Session = Depends(get_session)) -> list[RunSummaryOut]:
+def list_runs(
+    player_id: PlayerId, session: Session = Depends(get_session)
+) -> list[RunSummaryOut]:
     return [
         RunSummaryOut(
             id=r.id,
@@ -211,22 +221,26 @@ def list_runs(session: Session = Depends(get_session)) -> list[RunSummaryOut]:
             difficulty=r.difficulty,
             created_at=r.created_at,
         )
-        for r in _service(session).list_runs()
+        for r in _service(session, player_id).list_runs()
     ]
 
 
 @router.get("/{run_id}", response_model=RunOut)
-def get_run(run_id: int, session: Session = Depends(get_session)) -> RunOut:
+def get_run(
+    run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
+) -> RunOut:
     try:
-        return _run_out(_service(session).get_run(run_id))
+        return _run_out(_service(session, player_id).get_run(run_id))
     except RunNotFound:
         raise HTTPException(status_code=404, detail="run não existe") from None
 
 
 @router.post("/{run_id}/pick", response_model=RunOut)
-def pick(run_id: int, body: PickIn, session: Session = Depends(get_session)) -> RunOut:
+def pick(
+    run_id: int, body: PickIn, player_id: PlayerId, session: Session = Depends(get_session)
+) -> RunOut:
     try:
-        out = _run_out(_service(session).pick(run_id, body.player_season_id))
+        out = _run_out(_service(session, player_id).pick(run_id, body.player_season_id))
         session.commit()
         return out
     except RunNotFound:
@@ -239,10 +253,14 @@ def pick(run_id: int, body: PickIn, session: Session = Depends(get_session)) -> 
 
 @router.post("/{run_id}/slots/{role}/pick", response_model=RunOut, deprecated=True)
 def pick_slot_deprecated(
-    run_id: int, role: Role, body: PickIn, session: Session = Depends(get_session)
+    run_id: int,
+    role: Role,
+    body: PickIn,
+    player_id: PlayerId,
+    session: Session = Depends(get_session),
 ) -> RunOut:
     try:
-        out = _run_out(_service(session).pick(run_id, body.player_season_id, role))
+        out = _run_out(_service(session, player_id).pick(run_id, body.player_season_id, role))
         session.commit()
         return out
     except RunNotFound:
@@ -254,9 +272,11 @@ def pick_slot_deprecated(
 
 
 @router.post("/{run_id}/reroll", response_model=RunOut)
-def reroll(run_id: int, session: Session = Depends(get_session)) -> RunOut:
+def reroll(
+    run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
+) -> RunOut:
     try:
-        out = _run_out(_service(session).reroll(run_id))
+        out = _run_out(_service(session, player_id).reroll(run_id))
         session.commit()
         return out
     except RunNotFound:
@@ -267,10 +287,10 @@ def reroll(run_id: int, session: Session = Depends(get_session)) -> RunOut:
 
 @router.post("/{run_id}/slots/{role}/reroll", response_model=RunOut, deprecated=True)
 def reroll_slot_deprecated(
-    run_id: int, role: Role, session: Session = Depends(get_session)
+    run_id: int, role: Role, player_id: PlayerId, session: Session = Depends(get_session)
 ) -> RunOut:
     try:
-        out = _run_out(_service(session).reroll(run_id, role))
+        out = _run_out(_service(session, player_id).reroll(run_id, role))
         session.commit()
         return out
     except RunNotFound:
@@ -279,9 +299,9 @@ def reroll_slot_deprecated(
         raise HTTPException(status_code=409, detail=str(e)) from None
 
 
-def _tournament_service(session: Session) -> TournamentService:
+def _tournament_service(session: Session, player_id: UUID) -> TournamentService:
     return TournamentService(
-        runs=SqlAlchemyRunRepo(session),
+        runs=SqlAlchemyRunRepo(session, player_id),
         tournaments=SqlAlchemyTournamentRepo(session),
         cards=SqlAlchemyCardPoolRepo(session),
         strength_source=SqlAlchemyTeamStrengthSource(session),
@@ -322,9 +342,11 @@ def _match_out(m: TournamentMatch | None) -> TournamentMatchOut | None:
 
 
 @router.post("/{run_id}/tournament/start", response_model=TournamentOut)
-def start_tournament(run_id: int, session: Session = Depends(get_session)) -> TournamentOut:
+def start_tournament(
+    run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
+) -> TournamentOut:
     try:
-        out = _tournament_out(_tournament_service(session).start_tournament(run_id))
+        out = _tournament_out(_tournament_service(session, player_id).start_tournament(run_id))
         session.commit()
         return out
     except (RunNotFound, TournamentRunNotFound):
@@ -336,17 +358,21 @@ def start_tournament(run_id: int, session: Session = Depends(get_session)) -> To
 
 
 @router.get("/{run_id}/tournament", response_model=TournamentOut)
-def get_tournament(run_id: int, session: Session = Depends(get_session)) -> TournamentOut:
+def get_tournament(
+    run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
+) -> TournamentOut:
     try:
-        return _tournament_out(_tournament_service(session).get_tournament(run_id))
+        return _tournament_out(_tournament_service(session, player_id).get_tournament(run_id))
     except (TournamentNotFound, RunNotFound, TournamentRunNotFound):
         raise HTTPException(status_code=404, detail="torneio não existe") from None
 
 
 @router.post("/{run_id}/tournament/play-round", response_model=PlayRoundOut)
-def play_tournament_round(run_id: int, session: Session = Depends(get_session)) -> PlayRoundOut:
+def play_tournament_round(
+    run_id: int, player_id: PlayerId, session: Session = Depends(get_session)
+) -> PlayRoundOut:
     try:
-        res = _tournament_service(session).play_next_round(run_id)
+        res = _tournament_service(session, player_id).play_next_round(run_id)
         session.commit()
         return PlayRoundOut(
             tournament=_tournament_out(res.tournament),
