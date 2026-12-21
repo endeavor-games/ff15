@@ -142,7 +142,14 @@ export function Footer() {
       {/* Barra Inferior */}
       <div className="border-t border-lol-stone-800 bg-lol-stone-950/80 py-4 px-4 sm:px-6 text-center text-xs text-lol-stone-400 flex flex-col sm:flex-row justify-between items-center max-w-7xl mx-auto gap-2">
         <div>© 2026 FF15. Dados competitivos da temporada 2024.</div>
-        <div className="flex items-center gap-3 text-lol-stone-400">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-lol-stone-400">
+          <a
+            href="https://endeavor-games.github.io/website/sobre"
+            className="text-lol-stone-300 hover:text-lol-gold-200 transition-colors"
+          >
+            Feito pela Endeavor Games
+          </a>
+          <span>•</span>
           <span>100% Open Source</span>
           <span>•</span>
           <span className="text-lol-cyan-400 font-mono">Hextech Engine v2</span>
