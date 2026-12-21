@@ -8,8 +8,8 @@ Runs antigas só tinham a colocação simulada em `final_standing`: o upgrade a
 copia pra run e zera a coluna nas seasons com run, pra o ETL (que só preenche
 NULL) restaurar a real. Seasons sem run não são tocadas.
 
-Revision ID: 0016
-Revises: 0015
+Revision ID: 0018
+Revises: 0017
 Create Date: 2026-12-21
 """
 from typing import Sequence, Union
@@ -18,8 +18,8 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
-revision: str = "0016"
-down_revision: Union[str, Sequence[str], None] = "0015"
+revision: str = "0018"
+down_revision: Union[str, Sequence[str], None] = "0017"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
