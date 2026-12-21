@@ -1,6 +1,8 @@
 """Testes de integração da API do Torneio da Run."""
 from __future__ import annotations
 
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -31,7 +33,7 @@ def client(db_session):
     recompute_cards(db_session, None)
     db_session.flush()
     app.dependency_overrides[get_session] = lambda: db_session
-    yield TestClient(app)
+    yield TestClient(app, headers={"X-Player-Id": str(uuid4())})
     app.dependency_overrides.clear()
 
 
@@ -160,3 +162,33 @@ def test_tournament_api_errors(client):
 
     # Iniciar novamente quando já existe -> 409
     assert client.post(f"/runs/{rid}/tournament/start").status_code == 409
+
+
+def test_run_and_tournament_are_invisible_to_other_players(client):
+    run_id = _complete_draft_to_locked(client)
+    assert client.post(f"/runs/{run_id}/tournament/start").status_code == 200
+
+    other = TestClient(app, headers={"X-Player-Id": str(uuid4())})
+    assert other.get("/runs").json() == []
+    assert other.get(f"/runs/{run_id}").status_code == 404
+    assert other.get(f"/runs/{run_id}/tournament").status_code == 404
+    assert other.post(f"/runs/{run_id}/tournament/start").status_code == 404
+    assert other.post(f"/runs/{run_id}/tournament/play-round").status_code == 404
+    assert client.get(f"/runs/{run_id}/tournament").status_code == 200
+
+
+def test_new_draft_does_not_abandon_another_players_draft(client):
+    mine = client.post("/runs", json={"seed": 1}).json()
+    other = TestClient(app, headers={"X-Player-Id": str(uuid4())})
+    assert other.post("/runs", json={"seed": 2}).status_code == 200
+
+    card = mine["hand"][0]["player_season_id"]
+    assert other.post(f"/runs/{mine['id']}/pick", json={"player_season_id": card}).status_code == 404
+    assert other.post(f"/runs/{mine['id']}/reroll").status_code == 404
+    assert client.post(f"/runs/{mine['id']}/pick", json={"player_season_id": card}).status_code == 200
+
+
+def test_runs_require_a_valid_player_id(client):
+    anonymous = TestClient(app)
+    assert anonymous.get("/runs").status_code == 422
+    assert anonymous.get("/runs", headers={"X-Player-Id": "1"}).status_code == 422

@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://ff15:ff15@localhost:5432/ff15"
     riot_api_key: str | None = None
     admin_token: str | None = None
+    # No ambiente, em JSON: CORS_ORIGINS=["https://exemplo.com"]
+    cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
 @lru_cache

@@ -193,6 +193,8 @@ class TournamentService:
         return record
 
     def get_tournament(self, run_id: int) -> ManagerRunTournament:
+        if self._runs.get(run_id) is None:
+            raise RunNotFound(run_id)
         record = self._tournaments.get_by_run_id(run_id)
         if record is None:
             raise TournamentNotFound(run_id)

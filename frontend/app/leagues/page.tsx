@@ -23,6 +23,7 @@ export default function LeaguesPage() {
   const [simulating, setSimulating] = useState<boolean>(false);
   const [notSimulated, setNotSimulated] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
 
   // Active view tab: "standings" | "bracket"
   const [activeTab, setActiveTab] = useState<"standings" | "bracket">(
@@ -47,6 +48,8 @@ export default function LeaguesPage() {
     const ts = teamMap[id];
     return ts ? ts.team_acronym : `#${id}`;
   };
+
+  useEffect(() => setAdminToken(localStorage.getItem("ff15_admin_token")), []);
 
   // 1. Load seasons and team seasons on mount
   useEffect(() => {
@@ -133,7 +136,7 @@ export default function LeaguesPage() {
   }, [selectedSeasonId]);
 
   // 3. Handle Simulate League
-  const handleSimulateLeague = async (force: boolean = false) => {
+  const handleSimulateLeague = async (token?: string | null) => {
     if (!selectedSeasonId) return;
     // Trocar a season no <select> enquanto a simulação está em voo não pode
     // deixar o resultado da season antiga sobrescrever a tela da nova.
@@ -143,7 +146,7 @@ export default function LeaguesPage() {
       setSimulating(true);
       setError(null);
 
-      const result = await api.simulateLeague(requestedSeasonId, null, force);
+      const result = await api.simulateLeague(requestedSeasonId, null, token);
       if (requestedSeasonId !== selectedSeasonId) return;
 
       // Populate standings and bracket from result
@@ -290,7 +293,7 @@ export default function LeaguesPage() {
 
           <div className="pt-2">
             <button
-              onClick={() => handleSimulateLeague(false)}
+              onClick={() => handleSimulateLeague()}
               disabled={simulating}
               className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm uppercase tracking-wider shadow-lg hover:shadow-cyan-500/25 transition-all flex items-center gap-2.5 mx-auto disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -381,30 +384,32 @@ export default function LeaguesPage() {
               </button>
             </div>
 
-            {/* Re-simulate button */}
-            <button
-              onClick={() => handleSimulateLeague(true)}
-              disabled={simulating}
-              className="px-4 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-slate-100 transition-all flex items-center gap-2 self-end sm:self-center disabled:opacity-50"
-              title="Recalcula toda a simulação da temporada gerando novos confrontos"
-            >
-              <svg
-                className={`w-3.5 h-3.5 text-slate-400 ${
-                  simulating ? "animate-spin" : ""
-                }`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
+            {/* Refazer apaga a liga que todos veem: só para admin */}
+            {adminToken && (
+              <button
+                onClick={() => handleSimulateLeague(adminToken)}
+                disabled={simulating}
+                className="px-4 py-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-slate-100 transition-all flex items-center gap-2 self-end sm:self-center disabled:opacity-50"
+                title="Recalcula toda a simulação da temporada gerando novos confrontos"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                />
-              </svg>
-              <span>{simulating ? "Re-simulando..." : "Re-simular Temporada"}</span>
-            </button>
+                <svg
+                  className={`w-3.5 h-3.5 text-slate-400 ${
+                    simulating ? "animate-spin" : ""
+                  }`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+                <span>{simulating ? "Re-simulando..." : "Re-simular Temporada"}</span>
+              </button>
+            )}
           </div>
 
           {/* Standings Tab */}

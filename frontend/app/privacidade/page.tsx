@@ -10,7 +10,7 @@ export default function PrivacidadePage() {
           Política de Privacidade
         </h1>
         <p className="text-xs text-lol-stone-400">
-          Última atualização: Setembro de 2026
+          Última atualização: Dezembro de 2026
         </p>
       </div>
 
@@ -38,7 +38,7 @@ export default function PrivacidadePage() {
             3. Armazenamento Local (Local Storage)
           </h2>
           <p>
-            Utilizamos o armazenamento local do seu próprio navegador (<em>localStorage</em>) apenas para finalidades operacionais estritas da aplicação, como guardar a chave administrativa se você for um administrador autenticado ou preferências temporárias da interface. Esses dados nunca saem do seu dispositivo sem o seu comando explícito.
+            Utilizamos o armazenamento local do seu próprio navegador (<em>localStorage</em>) apenas para finalidades operacionais estritas da aplicação, como guardar a chave administrativa, se você for um administrador autenticado, e um identificador anônimo, gerado ao acaso no seu navegador. Esse identificador é enviado ao nosso servidor junto com as suas partidas do Modo Manager, para que só você possa vê-las e continuá-las. Ele não contém nome, e-mail nem outro dado seu. Se você limpar os dados do navegador, perde o acesso às partidas anteriores.
           </p>
         </section>
 

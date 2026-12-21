@@ -1,12 +1,13 @@
 """Router do bounded context 'competition' — liga: simula e lê standings/bracket."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from interfaces.api.deps import get_session
+from interfaces.api.routers.admin import require_admin_token
 from src.competition.application.league_orchestrator import (
     LeagueAlreadySimulated,
     LeagueNotReady,
@@ -122,7 +123,11 @@ def simulate_league(
     force: bool = False,
     body: SimulateIn = Body(default_factory=SimulateIn),
     session: Session = Depends(get_session),
+    x_admin_token: str | None = Header(None),
 ) -> LeagueResultOut:
+    if force:
+        # Refazer apaga a liga já simulada, que é a mesma para todo mundo.
+        require_admin_token(x_admin_token, None)
     exists = session.scalar(
         select(TeamSeason.id).where(TeamSeason.season_id == season_id).limit(1)
     )
@@ -132,7 +137,7 @@ def simulate_league(
         result = _orchestrator(session).simulate(season_id, body.seed, force)
     except LeagueAlreadySimulated:
         raise HTTPException(
-            status_code=409, detail="season já simulada — use ?force=true"
+            status_code=409, detail="season já simulada — refazer exige o token de admin e ?force=true"
         )
     except SeasonHasNoTeams:
         raise HTTPException(status_code=404, detail="season sem times com rating")

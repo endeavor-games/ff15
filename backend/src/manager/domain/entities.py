@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -25,6 +26,8 @@ class ManagerRun(Base):
     __tablename__ = "manager_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Id anônimo do navegador; NULL só nas runs anteriores à migration 0019.
+    player_id: Mapped[UUID | None] = mapped_column(index=True)
     seed: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[str] = mapped_column(String(32))
     difficulty: Mapped[str] = mapped_column(

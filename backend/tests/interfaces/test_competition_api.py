@@ -2,12 +2,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+import interfaces.api.routers.admin as admin_router
 from interfaces.api.deps import get_session
 from interfaces.api.main import app
 from scripts.seed.config import SeedConfig
 from scripts.seed.generate import generate
 from scripts.seed.load import load
 from src.roster.domain.entities import TeamSeason
+from src.shared_kernel.config import Settings
 
 pytestmark = pytest.mark.db
 
@@ -65,8 +67,18 @@ def test_simulate_conflict_without_force(client, season_id):
     client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
     r = client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
     assert r.status_code == 409
-    r2 = client.post(f"/leagues/{season_id}/simulate?force=true", json={"seed": 1})
-    assert r2.status_code == 200
+
+
+def test_force_requires_admin_token(client, season_id, monkeypatch):
+    monkeypatch.setattr(
+        admin_router, "get_settings", lambda: Settings(admin_token="segredo", _env_file=None)
+    )
+    url = f"/leagues/{season_id}/simulate?force=true"
+    client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
+    assert client.post(url, json={"seed": 1}).status_code == 401
+    assert client.post(url, json={"seed": 1}, headers={"X-Admin-Token": "errado"}).status_code == 401
+    r = client.post(url, json={"seed": 1}, headers={"X-Admin-Token": "segredo"})
+    assert r.status_code == 200
 
 
 def test_standings_404_before_run(client, season_id):
