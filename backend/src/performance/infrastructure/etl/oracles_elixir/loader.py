@@ -238,40 +238,31 @@ class OracleElixirLoader:
         team_season_id = self._get_team_season_id(team_id, season_id)
         player_id = self._get_player_id(agg, region_id)
 
-        old_ids = list(
-            self._s.scalars(
-                select(PlayerSeasonProfile.id).where(
-                    PlayerSeasonProfile.player_id == player_id,
-                    PlayerSeasonProfile.team_season_id == team_season_id,
-                )
+        # Atualiza no lugar: runs do Manager e o cache de overall apontam para o id.
+        ps = self._s.scalar(
+            select(PlayerSeasonProfile).where(
+                PlayerSeasonProfile.player_id == player_id,
+                PlayerSeasonProfile.team_season_id == team_season_id,
             )
         )
-        rewrite = bool(old_ids)
+        rewrite = ps is not None
         if rewrite:
             self._s.execute(
-                delete(PlayerChampionPoolPro).where(
-                    PlayerChampionPoolPro.player_season_id.in_(old_ids)
-                )
+                delete(PlayerChampionPoolPro).where(PlayerChampionPoolPro.player_season_id == ps.id)
             )
-            self._s.execute(
-                delete(PlayerSeasonProfile).where(PlayerSeasonProfile.id.in_(old_ids))
-            )
-
-        ps = PlayerSeasonProfile(
-            player_id=player_id,
-            team_season_id=team_season_id,
-            role=agg.role,
-            games_played=agg.games_played,
-            kda=_round(agg.kda, 2),
-            cs_per_min=_round(agg.cs_per_min, 2),
-            gold_share=_clamp4(agg.gold_share),
-            kill_participation=_clamp4(agg.kill_participation),
-            damage_share=_clamp4(agg.damage_share),
-            vision_score_per_min=_round(agg.vision_score_per_min, 2),
-            consistency_score=_round(agg.consistency_score, 2),
-            source=_SOURCE,
-        )
-        self._s.add(ps)
+        else:
+            ps = PlayerSeasonProfile(player_id=player_id, team_season_id=team_season_id)
+            self._s.add(ps)
+        ps.role = agg.role
+        ps.games_played = agg.games_played
+        ps.kda = _round(agg.kda, 2)
+        ps.cs_per_min = _round(agg.cs_per_min, 2)
+        ps.gold_share = _clamp4(agg.gold_share)
+        ps.kill_participation = _clamp4(agg.kill_participation)
+        ps.damage_share = _clamp4(agg.damage_share)
+        ps.vision_score_per_min = _round(agg.vision_score_per_min, 2)
+        ps.consistency_score = _round(agg.consistency_score, 2)
+        ps.source = _SOURCE
         self._s.flush()
         (self._report.bump_updated if rewrite else self._report.bump)("player_seasons")
 

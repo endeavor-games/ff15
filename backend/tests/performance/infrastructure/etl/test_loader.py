@@ -165,3 +165,12 @@ def test_lck_team_from_etl_gets_lck_factor_and_ceiling(db_session, tmp_path):
 
     assert res.league_factor == 1.05
     assert res.overall == 99.0
+
+
+def test_rerun_keeps_the_player_season_id(db_session, tmp_path):
+    """Run do Manager e cache de overall apontam para o id da temporada: a 2ª passada não pode trocá-lo."""
+    _load_fixture(db_session, tmp_path)
+    ids = set(db_session.scalars(select(PlayerSeasonProfile.id)))
+
+    _load_fixture(db_session, tmp_path)
+    assert set(db_session.scalars(select(PlayerSeasonProfile.id))) == ids
