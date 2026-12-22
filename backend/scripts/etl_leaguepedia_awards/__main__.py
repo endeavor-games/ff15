@@ -15,7 +15,6 @@ from src.performance.infrastructure.etl.leaguepedia.awards_service import (
 )
 from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
 from src.performance.infrastructure.etl.leaguepedia.overrides import load_overrides
-from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
 from src.roster.domain.entities import Player, Season, Team
 from src.shared_kernel.database import SessionLocal
 from src.shared_kernel.identity import ExternalIdentity
@@ -92,14 +91,11 @@ def main(argv: list[str] | None = None) -> None:
 
         client = CargoClient()
         try:
-            # só os nossos nicks: a tabela inteira estoura o limite do cliente
-            redirect_map = fetch_redirect_map(client, list(players_by_handle))
             overrides = load_overrides()
             loader = LeaguepediaAwardsLoader(session)
             service = LeaguepediaAwardsService(
                 client=client,
                 loader=loader,
-                redirect_map=redirect_map,
                 overrides=overrides,
             )
             report = service.sync(

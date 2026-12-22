@@ -9,6 +9,7 @@ from src.performance.infrastructure.etl.leaguepedia.awards_parser import (
     match_tournament_to_season,
     parse_award_code,
 )
+from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
 from src.performance.infrastructure.etl.leaguepedia.stats import LEAGUES
 
 
@@ -56,12 +57,11 @@ class LeaguepediaAwardsService:
         self,
         client: _CargoClient,
         loader: _AwardsLoader,
-        redirect_map: dict[str, str],
         overrides: dict[str, str],
     ) -> None:
         self._client = client
         self._loader = loader
-        self._redirect_map = redirect_map
+        self._redirect_map: dict[str, str] = {}
         self._overrides = overrides
 
     def _resolve_player_id(
@@ -70,15 +70,16 @@ class LeaguepediaAwardsService:
         page_to_player_id: dict[str, int],
         players_by_handle: dict[str, int],
     ) -> int | None:
-        """Prioriza o join por external_identity (source LEAGUEPEDIA, populado
-        pelo E3a) — é o único que sobrevive a nomes desambiguados/trocados
-        (TD-E3a-2). Cai pro handle cru só pra quem o E3a ainda não casou."""
-        key = player_name.strip().lower()
-        canonical_page = self._overrides.get(key) or self._redirect_map.get(key) or player_name.strip()
-        player_id = page_to_player_id.get(canonical_page)
-        if player_id is not None:
-            return player_id
-        return players_by_handle.get(player_name.strip())
+        """Página salva em external_identity (LEAGUEPEDIA), depois o nick atual,
+        depois o redirect de um nome antigo. Override manual vale antes de tudo."""
+        name = player_name.strip()
+        key = name.lower()
+        return (
+            page_to_player_id.get(self._overrides.get(key, name))
+            or players_by_handle.get(name)
+            or page_to_player_id.get(page := self._redirect_map.get(key, ""))
+            or players_by_handle.get(page)
+        )
 
     def sync(
         self,
@@ -110,6 +111,15 @@ class LeaguepediaAwardsService:
             "IndividualAchievements.Player, IndividualAchievements.OverviewPage, IndividualAchievements.Description",
             where=achievements_where,
         )
+
+        # redirects só para quem não casou direto: a tabela inteira estoura o limite do cliente
+        unresolved = {
+            name
+            for item in achievements
+            if (name := (item.get("Player") or "").strip())
+            and self._resolve_player_id(name, page_to_player_id, players_by_handle) is None
+        }
+        self._redirect_map = fetch_redirect_map(self._client, sorted(unresolved))
 
         for item in achievements:
             raw_player = item.get("Player") or ""
