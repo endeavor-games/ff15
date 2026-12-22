@@ -95,7 +95,7 @@ def test_seasons_with_fewer_than_five_games_are_left_out():
 class _FakeCargo:
     """Responde Tournaments com as páginas dadas e ScoreboardPlayers com `rows`."""
 
-    def __init__(self, tournaments, rows, fail_on=None):
+    def __init__(self, tournaments=("LPL/2024 Season/Spring Season",), rows=(), fail_on=None):
         self.tournaments, self.rows, self.fail_on = tournaments, rows, fail_on
         self.wheres = []
 
