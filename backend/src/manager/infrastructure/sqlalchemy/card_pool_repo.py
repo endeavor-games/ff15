@@ -14,7 +14,7 @@ from src.manager.domain.draft import (
 from src.manager.domain.entities import DraftRarityConfigModel
 from src.performance.domain.entities import PlayerSeasonProfile
 from src.rating.domain.entities import PlayerSeasonOverall
-from src.roster.domain.entities import Player, Region, Season, Team, TeamSeason
+from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
 from src.shared_kernel.value_objects import Role
 
 
@@ -74,6 +74,7 @@ class SqlAlchemyCardPoolRepo:
                 Season.split_name,
                 Region.code,
                 Player.country,
+                League.name,
             )
             .join(Player, Player.id == PlayerSeasonProfile.player_id)
             .join(
@@ -84,6 +85,7 @@ class SqlAlchemyCardPoolRepo:
             .join(Team, Team.id == TeamSeason.team_id)
             .join(Region, Region.id == Team.region_id)
             .join(Season, Season.id == TeamSeason.season_id)
+            .join(League, League.id == Season.league_id)
             .where(PlayerSeasonProfile.id.in_(player_season_ids))
         )
         out: dict[int, Card] = {}
@@ -99,6 +101,7 @@ class SqlAlchemyCardPoolRepo:
                 season_split=r[7],
                 region_code=r[8],
                 country=r[9],
+                league=r[10],
             )
         return out
 

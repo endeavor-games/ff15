@@ -14,6 +14,8 @@ from src.rating.application.rating_service import (
 from src.rating.domain.services import IncompleteRoster
 from src.shared_kernel.value_objects import MatchFormat
 from src.simulation.application.match_simulator import MatchSimulator
+from src.simulation.application.ports import lineup
+from src.simulation.domain.entities import GameNarrative
 from src.simulation.infrastructure.sqlalchemy.chemistry_roster_source import (
     SqlAlchemyChemistryRosterSource,
 )
@@ -50,6 +52,8 @@ class SimulateOut(BaseModel):
     chemistry_modifier_b: float
     games: list[GameOut]
     narrative_log: list[str]
+    games_narrative: list[GameNarrative]
+    rosters: dict[str, list[dict]]
 
 
 @router.post("/matches", response_model=SimulateOut)
@@ -66,6 +70,7 @@ def simulate_match(
 
     try:
         sim = MatchSimulator(strength, chem).simulate(a, b, body.match_format, body.seed)
+        rosters = {"a": lineup(chem.roster(a)), "b": lineup(chem.roster(b))}
         match_id = writer.persist(sim)
     except TeamSeasonNotFound:
         raise HTTPException(status_code=404, detail="team_season não existe")
@@ -99,4 +104,6 @@ def simulate_match(
             for g in sim.games
         ],
         narrative_log=sim.narrative_log,
+        games_narrative=sim.games_narrative,
+        rosters=rosters,
     )

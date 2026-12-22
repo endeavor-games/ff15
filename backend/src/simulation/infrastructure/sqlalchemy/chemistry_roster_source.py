@@ -9,7 +9,7 @@ from src.performance.infrastructure.sqlalchemy.player_season_repository import (
     SqlAlchemyPlayerSeasonRepository,
 )
 from src.rating.domain.services import select_starters
-from src.roster.domain.entities import Player, Season, TeamSeason
+from src.roster.domain.entities import Player, Season, Team, TeamSeason
 
 _SPLIT_RANK = {"Winter": 0, "Spring": 1, "Summer": 2}
 
@@ -23,10 +23,11 @@ class SqlAlchemyChemistryRosterSource:
         self._session = session
 
     def roster(self, team_season_id: int) -> list[dict]:
-        team_id, cur_season_id = self._session.execute(
-            select(TeamSeason.team_id, TeamSeason.season_id).where(
-                TeamSeason.id == team_season_id
-            )
+        team_id, cur_season_id, team_name, year = self._session.execute(
+            select(TeamSeason.team_id, TeamSeason.season_id, Team.name, Season.year)
+            .join(Team, Team.id == TeamSeason.team_id)
+            .join(Season, Season.id == TeamSeason.season_id)
+            .where(TeamSeason.id == team_season_id)
         ).one()
 
         profiles = SqlAlchemyPlayerSeasonRepository(self._session).list_for_team_season(
@@ -36,10 +37,14 @@ class SqlAlchemyChemistryRosterSource:
         calendar = self._team_calendar(team_id)
 
         out: list[dict] = []
-        for starter in starters.values():
+        for role, starter in starters.items():
             player = self._session.get(Player, starter.player_id)
             out.append(
                 {
+                    "role": role.value,
+                    "handle": player.handle,
+                    "team": team_name,
+                    "year": year,
                     "team_id": team_id,
                     "country": player.country,
                     "home_region_id": player.home_region_id,

@@ -1,0 +1,29 @@
+.bracket { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.round { display: flex; flex-direction: column; }
+.round h2 { font-size: 20px; font-weight: 700; color: #f0e6d2; }
+.round h2 span { font: 400 15px var(--font-sans), sans-serif; color: #b9b4a0; }
+.ties { flex: 1; display: flex; flex-direction: column; }
+/* Cada jogo ocupa a mesma fatia da coluna: o centro dele cai entre os dois que o alimentam. */
+.ties li { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 24px 28px 24px 0; }
+.round + .round .ties li { padding-left: 28px; }
+.round:last-child .ties li { padding-right: 0; }
+.round + .round h2 { padding-left: 28px; }
+.tie { position: relative; border: solid #785a2899; border-width: 1px 0; }
+.side { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; font-size: 16px; }
+.side + .side { border-top: 1px solid #785a2855; }
+.won { color: #f0e6d2; font-weight: 600; }
+.user { box-shadow: inset 2px 0 #c8aa6e; }
+.open { position: absolute; top: calc(100% + 5px); left: 10px; font-size: 15px; }
+
+.ties li::before, .ties li::after { content: ""; position: absolute; border: 0 solid #785a28; pointer-events: none; }
+.round + .round .ties li::before { left: 0; top: 50%; width: 28px; border-top-width: 1px; }
+.round:not(:last-child) .ties li::after { right: 0; width: 28px; top: 50%; border-top-width: 1px; }
+.pairs .ties li:nth-child(odd)::after { height: 50%; border-right-width: 1px; }
+.pairs .ties li:nth-child(even)::after { top: 0; height: 50%; border-width: 0 1px 1px 0; }
+
+@media (max-width: 700px) {
+  .bracket { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .round .ties li, .round + .round .ties li { padding: 10px 0 38px; }
+  .round + .round h2 { padding-left: 0; }
+  .ties li::before, .ties li::after { display: none; }
+}

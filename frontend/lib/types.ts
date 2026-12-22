@@ -8,6 +8,35 @@ export interface GameActNarrative {
   description: string;
 }
 
+export interface TimelineKill {
+  /** Lado de quem abate. */
+  side: "a" | "b";
+  killer: Role;
+  victim: Role;
+  assists: Role[];
+}
+
+export interface TimelineEvent {
+  minute: number;
+  kind: "fight" | "dragon" | "baron" | "tower" | "nexus";
+  /** Quem ganhou o lance. */
+  side: "a" | "b";
+  place: "top" | "mid" | "bot" | "river" | "base";
+  kills: TimelineKill[];
+  stolen: boolean;
+  /** Vantagem de ouro do lado A depois do lance. */
+  gold: number;
+}
+
+export interface LineupPlayer {
+  role: Role;
+  handle: string;
+  team: string;
+  year: number;
+}
+
+export type Lineups = { a: LineupPlayer[]; b: LineupPlayer[] };
+
 export interface GameNarrative {
   game_number: number;
   winner_name: string;
@@ -17,6 +46,8 @@ export interface GameNarrative {
   kills_loser: number;
   mvp_handle?: string | null;
   acts: GameActNarrative[];
+  /** Vazio nas partidas que ninguém assiste e ausente nas antigas. */
+  timeline?: TimelineEvent[];
 }
 
 export interface Card {
@@ -30,6 +61,7 @@ export interface Card {
   season_split: string;
   region_code: string;
   country?: string | null;
+  league: string;
 }
 
 export interface Slot {
@@ -54,6 +86,8 @@ export interface Run {
   rerolls_remaining: number;
   slots: Slot[];
   hand: Card[] | null;
+  /** Nota do time e entrosamento (0 a 100); null enquanto falta carta. */
+  team: { overall: number; chemistry: number } | null;
 }
 
 export interface RunSummary {
@@ -89,7 +123,8 @@ export interface SimulatedMatch {
   chemistry_modifier_b: number;
   games: GameOut[];
   narrative_log: string[];
-  games_narrative?: GameNarrative[];
+  games_narrative: GameNarrative[];
+  rosters?: Lineups;
 }
 
 export interface Season {
@@ -184,6 +219,8 @@ export interface TournamentMatch {
   score_b: number;
   narrative_log?: string[] | null;
   games_narrative?: GameNarrative[] | null;
+  /** Só nas partidas do seu time. */
+  rosters?: Lineups | null;
 }
 
 export type GroupMatch = TournamentMatch;

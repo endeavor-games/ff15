@@ -86,6 +86,12 @@ class RoundPlayResult:
     last_user_match: TournamentMatch | None
 
 
+@dataclass(frozen=True)
+class TeamSummary:
+    overall: float
+    chemistry: float
+
+
 def _calculate_team_overall(role_overalls: dict[Role, float]) -> float:
     vals = sorted(role_overalls.values(), reverse=True)
     if len(vals) == 5:
@@ -122,6 +128,21 @@ class TournamentService:
         self._chemistry_source = chemistry_source
         self._simulator_factory = simulator_factory
 
+    def team_summary(self, picked_ids: list[int]) -> TeamSummary:
+        """Nota e entrosamento do elenco do jogador: os mesmos números que o Mundial usa."""
+        cards_map = self._cards.cards_by_ids(picked_ids)
+        overalls = {c.role: c.overall for c in cards_map.values()}
+        overall = _calculate_team_overall(overalls)
+
+        roster = self._tournaments.get_player_roster_data(picked_ids)
+        if not roster:
+            roster = [
+                {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
+                for _ in range(5)
+            ]
+        chemistry = round(ChemistryCalculator().calculate_synergy_score(roster), 1)
+        return TeamSummary(overall=overall, chemistry=chemistry)
+
     def start_tournament(self, run_id: int, seed: int | None = None) -> ManagerRunTournament:
         run = self._runs.get(run_id, for_update=True)
         if run is None:
@@ -136,24 +157,14 @@ class TournamentService:
             for s in run.slots
             if s.picked_player_season_id is not None
         ]
-        cards_map = self._cards.cards_by_ids(picked_ids)
-        user_overalls = {c.role: c.overall for c in cards_map.values()}
-        user_avg_ov = _calculate_team_overall(user_overalls)
-
-        user_roster = self._tournaments.get_player_roster_data(picked_ids)
-        if not user_roster:
-            user_roster = [
-                {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
-                for _ in range(5)
-            ]
-        user_chem = round(ChemistryCalculator().calculate_synergy_score(user_roster), 1)
+        user = self.team_summary(picked_ids)
 
         user_team = TournamentTeam(
             id=0,
             name="Seu Time",
             is_user=True,
-            overall=user_avg_ov,
-            chemistry=user_chem,
+            overall=user.overall,
+            chemistry=user.chemistry,
             team_season_id=None,
         )
 
@@ -225,6 +236,17 @@ class TournamentService:
                 {"team_id": 0, "country": "BR", "home_region_id": 1, "splits_together": 1}
                 for _ in range(5)
             ]
+        # As duas listas seguem a ordem de picked_ids.
+        user_roster = [
+            {
+                **entry,
+                "role": cards_map[pid].role.value,
+                "handle": cards_map[pid].handle,
+                "team": cards_map[pid].team_name,
+                "year": cards_map[pid].season_year,
+            }
+            for entry, pid in zip(user_roster, picked_ids, strict=True)
+        ]
 
         opponent_boost = _opponent_boost_for(run.difficulty)
         if self._simulator_factory is not None:

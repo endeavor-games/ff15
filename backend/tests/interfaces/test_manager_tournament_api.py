@@ -69,6 +69,8 @@ def test_tournament_full_lifecycle_api(client):
     user_team = next(t for t in state["teams"] if t["is_user"])
     assert user_team["id"] == 0
     assert user_team["name"] == "Seu Time"
+    team = client.get(f"/runs/{rid}").json()["team"]
+    assert team == {"overall": user_team["overall"], "chemistry": user_team["chemistry"]}
     assert len(state["matches"]) == 12
     assert len(state["standings"]["A"]) == 4
     assert len(state["standings"]["B"]) == 4

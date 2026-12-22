@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getRankedTier } from "../../lib/tiers.ts";
+import { displayRating, getRankedTier, RANKED_TIERS } from "../../lib/tiers.ts";
 
 test("getRankedTier mapeia corretamente os 9 elos por faixa de overall", () => {
   // Ferro: 0-19
@@ -61,3 +61,18 @@ test("getRankedTier lida graciosamente com overall nulo ou indefinido (Blind Dra
   assert.equal(blindUndef.label, "Às Cegas");
 });
 
+
+test("cada elo tem a própria borda, e às cegas usa a neutra", () => {
+  assert.equal(getRankedTier(0).frame, 0);
+  assert.equal(getRankedTier(95).frame, 8);
+  assert.equal(getRankedTier(null).frame, 9);
+  const frames = Object.values(RANKED_TIERS).map((t) => t.frame).sort();
+  assert.deepEqual(frames, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+});
+
+test("displayRating arredonda, limita a 100 e esconde a nota às cegas", () => {
+  assert.equal(displayRating(89.6), "90");
+  assert.equal(displayRating(102.6), "100"); // rival com bônus no Desafiante
+  assert.equal(displayRating(-3), "0");
+  assert.equal(displayRating(null), "?");
+});

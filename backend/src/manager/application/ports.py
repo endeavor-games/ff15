@@ -23,6 +23,7 @@ class Card:
     season_split: str
     region_code: str
     country: str | None = None
+    league: str = ""
 
 
 @runtime_checkable

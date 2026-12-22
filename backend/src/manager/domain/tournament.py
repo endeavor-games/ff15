@@ -32,6 +32,8 @@ class TournamentMatch:
     score_b: int = 0
     narrative_log: list[str] | None = None
     games_narrative: list[dict] | None = None
+    #: Os dez titulares, só nas partidas do usuário: {"a": [...], "b": [...]}.
+    rosters: dict | None = None
 
 
 @dataclass
@@ -443,6 +445,7 @@ def from_dict(data: dict) -> TournamentState:
             score_b=m.get("score_b", 0),
             narrative_log=m.get("narrative_log"),
             games_narrative=m.get("games_narrative"),
+            rosters=m.get("rosters"),
         )
         for m in data.get("matches", [])
     ]

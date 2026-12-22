@@ -17,8 +17,20 @@ class TeamStrengthSource(Protocol):
 @runtime_checkable
 class ChemistryRosterSource(Protocol):
     def roster(self, team_season_id: int) -> list[dict]: ...
-    # 5 dicts: {"team_id": int, "splits_together": int,
-    #           "country": str | None, "home_region_id": int | None}
+    # 5 dicts, um por posição: {"team_id": int, "splits_together": int,
+    #   "country": str | None, "home_region_id": int | None,
+    #   "role": str, "handle": str, "team": str, "year": int}
+
+
+LINEUP_KEYS = ("role", "handle", "team", "year")
+
+
+def lineup(roster: list[dict]) -> list[dict]:
+    """O que a tela mostra de cada titular, na ordem Topo, Selva, Meio, Atirador, Suporte."""
+    order = [r.value for r in Role]
+    return sorted(
+        ({k: p[k] for k in LINEUP_KEYS} for p in roster), key=lambda p: order.index(p["role"])
+    )
 
 
 @runtime_checkable

@@ -426,3 +426,22 @@ def test_get_tournament(service_setup):
 
     assert fetched.id == created.id
     assert fetched.run_id == run.id
+
+
+def test_user_roster_carries_card_names(service_setup):
+    service = service_setup["service"]
+    run = service_setup["run"]
+    service.start_tournament(run.id)
+    captured: dict = {}
+
+    def _factory(**kwargs):
+        captured.update(kwargs)
+        return service_setup["mock_sim"]
+
+    service._simulator_factory = _factory
+    service.play_next_round(run.id)
+
+    first = captured["user_roster"][0]
+    assert (first["role"], first["handle"], first["team"], first["year"]) == (
+        "TOP", "Player_1", "Test Team", 2024)
+    assert first["team_id"] is not None

@@ -16,6 +16,25 @@ class PhaseResult:
 
 
 @dataclass(frozen=True)
+class Kill:
+    side: str            # "a" | "b": de quem abate
+    killer: str          # Role.value, como nos outros dois
+    victim: str
+    assists: list[str]
+
+
+@dataclass(frozen=True)
+class TimelineEvent:
+    minute: float
+    kind: str            # "fight" | "dragon" | "baron" | "tower" | "nexus"
+    side: str            # "a" | "b": quem ganhou o lance
+    place: str           # "top" | "mid" | "bot" | "river" | "base"
+    kills: list[Kill] = field(default_factory=list)
+    stolen: bool = False
+    gold: int = 0        # vantagem do time A depois do lance
+
+
+@dataclass(frozen=True)
 class GameActNarrative:
     phase: str  # "early" | "mid" | "late"
     title: str
@@ -31,6 +50,7 @@ class GameNarrative:
     kills_winner: int
     kills_loser: int
     acts: list[GameActNarrative]
+    timeline: list[TimelineEvent] = field(default_factory=list)
 
 
 @dataclass
@@ -38,7 +58,8 @@ class GameResult:
     game_number: int
     blue_side_is_a: bool                 # lado alterna: game ímpar -> A azul
     winner_is_a: bool
-    phase_results: list[PhaseResult]     # os 3, para o narrative
+    phase_results: list[PhaseResult]     # os 3, base dos lances
+    timeline: list[TimelineEvent] = field(default_factory=list)
 
 
 @dataclass
