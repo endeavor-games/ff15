@@ -15,7 +15,7 @@ from src.shared_kernel.value_objects import DataSource
 class ExternalIdentityResolver:
     def __init__(self, session: Session) -> None:
         self._session = session
-        self._cache: dict[tuple[DataSource, str], int] = {}
+        self._cache: dict[tuple[DataSource, str, str], int] = {}
 
     def resolve(
         self,
@@ -24,7 +24,7 @@ class ExternalIdentityResolver:
         entity_type: str,
         create_fn: Callable[[], int],
     ) -> int:
-        key = (source, external_id)
+        key = (source, external_id, entity_type)
         if key in self._cache:
             return self._cache[key]
 
@@ -32,6 +32,7 @@ class ExternalIdentityResolver:
             select(ExternalIdentity.entity_id).where(
                 ExternalIdentity.source == source,
                 ExternalIdentity.external_id == external_id,
+                ExternalIdentity.entity_type == entity_type,
             )
         )
         if existing is not None:
