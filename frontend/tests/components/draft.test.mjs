@@ -43,3 +43,8 @@ test("a contagem fica fora do leitor de tela", () => {
   assert.match(draft, /aria-hidden="true">\{countUp\(/);
   assert.match(draft, /sr-only">\{displayRating\(v\)\}/);
 });
+
+test("o início entrega as três cartas com o atraso de entrada", () => {
+  assert.match(read("components/HomeCards.tsx"), /dealt=\{on \? dealDelay\(i\) : undefined\}/);
+  assert.match(read("app/page.tsx"), /HomeCards/);
+});
