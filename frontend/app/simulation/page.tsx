@@ -21,7 +21,8 @@ export default function SimulationPage() {
   return (
     <div className="landscape flex-1">
       <div className="mx-auto w-full max-w-[1280px] px-[18px] pb-10 pt-[22px] md:px-12">
-        <div className="max-w-[760px]">
+        {/* A partida ao vivo usa a largura toda. */}
+        <div className="max-w-[760px] has-[[data-live]]:max-w-none">
           <Suspense fallback={<Skeleton />}>
             <QuickMatch />
           </Suspense>
@@ -117,7 +118,12 @@ function QuickMatch() {
   }
 
   if (result && watching && result.view.live) {
-    return <LiveMatch key={result.id} live={result.view.live} onFinish={() => setWatching(false)} />;
+    return (
+      <div data-live className="grid gap-7">
+        <Title />
+        <LiveMatch key={result.id} live={result.view.live} onFinish={() => setWatching(false)} />
+      </div>
+    );
   }
 
   if (result) {

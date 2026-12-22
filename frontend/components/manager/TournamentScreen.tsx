@@ -84,93 +84,16 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
             Ver seus drafts
           </button>
         </div>
-        <div className={styles.action}>
-          <Button onClick={label ? play : onNewDraft} busy={busy !== null} busyLabel={label ? "Jogando…" : "Começando…"}>
-            {label ?? "Fazer outro draft"}
-          </Button>
-        </div>
+        {!watching && (
+          <div className={styles.action}>
+            <Button onClick={label ? play : onNewDraft} busy={busy !== null} busyLabel={label ? "Jogando…" : "Começando…"}>
+              {label ?? "Fazer outro draft"}
+            </Button>
+          </div>
+        )}
       </header>
 
-      {outcome && (
-        <ul className={styles.cards} aria-label="Seus jogadores">
-          {run.slots.map(
-            ({ role, picked }) =>
-              picked && (
-                <li key={role}>
-                  <PlayerCard card={picked} />
-                </li>
-              ),
-          )}
-        </ul>
-      )}
-
-      <div>
-        <Tabs
-          label="Fases do Mundial"
-          tabs={[
-            { id: "groups", label: "Grupos" },
-            { id: "playoffs", label: "Mata-mata" },
-          ]}
-          value={tab}
-          onChange={setTab}
-        >
-          <div className="pt-6">
-            {tab === "playoffs" ? (
-              <Bracket
-                rounds={worldRounds(state, names)}
-                onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
-              />
-            ) : (
-              <>
-                <div className="mb-10 grid gap-x-14 gap-y-8 lg:grid-cols-2">
-                  {Object.entries(state.standings).map(([group, rows]) => (
-                    <GroupTable
-                      key={group}
-                      title={`Grupo ${group}`}
-                      rows={rows.map((r) => ({
-                        id: r.team_id,
-                        name: names[r.team_id],
-                        rating: ratings[r.team_id],
-                        wins: r.wins,
-                        losses: r.losses,
-                        diff: r.game_diff,
-                        isUser: r.is_user,
-                      }))}
-                    />
-                  ))}
-                </div>
-                <Tabs
-                  label="Rodadas"
-                  tabs={[1, 2, 3].map((n) => ({ id: String(n), label: `Rodada ${n}` }))}
-                  value={String(round)}
-                  onChange={(id) => setRound(Number(id))}
-                >
-                  <ul className="max-w-[860px]">
-                    {state.matches
-                      .filter((m) => m.phase === "GROUPS" && m.round_num === round)
-                      .map((m) => (
-                        <Fixture key={m.id} match={m} names={names} userId={userId} onOpen={setOpened} />
-                      ))}
-                  </ul>
-                </Tabs>
-              </>
-            )}
-          </div>
-        </Tabs>
-      </div>
-
-      <MatchDialog open={openedView !== null && !watching} onClose={() => setOpened(null)}>
-        {openedView && (
-          <MatchResult
-            match={openedView}
-            headingLevel="h2"
-            headingId="result-title"
-            onReplay={openedView.live ? () => setWatching({ match: opened!, live: openedView.live! }) : undefined}
-          />
-        )}
-      </MatchDialog>
-
-      {watching && (
+      {watching ? (
         <LiveMatch
           key={watching.match.id}
           live={watching.live}
@@ -179,6 +102,87 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
             show(watching.next, watching.match);
           }}
         />
+      ) : (
+        <>
+          {outcome && (
+            <ul className={styles.cards} aria-label="Seus jogadores">
+              {run.slots.map(
+                ({ role, picked }) =>
+                  picked && (
+                    <li key={role}>
+                      <PlayerCard card={picked} />
+                    </li>
+                  ),
+              )}
+            </ul>
+          )}
+
+          <div>
+            <Tabs
+              label="Fases do Mundial"
+              tabs={[
+                { id: "groups", label: "Grupos" },
+                { id: "playoffs", label: "Mata-mata" },
+              ]}
+              value={tab}
+              onChange={setTab}
+            >
+              <div className="pt-6">
+                {tab === "playoffs" ? (
+                  <Bracket
+                    rounds={worldRounds(state, names)}
+                    onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
+                  />
+                ) : (
+                  <>
+                    <div className="mb-10 grid gap-x-14 gap-y-8 lg:grid-cols-2">
+                      {Object.entries(state.standings).map(([group, rows]) => (
+                        <GroupTable
+                          key={group}
+                          title={`Grupo ${group}`}
+                          rows={rows.map((r) => ({
+                            id: r.team_id,
+                            name: names[r.team_id],
+                            rating: ratings[r.team_id],
+                            wins: r.wins,
+                            losses: r.losses,
+                            diff: r.game_diff,
+                            isUser: r.is_user,
+                          }))}
+                        />
+                      ))}
+                    </div>
+                    <Tabs
+                      label="Rodadas"
+                      tabs={[1, 2, 3].map((n) => ({ id: String(n), label: `Rodada ${n}` }))}
+                      value={String(round)}
+                      onChange={(id) => setRound(Number(id))}
+                    >
+                      <ul className="max-w-[860px]">
+                        {state.matches
+                          .filter((m) => m.phase === "GROUPS" && m.round_num === round)
+                          .map((m) => (
+                            <Fixture key={m.id} match={m} names={names} userId={userId} onOpen={setOpened} />
+                          ))}
+                      </ul>
+                    </Tabs>
+                  </>
+                )}
+              </div>
+            </Tabs>
+          </div>
+
+          <MatchDialog open={openedView !== null} onClose={() => setOpened(null)}>
+            {openedView && (
+              <MatchResult
+                match={openedView}
+                headingLevel="h2"
+                headingId="result-title"
+                onReplay={openedView.live ? () => setWatching({ match: opened!, live: openedView.live! }) : undefined}
+              />
+            )}
+          </MatchDialog>
+        </>
       )}
     </div>
   );

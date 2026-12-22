@@ -47,7 +47,7 @@ function bannerText(a: Announcement, live: LiveView): [string, string] {
 }
 
 export function LiveMatch({ live, onFinish }: LiveMatchProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const root = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
   const [ended, setEnded] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -75,10 +75,20 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
   const next = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const d = dialog.current!;
-    if (!d.open) d.showModal();
+    // Sem rolar: o cabeçalho e o título da página ficam à vista.
+    root.current?.focus({ preventScroll: true });
     setEffects(readEffects(window.localStorage, matchMedia("(prefers-reduced-motion: reduce)").matches));
   }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      onFinish();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onFinish]);
 
   // Um laço por jogo; pausa e velocidade são lidas a cada quadro.
   useEffect(() => {
@@ -227,16 +237,13 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
     });
 
   return (
-    <dialog
-      ref={dialog}
-      className={`${styles.dialog} ${effects ? "" : styles.calm}`}
+    <section
+      ref={root}
+      tabIndex={-1}
+      className={`${styles.live} ${effects ? "" : styles.calm}`}
       aria-label={`Partida ao vivo, ${live.names.a} contra ${live.names.b}`}
-      onCancel={(e) => {
-        e.preventDefault();
-        onFinish();
-      }}
     >
-      <div className={styles.page}>
+      <div>
         <div className={styles.board}>
           <div>
             <h2 className={styles.title}>{live.names.a}</h2>
@@ -373,6 +380,6 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
           </section>
         </div>
       </div>
-    </dialog>
+    </section>
   );
 }
