@@ -5,6 +5,9 @@ import { ROLE_INFO } from "@/lib/roles";
 import { chemistryFacts, rerollText } from "@/lib/roster";
 import { displayRating } from "@/lib/tiers";
 import { Button } from "@/components/Button";
+import EffectsToggle from "@/components/EffectsToggle";
+import { useEffectsOn } from "@/components/useEffectsOn";
+import { dealDelay, play } from "@/lib/motion";
 import { PlayerCard } from "./PlayerCard";
 import { RiftBoard } from "./RiftBoard";
 import { RoleIcon } from "./RoleIcon";
@@ -31,6 +34,8 @@ export function DraftScreen({
 }: DraftScreenProps) {
   const [aimed, setAimed] = useState<Role | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const hand = useRef<HTMLUListElement>(null);
+  const [on] = useEffectsOn();
   const pickedByKeyboard = useRef(false);
 
   // A carta escolhida some da tela; sem isto, quem usa o teclado volta ao topo da página.
@@ -40,6 +45,17 @@ export function DraftScreen({
     const next = root.current?.querySelector<HTMLElement>("[data-hand] button") ?? root.current?.querySelector(".btn");
     (next as HTMLElement | null | undefined)?.focus();
   }, [busy, run]);
+
+  // A mão velha desce e some enquanto a API responde; a mão nova monta outra lista e recomeça a entrada.
+  const reroll = () => {
+    onReroll();
+    void play(hand.current, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 24px" }], { duration: 200 }, on);
+  };
+
+  // Se a API falhou, a lista velha continua na tela: tira a saída para a mão não ficar apagada.
+  useEffect(() => {
+    if (busy === null) hand.current?.getAnimations().forEach((a) => a.cancel());
+  }, [busy]);
 
   const picked = run.slots.map((s) => s.picked).filter((c): c is Card => c !== null);
   const complete = picked.length === run.slots.length;
@@ -106,6 +122,7 @@ export function DraftScreen({
                 <button type="button" className="text-link" onClick={onLeave}>
                   Ver seus drafts
                 </button>
+                <EffectsToggle />
               </div>
             </>
           ) : (
@@ -115,7 +132,7 @@ export function DraftScreen({
                 <p>Fique com uma carta. O jogador entra na posição dele e não sai mais.</p>
               </div>
               <Button
-                onClick={onReroll}
+                onClick={reroll}
                 disabled={run.rerolls_remaining <= 0}
                 busy={busy !== null}
                 busyLabel={busy === "reroll" ? "Trocando…" : undefined}
@@ -126,6 +143,7 @@ export function DraftScreen({
               <button type="button" className="text-link" onClick={onLeave}>
                 Sair do draft
               </button>
+              <EffectsToggle />
             </>
           )}
         </section>
@@ -133,6 +151,7 @@ export function DraftScreen({
 
       {/* A chave recomeça a faixa do celular na primeira carta a cada mão nova. */}
       <ul
+        ref={hand}
         key={`${run.round}-${run.rerolls_remaining}-${complete}`}
         data-hand
         className={styles.hand}
@@ -148,10 +167,11 @@ export function DraftScreen({
                 <PlayerCard card={card} />
               </li>
             ))
-          : run.hand?.map((card) => (
+          : run.hand?.map((card, i) => (
               <li key={card.player_season_id}>
                 <PlayerCard
                   card={card}
+                  dealt={on ? dealDelay(i) : undefined}
                   disabled={busy !== null}
                   onAim={(on) => setAimed(on ? card.role : null)}
                   onPick={() => {
