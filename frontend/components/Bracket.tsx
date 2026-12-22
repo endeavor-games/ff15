@@ -1,5 +1,6 @@
 import type { Round, TieSide } from "@/lib/bracket";
 import styles from "./Bracket.module.css";
+import { TeamLogo } from "./TeamLogo";
 
 interface BracketProps {
   rounds: Round[];
@@ -12,6 +13,7 @@ function Side({ side }: { side: TieSide | null }) {
   return (
     <div className={`${styles.side} ${side.won ? styles.won : ""} ${side.isUser ? styles.user : ""}`}>
       <span>
+        <TeamLogo name={side.name} />
         {side.name}
         {side.won && <span className="sr-only">, venceu</span>}
       </span>

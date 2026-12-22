@@ -1,6 +1,7 @@
 import type { Card } from "@/lib/types";
 import { cardLabel } from "@/lib/roster";
 import { displayRating, getRankedTier } from "@/lib/tiers";
+import { TeamLogo } from "@/components/TeamLogo";
 import { Flag } from "./Flag";
 import { PlayerPhoto } from "./PlayerPhoto";
 import { RoleIcon } from "./RoleIcon";
@@ -35,6 +36,7 @@ export function PlayerCard({ card, onPick, onAim, disabled }: PlayerCardProps) {
         {card.handle}
       </span>
       <span className={styles.team} style={fit(card.team_name, 8, 150)}>
+        <TeamLogo name={card.team_name} />
         {card.team_name}
       </span>
       <span className={styles.season}>

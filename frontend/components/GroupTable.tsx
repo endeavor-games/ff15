@@ -1,4 +1,5 @@
 import { displayRating } from "@/lib/tiers";
+import { TeamLogo } from "./TeamLogo";
 
 export interface GroupRow {
   id: number;
@@ -51,6 +52,7 @@ export function GroupTable({ title, rows }: { title: string; rows: GroupRow[] })
           >
             <th scope="row" className={`py-2.5 pl-3 ${r.isUser ? "font-semibold" : "font-normal"}`}>
               <span className="mr-3 tabular-nums">{i + 1}</span>
+              <TeamLogo name={r.name} />
               {r.name}
             </th>
             {rated && <td className={cell}>{displayRating(r.rating)}</td>}

@@ -1,4 +1,5 @@
 import type { GameView, MatchView, SideView } from "@/lib/match";
+import { TeamLogo } from "./TeamLogo";
 
 interface MatchResultProps {
   match: MatchView;
@@ -26,7 +27,10 @@ function Acts({ game }: { game: GameView }) {
 function Side({ side, other }: { side: SideView; other: SideView }) {
   return (
     <div className={side.score > other.score ? "text-lol-gold-100" : ""}>
-      <p className="font-cinzel text-lg font-bold leading-tight sm:text-xl">{side.name}</p>
+      <p className="font-cinzel text-lg font-bold leading-tight sm:text-xl">
+        <TeamLogo name={side.name} />
+        {side.name}
+      </p>
       <p className="mt-1 text-[15px] text-[#b9b4a0]">{side.details}</p>
     </div>
   );
