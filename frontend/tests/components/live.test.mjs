@@ -50,8 +50,8 @@ test("aparelho lento pula quadros em vez de atrasar a partida", () => {
 
 test("Mundial e Partida rápida mostram a partida abaixo do título da página", () => {
   const screen = fs.readFileSync("components/manager/TournamentScreen.tsx", "utf-8");
-  // Durante a partida, ela toma o lugar das abas; o botão de jogar some.
-  assert.match(screen, /watching \? \(\s*<LiveMatch/);
+  // Durante a partida, ela toma o lugar das abas (escondidas, não desmontadas); o botão de jogar some.
+  assert.match(screen, /\{watching && \(\s*<LiveMatch[\s\S]*?<div hidden=\{!!watching\}>/);
   assert.match(screen, /\{!watching && \(\s*<div className=\{styles\.action\}>/);
   const quick = fs.readFileSync("app/simulation/page.tsx", "utf-8");
   assert.match(quick, /<Title \/>\s*<LiveMatch/);

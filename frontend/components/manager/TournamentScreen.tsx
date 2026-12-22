@@ -75,11 +75,16 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
     show(result.tournament, mine);
   }
 
+  // O resultado espera a tabela e a chave deslizarem; sem efeitos, abre na hora.
+  const opening = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(opening.current), []);
+
   function show(next: Tournament | undefined, match: TournamentMatch | null) {
     if (next) onUpdate(next);
     const s = next?.state_data;
     const won = s?.phase === "COMPLETED" && state.phase !== "COMPLETED" && s.champion_id === s.teams.find((t) => t.is_user)?.id;
     if (on && won) setChampion(match);
+    else if (on && next) opening.current = setTimeout(() => setOpened(match), 700);
     else setOpened(match);
   }
 
@@ -95,10 +100,12 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
               {outcome ?? worldStatus(state)}
             </p>
           </div>
-          <button type="button" className="text-link mt-1" onClick={onLeave}>
-            Ver seus drafts
-          </button>
-          {!watching && <EffectsToggle />}
+          <div className="flex flex-wrap gap-x-6">
+            <button type="button" className="text-link mt-1" onClick={onLeave}>
+              Ver seus drafts
+            </button>
+            {!watching && <EffectsToggle />}
+          </div>
         </div>
         {!watching && (
           <div className={styles.action}>
@@ -109,7 +116,8 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
         )}
       </header>
 
-      {watching ? (
+      {/* A tabela e a chave ficam montadas e escondidas: na volta, animam a rodada nova. */}
+      {watching && (
         <LiveMatch
           key={watching.match.id}
           live={watching.live}
@@ -118,90 +126,92 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
             show(watching.next, watching.match);
           }}
         />
-      ) : (
-        <>
-          {outcome && (
-            <ul className={styles.cards} aria-label="Seus jogadores">
-              {run.slots.map(
-                ({ role, picked }) =>
-                  picked && (
-                    <li key={role}>
-                      <PlayerCard card={picked} />
-                    </li>
-                  ),
-              )}
-            </ul>
-          )}
-
-          <div className="relative">
-            {champion && <ChampionScene slots={run.slots} on={on} onClose={closeChampion} />}
-            <Tabs
-              label="Fases do Mundial"
-              tabs={[
-                { id: "groups", label: "Grupos" },
-                { id: "playoffs", label: "Mata-mata" },
-              ]}
-              value={tab}
-              onChange={setTab}
-            >
-              <div className="pt-6">
-                {tab === "playoffs" ? (
-                  <Bracket
-                    animate={on}
-                    rounds={worldRounds(state, names)}
-                    onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
-                  />
-                ) : (
-                  <>
-                    <div className="mb-10 grid gap-x-14 gap-y-8 lg:grid-cols-2">
-                      {Object.entries(state.standings).map(([group, rows]) => (
-                        <GroupTable
-                          key={group}
-                          title={`Grupo ${group}`}
-                          animate={on}
-                          rows={rows.map((r) => ({
-                            id: r.team_id,
-                            name: names[r.team_id],
-                            rating: ratings[r.team_id],
-                            wins: r.wins,
-                            losses: r.losses,
-                            diff: r.game_diff,
-                            isUser: r.is_user,
-                          }))}
-                        />
-                      ))}
-                    </div>
-                    <Tabs
-                      label="Rodadas"
-                      tabs={[1, 2, 3].map((n) => ({ id: String(n), label: `Rodada ${n}` }))}
-                      value={String(round)}
-                      onChange={(id) => setRound(Number(id))}
-                    >
-                      <ul className="max-w-[860px]">
-                        {state.matches
-                          .filter((m) => m.phase === "GROUPS" && m.round_num === round)
-                          .map((m) => (
-                            <Fixture key={m.id} match={m} names={names} userId={userId} onOpen={setOpened} />
-                          ))}
-                      </ul>
-                    </Tabs>
-                  </>
-                )}
-              </div>
-            </Tabs>
-          </div>
-
-          <MatchDialog open={openedView !== null} onClose={() => setOpened(null)}>
-            {openedView && (
-              <MatchResult
-                match={openedView}
-                headingLevel="h2"
-                headingId="result-title"
-                onReplay={openedView.live ? () => setWatching({ match: opened!, live: openedView.live! }) : undefined}
-              />
+      )}
+      <div hidden={!!watching}>
+        {outcome && (
+          <ul className={styles.cards} aria-label="Seus jogadores">
+            {run.slots.map(
+              ({ role, picked }) =>
+                picked && (
+                  <li key={role}>
+                    <PlayerCard card={picked} />
+                  </li>
+                ),
             )}
-          </MatchDialog>
-        </>
+          </ul>
+        )}
+
+        <div className="relative">
+          {champion && <ChampionScene slots={run.slots} on={on} onClose={closeChampion} />}
+          <Tabs
+            label="Fases do Mundial"
+            tabs={[
+              { id: "groups", label: "Grupos" },
+              { id: "playoffs", label: "Mata-mata" },
+            ]}
+            value={tab}
+            onChange={setTab}
+          >
+            <div className="pt-6">
+              {tab === "playoffs" ? (
+                <Bracket
+                  animate={on}
+                  rounds={worldRounds(state, names)}
+                  onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
+                />
+              ) : (
+                <>
+                  <div className="mb-10 grid gap-x-14 gap-y-8 lg:grid-cols-2">
+                    {Object.entries(state.standings).map(([group, rows]) => (
+                      <GroupTable
+                        key={group}
+                        title={`Grupo ${group}`}
+                        animate={on}
+                        rows={rows.map((r) => ({
+                          id: r.team_id,
+                          name: names[r.team_id],
+                          rating: ratings[r.team_id],
+                          wins: r.wins,
+                          losses: r.losses,
+                          diff: r.game_diff,
+                          isUser: r.is_user,
+                        }))}
+                      />
+                    ))}
+                  </div>
+                  <Tabs
+                    label="Rodadas"
+                    tabs={[1, 2, 3].map((n) => ({ id: String(n), label: `Rodada ${n}` }))}
+                    value={String(round)}
+                    onChange={(id) => setRound(Number(id))}
+                  >
+                    <ul className="max-w-[860px]">
+                      {state.matches
+                        .filter((m) => m.phase === "GROUPS" && m.round_num === round)
+                        .map((m) => (
+                          <Fixture key={m.id} match={m} names={names} userId={userId} onOpen={setOpened} />
+                        ))}
+                    </ul>
+                  </Tabs>
+                </>
+              )}
+            </div>
+          </Tabs>
+        </div>
+      </div>
+
+      {/* Fora do bloco escondido: um diálogo modal ali deixaria a partida inerte no replay. */}
+      {!watching && (
+        <MatchDialog open={openedView !== null} onClose={() => setOpened(null)}>
+          {openedView && (
+            <MatchResult
+              match={openedView}
+              headingLevel="h2"
+              headingId="result-title"
+              onReplay={openedView.live ? () => setWatching({ match: opened!, live: openedView.live! }) : undefined}
+            />
+          )}
+        </MatchDialog>
       )}
     </div>
   );
@@ -210,6 +220,11 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
 function ChampionScene({ slots, on, onClose }: { slots: Run["slots"]; on: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLParagraphElement>(null);
+
+  // Efeitos desligados com a cena aberta: ela fecha e o resultado abre.
+  useEffect(() => {
+    if (!on) onClose();
+  }, [on, onClose]);
 
   useEffect(() => {
     // Some sozinha em 2,5 s; clique ou Esc fecham antes.

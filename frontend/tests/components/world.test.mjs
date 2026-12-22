@@ -31,3 +31,21 @@ test("o Esc da cena de campeão é isolado e o resultado da final abre depois de
   assert.match(world, /setChampion\(match\)/);
   assert.match(world, /setOpened\(champion\)/);
 });
+
+test("tabela e chave ficam montadas durante a partida, para animar na volta", () => {
+  assert.match(world, /\{watching && \(\s*<LiveMatch/);
+  assert.match(world, /<div hidden=\{!!watching\}>/);
+  assert.doesNotMatch(world, /watching \? \(/);
+  // O diálogo modal fora do bloco escondido: senão a página fica inerte no replay.
+  assert.match(world, /<\/div>\s*(\{\/\*[^*]*\*\/\}\s*)?\{!watching && \(\s*<MatchDialog/);
+});
+test("o resultado abre depois de a tabela deslizar", () => {
+  assert.match(world, /setTimeout\(\(\) => setOpened\(match\), 700\)/);
+  assert.match(world, /clearTimeout\(/);
+});
+test("a cena de campeão fecha quando os efeitos desligam", () => {
+  assert.match(world, /if \(!on\) onClose\(\);/);
+});
+test("os links do Mundial não grudam", () => {
+  assert.match(world, /flex flex-wrap gap-x-6">\s*<button[^>]*onClick=\{onLeave\}>\s*Ver seus drafts\s*<\/button>\s*\{!watching && <EffectsToggle/);
+});
