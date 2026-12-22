@@ -37,10 +37,10 @@ export function PlayerCard({ card, onPick, onAim, disabled, dealt }: PlayerCardP
       <span className={styles.rating}>{displayRating(card.overall)}</span>
       <RoleIcon role={card.role} className={styles.role} />
       <Flag country={card.country} className={styles.flag} />
-      <span className={styles.name} style={fit(card.handle, 12.6, 112)}>
+      <span className={styles.name} style={fit(card.handle, 11, 112)}>
         {card.handle}
       </span>
-      <span className={styles.team} style={fit(card.team_name, 8, 150)}>
+      <span className={styles.team} style={fit(card.team_name, 7, 150)}>
         <TeamLogo name={card.team_name} />
         {card.team_name}
       </span>

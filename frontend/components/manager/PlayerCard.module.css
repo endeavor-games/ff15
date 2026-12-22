@@ -23,7 +23,7 @@ button.card:disabled { cursor: default; }
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, #040a12 16%, #040a12f0 31%, transparent 51%),
+    linear-gradient(0deg, #040a12 12%, #040a12f0 24%, transparent 42%),
     linear-gradient(90deg, #040a12e6, #040a1299 24%, transparent 50%);
 }
 .frame {
@@ -36,10 +36,10 @@ button.card:disabled { cursor: default; }
 }
 .rating { left: 12%; top: 9.5%; font: 700 26cqw / 0.9 var(--font-cinzel), serif; color: #f8efd9; text-shadow: 0 1px 6px #000; }
 .role { left: 13.2%; top: 28%; width: 15%; color: #c8aa6e; filter: drop-shadow(0 1px 2px #000); }
-.flag { left: 13.4%; top: 41.3%; width: 14.5cqw; height: 9.7cqw; font-size: 8cqw; line-height: 9.7cqw; }
-.name { left: 12%; top: 65.5%; font: 700 12.6cqw / 1.1 var(--font-cinzel), serif; color: #fbf4e4; white-space: nowrap; }
-.team { left: 12%; right: 10%; top: 75%; font-size: 8cqw; line-height: 1.2; white-space: nowrap; }
-.season { left: 12%; top: 82.3%; font-size: 7.5cqw; line-height: 1.1; color: #b3ad9a; }
+.flag { left: 13.4%; top: 41.3%; width: 14.5cqw; height: 10.9cqw; object-fit: cover; font-size: 8cqw; line-height: 10.9cqw; }
+.name { left: 12%; top: 71%; font: 700 11cqw / 1.1 var(--font-cinzel), serif; color: #fbf4e4; white-space: nowrap; }
+.team { left: 12%; right: 10%; top: 79.5%; font-size: 7cqw; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.season { left: 12%; top: 86%; font-size: 6.5cqw; line-height: 1.1; color: #b3ad9a; }
 
 /* Virada: o verso fecha em 210 ms e a frente abre nos 210 ms seguintes. */
 .back, .front { position: absolute; inset: 0; backface-visibility: hidden; animation-duration: 210ms; animation-fill-mode: both; animation-timing-function: ease-in; }
