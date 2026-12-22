@@ -18,8 +18,8 @@ interface LiveMatchProps {
 }
 
 const FAST = 2.5;
-/** Quadro mais longo que conta: um aparelho travado não faz o jogo pular lances. */
-const LONGEST_FRAME = 0.1;
+/** Quadro mais longo que conta: aparelho lento pula quadros sem atrasar o jogo; uma trava maior não conta. */
+const LONGEST_FRAME = 0.5;
 const TONE: Record<SideId, string> = { a: "#8fe0f2", b: "#f08a80" };
 const LOG_TONE: Record<SideId, string> = { a: "#3fc1e0", b: "#e8574f" };
 

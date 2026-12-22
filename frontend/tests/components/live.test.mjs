@@ -29,5 +29,16 @@ test("o Mundial só mostra a rodada nova depois que a partida termina", () => {
   // Com partida ao vivo, atualiza no fim dela; sem, na hora.
   assert.match(screen, /function show\([^)]*\) \{\s*if \(next\) onUpdate\(next\)/);
   assert.match(screen, /<LiveMatch[\s\S]*onFinish=\{[\s\S]*?show\(watching\.next/);
-  assert.match(screen, /setWatching\(\{ match: mine, next: result\.tournament \}\);\s*return;\s*\}\s*show\(result\.tournament/);
+  assert.match(screen, /setWatching\(\{ match: mine, live, next: result\.tournament \}\);\s*return;\s*\}\s*show\(result\.tournament/);
+});
+
+test("a partida do Mundial não recomeça quando a tela redesenha", () => {
+  const screen = fs.readFileSync("components/manager/TournamentScreen.tsx", "utf-8");
+  // A partida guarda a própria visão; recalcular a cada render reinicia o jogo.
+  assert.match(screen, /live=\{watching\.live\}/);
+});
+
+test("aparelho lento pula quadros em vez de atrasar a partida", () => {
+  const frame = Number(code.match(/const LONGEST_FRAME = ([\d.]+)/)[1]);
+  assert.ok(frame >= 0.5, `quadro mais longo ${frame}s faz a partida andar mais devagar que o relógio abaixo de ${1 / frame} fps`);
 });

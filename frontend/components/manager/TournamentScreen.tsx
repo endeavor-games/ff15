@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { playLabel, worldOutcome, worldRounds, worldStatus, worldTeamNames } from "@/lib/bracket";
 import { worldMatch } from "@/lib/match";
+import type { LiveView } from "@/lib/live";
 import type { RoundPlayResult, Run, TeamSeason, Tournament, TournamentMatch } from "@/lib/types";
 import { Bracket } from "@/components/Bracket";
 import { Button } from "@/components/Button";
@@ -31,7 +32,8 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   const [round, setRound] = useState(state.phase === "GROUPS" ? state.current_round : 3);
   const [opened, setOpened] = useState<TournamentMatch | null>(null);
   // A partida que está passando; a rodada só aparece quando ela termina.
-  const [watching, setWatching] = useState<{ match: TournamentMatch; next?: Tournament } | null>(null);
+  // A visão é calculada uma vez: um objeto novo a cada render recomeçaria o jogo.
+  const [watching, setWatching] = useState<{ match: TournamentMatch; live: LiveView; next?: Tournament } | null>(null);
 
   useEffect(() => {
     // Sem a lista, os adversários aparecem pela sigla.
@@ -53,8 +55,9 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
     const result = await onPlay();
     if (!result) return;
     const mine = result.last_user_match;
-    if (mine && worldMatch(mine, result.tournament.state_data, names).live) {
-      setWatching({ match: mine, next: result.tournament });
+    const live = mine && worldMatch(mine, result.tournament.state_data, names).live;
+    if (live) {
+      setWatching({ match: mine, live, next: result.tournament });
       return;
     }
     show(result.tournament, mine);
@@ -66,7 +69,6 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   }
 
   const openedView = opened && worldMatch(opened, state, names);
-  const live = watching && worldMatch(watching.match, watching.next?.state_data ?? state, names).live;
 
   return (
     <div className={styles.screen}>
@@ -163,15 +165,15 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
             match={openedView}
             headingLevel="h2"
             headingId="result-title"
-            onReplay={openedView.live ? () => setWatching({ match: opened! }) : undefined}
+            onReplay={openedView.live ? () => setWatching({ match: opened!, live: openedView.live! }) : undefined}
           />
         )}
       </MatchDialog>
 
-      {watching && live && (
+      {watching && (
         <LiveMatch
           key={watching.match.id}
-          live={live}
+          live={watching.live}
           onFinish={() => {
             setWatching(null);
             show(watching.next, watching.match);
