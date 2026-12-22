@@ -5,11 +5,12 @@ import io
 import httpx
 from PIL import Image
 
-from scripts.etl_leaguepedia_images.__main__ import main, render_data
+from scripts.etl_leaguepedia_images.__main__ import group_handles, main, render_data
 from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
 from src.performance.infrastructure.etl.leaguepedia.images import (
     Picked,
     Saved,
+    file_key,
     fit_webp,
     head_zoom,
     license_of,
@@ -104,7 +105,8 @@ def _fake_client(texts: dict[str, str]) -> CargoClient:
             return httpx.Response(403)  # o CDN barrando robôs
         titles = request.url.params["titles"].split("|")
         return httpx.Response(200, json={"query": {"pages": {
-            str(i): {"title": t, "imageinfo": [{"url": f"https://img.test/{t}", "sha1": "h-" + t}],
+            str(i): {"title": t, "imageinfo": [{"url": f"https://img.test/{t}", "sha1": "h-" + t,
+                                                   "width": 200, "height": 100}],
                      "revisions": [{"slots": {"main": {"*": texts[t]}}}]}
             for i, t in enumerate(titles) if t in texts}}})
 
@@ -127,6 +129,19 @@ def test_files_downloaded_by_hand_are_matched_by_sha1(tmp_path):
 
     saved, skipped = save_all(client, picked[:1], tmp_path, 100, photo=True)
     assert saved == [] and "recusado (403)" in skipped[0]
+
+
+def test_file_whose_sha1_changed_on_the_cdn_is_matched_by_name_and_size(tmp_path):
+    client = _fake_client({"File:T1 Faker.png": FAKER_PAGE})
+    picked = [Picked("faker", "Faker", "T1 Faker.png")]
+    assert file_key("T1_Faker (1).png") == file_key("T1 Faker.png")
+
+    saved, _ = save_all(client, picked, tmp_path, 100, photo=True,
+                        local={"name:" + file_key("T1_Faker (1).png"): _png(200, 100)})
+    assert [s.key for s in saved] == ["faker"]
+    saved, skipped = save_all(client, picked, tmp_path, 100, photo=True,
+                              local={"name:" + file_key("T1_Faker.png"): _png(50, 50)})
+    assert saved == [] and "não está na pasta" in skipped[0]  # outro tamanho: outra imagem
 
 
 def test_save_all_skips_files_of_someone_else_or_without_license(tmp_path):
@@ -190,3 +205,12 @@ def test_pick_photos_keeps_the_only_page_with_a_photo_from_his_team():
     ])
     assert picked == [Picked("viper", "Viper (Park Do-hyeon)", "HLE Viper 2025.png")]
     assert "mais de uma página" in skipped[0]
+
+
+def test_same_person_under_two_handle_casings_is_one_photo_target():
+    groups, skipped = group_handles(
+        {1: "Cariok", 2: "CarioK", 3: "Viper", 4: "viper"},
+        {1: "Marcos Santos", 2: "Marcos Santos", 3: "Park Do-hyeon", 4: "Lee Jae-won"},
+    )
+    assert groups == {"cariok": [1, 2]}
+    assert skipped == ["Viper: handle de 2 jogadores"]
