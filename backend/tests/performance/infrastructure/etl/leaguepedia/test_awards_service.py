@@ -114,3 +114,14 @@ def test_sync_with_no_seasons_omits_scope_clause():
 
     where_by_table = dict(client.calls)
     assert where_by_table["TournamentResults"] == "TournamentResults.Place_Number IS NOT NULL"
+
+
+def test_cargo_clauses_use_every_leaguepedia_name_of_the_league():
+    client = _FakeCargoClient([], [])
+    service = LeaguepediaAwardsService(client=client, loader=MagicMock(), redirect_map={}, overrides={})
+
+    service.sync({("LCS", 2025, "Ano"): 1}, {}, {}, {})
+
+    for _table, where in client.calls:
+        assert "LIKE '%LCS%2025%'" in where
+        assert "LIKE '%LTA North%2025%'" in where

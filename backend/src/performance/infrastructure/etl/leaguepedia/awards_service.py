@@ -9,6 +9,7 @@ from src.performance.infrastructure.etl.leaguepedia.awards_parser import (
     match_tournament_to_season,
     parse_award_code,
 )
+from src.performance.infrastructure.etl.leaguepedia.stats import LEAGUES
 
 
 class _CargoClient(Protocol):
@@ -42,7 +43,11 @@ def _season_scope_where(seasons_lookup: dict[tuple[str, int, str], int], field: 
     league_years = sorted({(league, year) for (league, year, _split) in seasons_lookup})
     if not league_years:
         return None
-    clauses = [f"{field} LIKE '%{_escape(league)}%{year}%'" for league, year in league_years]
+    clauses = [
+        f"{field} LIKE '%{_escape(name)}%{year}%'"
+        for league, year in league_years
+        for name in LEAGUES.get(league, (league,))
+    ]
     return "(" + " OR ".join(clauses) + ")"
 
 

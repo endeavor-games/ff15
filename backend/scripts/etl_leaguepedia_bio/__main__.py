@@ -24,6 +24,8 @@ from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redir
 from src.performance.infrastructure.etl.leaguepedia.service import LeaguepediaBioService
 from src.roster.domain.entities import Player
 from src.shared_kernel.database import SessionLocal
+from src.shared_kernel.identity import ExternalIdentity
+from src.shared_kernel.value_objects import DataSource
 
 
 def _load_targets(session, args) -> list[tuple[int, str]]:
@@ -33,6 +35,16 @@ def _load_targets(session, args) -> list[tuple[int, str]]:
     elif args.handle:
         stmt = stmt.where(Player.handle.in_(args.handle))
     return [(row.id, row.handle) for row in session.execute(stmt)]
+
+
+def _load_pages(session) -> dict[int, str]:
+    rows = session.execute(
+        select(ExternalIdentity.entity_id, ExternalIdentity.external_id).where(
+            ExternalIdentity.source == DataSource.LEAGUEPEDIA,
+            ExternalIdentity.entity_type == "player",
+        )
+    )
+    return {row.entity_id: row.external_id for row in rows}
 
 
 def _print_report(report, total: int) -> None:
@@ -68,11 +80,15 @@ def main(argv: list[str] | None = None) -> None:
         if not targets:
             raise SystemExit("nenhum player casou com os filtros")
 
+        pages = _load_pages(session)
         client = CargoClient()
         try:
-            redirect_map = fetch_redirect_map(client)
+            # só quem não tem página gravada: a tabela inteira estoura o limite do cliente
+            redirect_map = fetch_redirect_map(
+                client, [handle for pid, handle in targets if pid not in pages]
+            )
             service = LeaguepediaBioService(
-                client, redirect_map, load_overrides(), LeaguepediaBioLoader(session)
+                client, redirect_map, load_overrides(), LeaguepediaBioLoader(session), pages
             )
             report = service.sync(targets)
         finally:

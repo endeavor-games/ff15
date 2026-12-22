@@ -19,6 +19,7 @@ class _MockCargoClient:
 
     def query(self, tables: str, fields: str, *, where: str | None = None, order_by: str | None = None) -> list[dict]:
         if tables == "PlayerRedirects":
+            assert where and "PlayerRedirects.AllName IN" in where  # a tabela inteira estoura o cliente
             return [{"AllName": "Faker", "OverviewPage": "Faker"}]
         if tables == "IndividualAchievements":
             return [{"Player": "Faker", "OverviewPage": "LCK 2024 Spring Season", "Description": "All-Pro 1st Team"}]

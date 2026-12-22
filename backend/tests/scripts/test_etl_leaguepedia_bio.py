@@ -10,6 +10,8 @@ from scripts.seed.generate import generate
 from scripts.seed.load import load
 from src.roster.domain.entities import Player, Region
 from src.shared_kernel.database import SessionLocal, engine
+from src.shared_kernel.identity import ExternalIdentity
+from src.shared_kernel.value_objects import DataSource
 
 pytestmark = pytest.mark.db
 
@@ -127,3 +129,31 @@ def test_main_runs_on_seeded_database(clean_tables, monkeypatch, capsys):
             .where(Player.handle.in_(["Faker", "Chovy"]))
         ).all())
     assert home == {"Faker": "KR", "Chovy": None}
+
+
+def test_main_uses_saved_page_and_asks_redirects_only_for_the_rest(clean_tables, monkeypatch, capsys):
+    with SessionLocal() as s:
+        envy, other = Player(handle="Envy"), Player(handle="Faker")
+        s.add_all([envy, other])
+        s.flush()
+        s.add(ExternalIdentity(
+            source=DataSource.LEAGUEPEDIA, external_id="Envy (Bruno Farias)",
+            entity_type="player", entity_id=envy.id,
+        ))
+        s.commit()
+
+    wheres: dict[str, str] = {}
+
+    class _Client(_FakeCargoClient):
+        def query(self, tables, fields, *, where=None, order_by=None):
+            wheres[tables] = where
+            if tables == "PlayerRedirects":
+                return [{"AllName": "Faker", "OverviewPage": "Faker"}]
+            return [{"OverviewPage": p} for p in ("Faker", "Envy (Bruno Farias)")]
+
+    monkeypatch.setattr(cli, "CargoClient", _Client)
+
+    cli.main(["--all"])
+
+    assert "matched: 2/2" in capsys.readouterr().out
+    assert wheres["PlayerRedirects"] == 'PlayerRedirects.AllName IN ("Faker")'

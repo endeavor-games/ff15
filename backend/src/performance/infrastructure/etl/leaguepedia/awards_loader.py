@@ -1,7 +1,7 @@
 """Loader do banco de dados para prêmios e colocações finais de temporada."""
 from __future__ import annotations
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -40,15 +40,16 @@ class LeaguepediaAwardsLoader:
     def update_team_standing(
         self, team_id: int, season_id: int, place_number: int
     ) -> bool:
-        # Só preenche NULL — nunca sobrescreve um final_standing já gravado
-        # (pelo simulador de liga ou por uma rodada anterior desta mesma
-        # ETL). TD-25 era sobre o NULL pós-OE, não sobre substituir dado real.
+        # A temporada anual junta vários playoffs: fica a melhor colocação.
         stmt = (
             update(TeamSeason)
             .where(
                 TeamSeason.team_id == team_id,
                 TeamSeason.season_id == season_id,
-                TeamSeason.final_standing.is_(None),
+                or_(
+                    TeamSeason.final_standing.is_(None),
+                    TeamSeason.final_standing > place_number,
+                ),
             )
             .values(final_standing=place_number)
         )
