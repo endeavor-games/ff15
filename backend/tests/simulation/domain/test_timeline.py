@@ -132,6 +132,12 @@ def test_objectives_wait_for_their_spawn():
         assert all(b.minute >= a.minute + 6 for a, b in zip(barons, barons[1:]))
 
 
+def test_objectives_are_a_minute_apart():
+    for _, events in _games():
+        pits = [e.minute for e in events if e.kind in ("dragon", "elder", "herald", "baron")]
+        assert all(b - a >= 1 for a, b in zip(pits, pits[1:]))
+
+
 def test_no_outer_tower_before_eleven():
     for _, events in _games():
         assert all(e.minute >= 11 for e in events if e.kind == "tower")

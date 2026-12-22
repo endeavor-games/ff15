@@ -38,6 +38,8 @@ SLOT = 0.3
 DRAGON_AT, DRAGON_EVERY, ELDER_EVERY = 5.0, 5.0, 6.0
 HERALD_AT, HERALD_UNTIL = 14.0, 20.0
 BARON_AT, BARON_EVERY = 20.0, 6.0
+#: Menor distância entre dois objetivos, em minutos: ninguém chega de um poço ao outro antes disso.
+PIT_GAP = 1.0
 #: As placas protegem a torre externa até aqui.
 FIRST_TOWER_AT = 11.0
 #: Marcas em que a tabela guarda os abates acumulados.
@@ -193,11 +195,28 @@ def _build(
 
     # Objetivos, cada um depois de nascer.
     last_objective = start - 0.6
+    pits: list[float] = []
+
+    def pit(minute: float, before: int | None = None) -> int | None:
+        while True:
+            close = [m for m in pits if abs(minute - m) < PIT_GAP - 1e-9]
+            if close:
+                minute = max(close) + PIT_GAP
+                continue
+            k = slots.up(minute, before)
+            if k is None or not any(abs(k * SLOT - m) < PIT_GAP - 1e-9 for m in pits):
+                break
+            slots.taken.discard(k)
+            minute = k * SLOT
+        if k is not None:
+            pits.append(k * SLOT)
+        return k
+
     left = {"w": shape.dragons_w, "l": shape.dragons_l}
     taken = {"w": 0, "l": 0}
     spawn, soul = DRAGON_AT, None
     while left["w"] + left["l"] and soul is None:
-        k = slots.up(spawn + rng.uniform(0.5, 3))
+        k = pit(spawn + rng.uniform(0.5, 3))
         if k is None or k * SLOT >= last_objective:
             break
         first = shape.first["dragon"]
@@ -212,7 +231,7 @@ def _build(
         left = {"w": shape.elders_w, "l": shape.elders_l}
         spawn = soul + ELDER_EVERY
         while left["w"] + left["l"]:
-            k = slots.up(spawn + rng.uniform(0.5, 2))
+            k = pit(spawn + rng.uniform(0.5, 2))
             if k is None or k * SLOT >= last_objective:
                 break
             who = _weighted(rng, left)
@@ -220,13 +239,13 @@ def _build(
             plan.append((k, "elder", who, "river", None))
             spawn = k * SLOT + ELDER_EVERY
     if shape.heralds_w + shape.heralds_l:
-        k = slots.up(rng.uniform(HERALD_AT, HERALD_UNTIL - 0.5), before=math.ceil(HERALD_UNTIL / SLOT))
+        k = pit(rng.uniform(HERALD_AT, HERALD_UNTIL - 0.5), before=math.ceil(HERALD_UNTIL / SLOT))
         if k is not None and k * SLOT < last_objective:
             plan.append((k, "herald", _weighted(rng, {"w": shape.heralds_w, "l": shape.heralds_l}), "river", None))
     left = {"w": shape.barons_w, "l": shape.barons_l}
     spawn, first = BARON_AT, shape.first["baron"]
     while left["w"] + left["l"]:
-        k = slots.up(spawn + rng.uniform(0.5, 3))
+        k = pit(spawn + rng.uniform(0.5, 3))
         if k is None or k * SLOT >= last_objective:
             break
         who = first if first and left[first] else _weighted(rng, left)

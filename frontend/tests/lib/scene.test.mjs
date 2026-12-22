@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildScript, liveView } from "../../lib/live.ts";
 import { createScene, stepScene } from "../../lib/scene.ts";
-import { DRAGON, RIVER } from "../../lib/arena.ts";
+import { DRAGON, INHIBITORS, NEXUS_TOWERS, RIVER } from "../../lib/arena.ts";
 import { common, largest, smallest } from "./live-games.mjs";
 
 const ROLES = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
@@ -133,9 +133,13 @@ test("só lances grandes viram anúncio", () => {
   const { scene, s } = play(common);
   const kinds = scene.announcements.map((a) => `${a.kind}:${a.side}`);
   const firstDragons = new Set(s.beats.filter((b) => b.event.kind === "dragon").map((b) => b.event.side)).size;
-  assert.equal(kinds[0].split(":")[0], "firstKill");
+  const firstKill = s.beats.find((b) => b.killTimes.length);
+  assert.deepEqual(
+    scene.announcements.filter((a) => a.kind === "firstKill").map((a) => a.time),
+    [firstKill.killTimes[0]],
+  );
   assert.equal(kinds.filter((k) => k.startsWith("dragon")).length, firstDragons);
-  assert.equal(kinds.filter((k) => k.startsWith("baron")).length, 1);
+  assert.equal(kinds.filter((k) => k.startsWith("baron")).length, s.beats.filter((b) => b.event.kind === "baron").length);
   assert.equal(kinds.at(-1), `nexus:${s.beats.at(-1).event.side}`);
   assert.ok(kinds.every((k) => /^(firstKill|dragon|baron|ace|nexus):/.test(k)));
 });
@@ -148,4 +152,56 @@ test("o anúncio some depois de um tempo e um novo troca o anterior", () => {
   const first = scene.announcements[0];
   for (let t = 0; t <= first.time + 3; t += 1 / 60) stepScene(fresh, t, 1 / 60);
   assert.notEqual(fresh.announcement?.time, first.time);
+});
+
+const structures = (side) => [
+  { minute: 12, kind: "tower", side, place: "top", kills: [], stolen: false, gold: 0 },
+  { minute: 16, kind: "tower", side, place: "top", kills: [], stolen: false, gold: 0 },
+  { minute: 20, kind: "tower", side, place: "top", kills: [], stolen: false, gold: 0 },
+  { minute: 20.5, kind: "inhibitor", side, place: "top", kills: [], stolen: false, gold: 0 },
+  { minute: 21, kind: "tower", side, place: "base", kills: [], stolen: false, gold: 0 },
+  { minute: 21.4, kind: "tower", side, place: "base", kills: [], stolen: false, gold: 0 },
+  { minute: 30, kind: "fight", side, place: "mid", kills: [{ side, killer: "MID", victim: "MID", assists: [] }], stolen: false, gold: 0 },
+  { minute: 31, kind: "nexus", side, place: "base", kills: [], stolen: false, gold: 0 },
+];
+
+test("quem derruba um inibidor ou uma torre do Nexus vai até ela", () => {
+  const s = script(structures("a"));
+  const scene = createScene(s, true);
+  const near = { inhibitor: INHIBITORS.b.top, base: NEXUS_TOWERS.b[0] };
+  const seen = { inhibitor: false, base: false };
+  for (let t = 0; t <= s.duration; t += 1 / 60) {
+    stepScene(scene, t, 1 / 60);
+    for (const b of s.beats) {
+      const key = b.event.kind === "inhibitor" ? "inhibitor" : b.event.place === "base" && b.event.kind === "tower" ? "base" : null;
+      if (key && Math.abs(t - b.at) < 1 / 60 && b === s.beats.find((x) => x.event.place === b.event.place && x.event.kind === b.event.kind))
+        seen[key] ||= scene.players.some((p) => p.side === "a" && !p.dead && dist(near[key], p) < 12);
+    }
+  }
+  assert.deepEqual(seen, { inhibitor: true, base: true });
+});
+
+test("o inibidor aparece caído e volta depois de 5 minutos de jogo", () => {
+  const s = script(structures("a"));
+  const scene = createScene(s, true);
+  const inhibitor = s.beats.find((b) => b.event.kind === "inhibitor");
+  const fight = s.beats.find((b) => b.event.kind === "fight");
+  let down = false;
+  for (let t = 0; t <= s.duration; t += 1 / 60) {
+    stepScene(scene, t, 1 / 60);
+    if (t > inhibitor.at && t < inhibitor.at + 0.5) down ||= scene.inhibitors.has("b-top");
+    if (t > fight.start) assert.equal(scene.inhibitors.has("b-top"), false, "voltou aos 25:30");
+  }
+  assert.ok(down);
+  assert.ok(scene.fallen.has("b-base-0") && scene.fallen.has("b-base-1"));
+});
+
+test("com seu time no lado B, o inibidor caído fica do lado de quem perdeu", () => {
+  const s = buildScript(
+    liveView({ a: "A", b: "B" }, { a: lineup, b: lineup }, [{ game_number: 1, timeline: structures("a") }], true, true).games[0],
+  );
+  const scene = createScene(s, true);
+  const inhibitor = s.beats.find((b) => b.event.kind === "inhibitor");
+  for (let t = 0; t <= inhibitor.at + 0.1; t += 1 / 60) stepScene(scene, t, 1 / 60);
+  assert.ok(scene.inhibitors.has("a-top"));
 });

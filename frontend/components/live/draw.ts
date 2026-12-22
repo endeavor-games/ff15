@@ -1,5 +1,7 @@
 /** Desenho em canvas da partida ao vivo: tropas, torres caídas, poços e efeitos. */
-import { BARON, DRAGON as DRAGON_POINT, LANE_PATHS, RIVER as RIVER_PATH, TOWERS, type Point } from "@/lib/arena";
+import {
+  BARON, DRAGON as DRAGON_POINT, INHIBITORS, LANE_PATHS, NEXUS_TOWERS, RIVER as RIVER_PATH, TOWERS, type Point,
+} from "@/lib/arena";
 import type { Script, SideId } from "@/lib/live";
 import { BARON_COLOR, COLOR, DRAGON_COLOR, goldAt, type Scene } from "@/lib/scene";
 
@@ -22,16 +24,19 @@ export function drawMap(ctx: CanvasRenderingContext2D, size: number, scene: Scen
   ctx.clearRect(0, 0, size, size);
   ctx.lineCap = "round";
 
-  for (const side of ["a", "b"] as const)
-    for (const [lane, towers] of Object.entries(TOWERS[side]))
-      towers.forEach(([x, y], n) => {
-        if (!scene.fallen.has(`${side}-${lane}-${n}`)) return;
-        ctx.globalAlpha = 0.86;
-        ctx.fillStyle = "#050d15";
-        ctx.beginPath();
-        ctx.ellipse(x * u, y * u, 2.2 * u, 3.3 * u, 0, 0, Math.PI * 2);
-        ctx.fill();
-      });
+  // Estrutura caída: uma sombra por cima do desenho do mapa.
+  const shade = ([x, y]: Point, rx: number, ry: number) => {
+    ctx.globalAlpha = 0.86;
+    ctx.fillStyle = "#050d15";
+    ctx.beginPath();
+    ctx.ellipse(x * u, y * u, rx * u, ry * u, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  for (const side of ["a", "b"] as const) {
+    for (const [lane, towers] of Object.entries({ ...TOWERS[side], base: NEXUS_TOWERS[side] }))
+      towers.forEach((p, n) => scene.fallen.has(`${side}-${lane}-${n}`) && shade(p, 2.2, 3.3));
+    for (const [lane, p] of Object.entries(INHIBITORS[side])) if (scene.inhibitors.has(`${side}-${lane}`)) shade(p, 2.6, 2.6);
+  }
 
   if (scene.effects && !ended) {
     // Tropas: ondas dos dois lados que se encontram onde a vantagem as deixa.
