@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import urllib.parse
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -119,8 +120,9 @@ def head_zoom(data: bytes) -> float:
 
 def file_key(name: str) -> str:
     """Nome do arquivo como o navegador salva ou o wiki escreve: sem "_", sem o " (1)"
-    das cópias repetidas, sem maiúsculas."""
-    return re.sub(r" \(\d+\)(?=\.\w+$)", "", name.replace("_", " ")).casefold()
+    das cópias repetidas, sem maiúsculas, sem "%27" e sem a extensão (o CDN manda WebP)."""
+    name = re.sub(r"\.\w+$", "", urllib.parse.unquote(name).replace("_", " "))
+    return re.sub(r" \(\d+\)$", "", name).casefold()
 
 
 def mostly_dark(data: bytes) -> bool:
@@ -232,7 +234,9 @@ def save_all(
         if local is not None:
             raw = local.get(page["sha1"])
             # O CDN tira metadados de alguns PNGs e o SHA-1 muda: vale o mesmo nome e tamanho.
-            by_name = local.get("name:" + file_key(p.file))
+            # Um nome que redireciona ("MAD Lions" -> "MAD Lions KOI") vem com a URL do arquivo de destino.
+            by_name = (local.get("name:" + file_key(p.file))
+                       or local.get("name:" + file_key(page["url"].split("/revision/")[0].rsplit("/", 1)[-1])))
             if raw is None and by_name and Image.open(io.BytesIO(by_name)).size == page.get("size"):
                 raw = by_name
             if raw is None:

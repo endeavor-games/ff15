@@ -246,3 +246,20 @@ def test_pick_logos_prefers_the_exact_name_over_a_case_twin():
 
     picked, _ = pick_logos(Client(), ["paiN Gaming"])
     assert picked[0].file == "PaiN Gaminglogo square.png"
+
+
+def test_file_key_matches_the_webp_the_cdn_sends_with_an_encoded_name():
+    assert file_key("Anyone%27s_Legendlogo_square.webp") == file_key("Anyone's Legendlogo square.png")
+
+
+def test_a_redirected_logo_is_matched_by_the_file_name_in_its_url(tmp_path):
+    class Client:  # "MAD Lionslogo square.png" redireciona para o arquivo do MAD Lions KOI
+        def file_pages(self, titles):
+            return {"File:MAD Lionslogo square.png": {
+                "url": "https://cdn.test/images/8/84/MAD_Lions_KOIlogo_square.png/revision/latest?cb=1",
+                "sha1": "x", "size": (200, 100), "text": "#REDIRECT"}}
+
+    picked = [Picked("mad lions koi", "MAD Lions KOI", "MAD Lionslogo square.png")]
+    saved, _ = save_all(Client(), picked, tmp_path, 100, photo=False,
+                        local={"name:" + file_key("MAD_Lions_KOIlogo_square.webp"): _png(200, 100)})
+    assert [s.key for s in saved] == ["mad lions koi"]
