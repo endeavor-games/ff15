@@ -186,16 +186,17 @@ def pick_logos(client: _Client, team_names: list[str]) -> tuple[list[Picked], li
         quoted = ", ".join(json.dumps(n, ensure_ascii=False) for n in team_names[i : i + _CHUNK])
         rows += client.query("Teams", "Teams.Name, Teams.OverviewPage, Teams.Image",
                              where=f"Teams.Name IN ({quoted}) OR Teams.OverviewPage IN ({quoted})")
-    by_name = {(r.get(f) or "").casefold(): r for r in rows if r.get("Image")
-               for f in ("OverviewPage", "Name")}
-    picked, skipped = [], []
+    # "paiN Gaming" (Brasil) e "Pain Gaming" (Europa) só diferem na caixa: o nome exato vem antes.
+    exact = {r.get(f) or "": r for r in rows if r.get("Image") for f in ("OverviewPage", "Name")}
+    by_name = {k.casefold(): r for k, r in reversed(exact.items())}
+    picked = []
     for name in team_names:
-        row = by_name.get(name.casefold())
-        if row is None:
-            skipped.append(f"{name}: sem logo na tabela Teams")
-        else:
-            picked.append(Picked(name.strip().lower(), name, row["Image"]))
-    return picked, skipped
+        row = exact.get(name) or by_name.get(name.casefold())
+        # O "profile" de muitos times traz o nome escrito ao lado; o "square" é só o símbolo.
+        # Sem imagem na tabela Teams, o arquivo costuma existir com o nome do time.
+        image = row["Image"] if row else f"{name}logo profile.png"
+        picked.append(Picked(name.strip().lower(), name, image.replace("logo profile.", "logo square.")))
+    return picked, []
 
 
 def save_all(

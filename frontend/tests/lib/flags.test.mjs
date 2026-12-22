@@ -1,10 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { countryCode, FLAGS } from "../../lib/flags.ts";
 
-test("os países das cartas atuais têm bandeira e nome", () => {
-  for (const c of "KR BR CN US FR CA ES PL DK SE CZ BE DE AU NL GR RO BG SI TW".split(" "))
-    assert.ok(FLAGS[c]?.svg && FLAGS[c]?.name, c);
+test("os países das cartas atuais têm nome e imagem real da bandeira", () => {
+  for (const c of "KR BR CN US FR CA ES PL DK SE CZ BE DE AU NL GR RO BG SI TW".split(" ")) {
+    assert.ok(FLAGS[c]?.name, c);
+    assert.ok(existsSync(new URL(`../../public/flags/${c.toLowerCase()}.svg`, import.meta.url)), c);
+  }
+});
+
+test("a bandeira vem do arquivo, não de desenho feito à mão", () => {
+  const src = readFileSync(new URL("../../components/manager/Flag.tsx", import.meta.url), "utf8");
+  assert.match(src, /\/flags\/\$\{code\.toLowerCase\(\)\}\.svg/);
+  assert.doesNotMatch(src, /dangerouslySetInnerHTML/);
 });
 
 test("countryCode aceita sigla e nome; país desconhecido volta como veio", () => {

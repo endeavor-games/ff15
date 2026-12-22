@@ -54,6 +54,17 @@ export default function CreditosPage() {
       <p>
         A foto do jogador sem foto vem do Wikimedia Commons e também recebe a cor do elo.
       </p>
+      <p>
+        As bandeiras são do projeto{" "}
+        <a href="https://github.com/lipis/flag-icons" className={link}>
+          flag-icons
+        </a>
+        , de Panayiotis Lipiridis, sob a{" "}
+        <a href="https://github.com/lipis/flag-icons/blob/main/LICENSE" className={link}>
+          licença MIT
+        </a>
+        .
+      </p>
       <CreditList title="Jogadores" items={[...photos, { name: player, ...anonymous }]} />
       <CreditList title="Times" items={logos} />
     </TextPage>

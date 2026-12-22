@@ -16,6 +16,7 @@ from src.performance.infrastructure.etl.leaguepedia.images import (
     license_of,
     mostly_dark,
     pick_headshot,
+    pick_logos,
     pick_photos,
     pictured,
     save_all,
@@ -214,3 +215,34 @@ def test_same_person_under_two_handle_casings_is_one_photo_target():
     )
     assert groups == {"cariok": [1, 2]}
     assert skipped == ["Viper: handle de 2 jogadores"]
+
+
+def test_pick_logos_takes_the_square_mark_and_guesses_it_when_teams_has_no_image():
+    class Client:
+        def query(self, tables, fields, *, where=None, order_by=None, join_on=None):
+            return [
+                {"Name": "Fnatic", "OverviewPage": "Fnatic", "Image": "Fnaticlogo profile.png"},
+                {"Name": "Gen.G", "OverviewPage": "Gen.G", "Image": "Gen.Glogo square.png"},
+                {"Name": "DRX", "OverviewPage": "DRX", "Image": ""},
+            ]
+
+    picked, skipped = pick_logos(Client(), ["Fnatic", "Gen.G", "DRX", "Los Grandes"])
+    assert [(p.key, p.file) for p in picked] == [
+        ("fnatic", "Fnaticlogo square.png"),
+        ("gen.g", "Gen.Glogo square.png"),
+        ("drx", "DRXlogo square.png"),
+        ("los grandes", "Los Grandeslogo square.png"),
+    ]
+    assert skipped == []
+
+
+def test_pick_logos_prefers_the_exact_name_over_a_case_twin():
+    class Client:
+        def query(self, tables, fields, *, where=None, order_by=None, join_on=None):
+            return [
+                {"Name": "paiN Gaming", "OverviewPage": "PaiN Gaming", "Image": "PaiN Gaminglogo square.png"},
+                {"Name": "Pain Gaming", "OverviewPage": "PainGaming", "Image": "PainGamingsquare.png"},
+            ]
+
+    picked, _ = pick_logos(Client(), ["paiN Gaming"])
+    assert picked[0].file == "PaiN Gaminglogo square.png"
