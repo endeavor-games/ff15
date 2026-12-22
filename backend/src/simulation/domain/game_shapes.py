@@ -37,9 +37,9 @@ class GameShape:
 
 def _load() -> tuple[GameShape, ...]:
     data = json.loads((Path(__file__).parent / "game_shapes.json").read_text(encoding="utf-8"))
+    shapes = (dict(zip(data["fields"], row, strict=True)) for row in data["shapes"])
     return tuple(
-        GameShape(**{**s, "kills_w": tuple(s["kills_w"]), "kills_l": tuple(s["kills_l"])})
-        for s in data["shapes"]
+        GameShape(**{**s, "kills_w": tuple(s["kills_w"]), "kills_l": tuple(s["kills_l"])}) for s in shapes
     )
 
 

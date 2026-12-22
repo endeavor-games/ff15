@@ -33,6 +33,11 @@ def build_shapes(frame: pd.DataFrame) -> list[dict]:
     teams = frame[
         (frame.position == "team") & (frame.datacompleteness == "complete") & frame.league.isin(LEAGUES)
     ]
+    teams = teams.copy()
+    # Marca depois do fim do jogo vem vazia: vale o total.
+    for mark, col in zip((10, 15, 20, 25), KILLS, strict=False):
+        after = teams.gamelength <= mark * 60
+        teams.loc[after, col] = teams.loc[after, col].fillna(teams.loc[after, "teamkills"])
     shapes = []
     for _, game in teams.groupby("gameid", sort=False):
         if len(game) != 2 or set(game.result) != {0, 1} or game[KILLS].isna().any().any():
@@ -61,7 +66,11 @@ def main() -> None:
     )
     shapes = build_shapes(frame)
     source = "Oracle's Elixir (oracleselixir.com), " + f"{YEARS[0]}-{YEARS[-1]}"
-    OUT.write_text(json.dumps({"source": source, "shapes": shapes}, separators=(",", ":")), encoding="utf-8")
+    fields = list(shapes[0])
+    rows = [[shape[f] for f in fields] for shape in shapes]
+    OUT.write_text(
+        json.dumps({"source": source, "fields": fields, "shapes": rows}, separators=(",", ":")), encoding="utf-8"
+    )
     print(f"{len(shapes)} jogos, {OUT.stat().st_size / 1e6:.1f} MB em {OUT}")
 
 

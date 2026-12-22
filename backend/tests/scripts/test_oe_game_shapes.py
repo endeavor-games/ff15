@@ -48,3 +48,12 @@ def test_download_url_uses_drive_ids_and_explains_unknown_years():
     )
     with pytest.raises(ValueError, match="baixe à mão"):
         get_download_url(2019)
+
+
+def test_short_game_keeps_its_total_for_marks_after_the_end():
+    f = _frame()
+    f.loc[[0, 1], "gamelength"] = 22 * 60
+    f.loc[[0, 1], "killsat25"] = float("nan")
+    [s] = build_shapes(f)
+    assert s["minutes"] == 22.0
+    assert s["kills_w"][3] == 20 and s["kills_l"][3] == 7
