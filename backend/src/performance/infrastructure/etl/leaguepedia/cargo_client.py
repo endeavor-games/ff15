@@ -123,7 +123,7 @@ class CargoClient:
         )
 
     def file_pages(self, titles: list[str]) -> dict[str, dict]:
-        """URL, SHA-1 e texto da página de cada arquivo ("File:X.png" -> {url, sha1, text}).
+        """URL, SHA-1, largura x altura e texto da página de cada arquivo ("File:X.png" -> {url, sha1, text}).
         Arquivo que não existe mais fica de fora."""
         found: dict[str, dict] = {}
         for i in range(0, len(titles), 50):  # limite de títulos por pedido do MediaWiki
@@ -132,7 +132,7 @@ class CargoClient:
                 "format": "json",
                 "maxlag": "5",
                 "prop": "imageinfo|revisions",
-                "iiprop": "url|sha1",
+                "iiprop": "url|sha1|size",
                 "rvprop": "content",
                 "rvslots": "main",
                 "titles": "|".join(titles[i : i + 50]),
@@ -147,6 +147,7 @@ class CargoClient:
                 found[title] = {
                     "url": info[0]["url"],
                     "sha1": info[0].get("sha1", ""),
+                    "size": (info[0].get("width"), info[0].get("height")),
                     "text": revs[0]["slots"]["main"]["*"],
                 }
         return found

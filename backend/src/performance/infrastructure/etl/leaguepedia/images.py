@@ -117,6 +117,12 @@ def head_zoom(data: bytes) -> float:
     return round(min(1.3, max(0.75, _HEAD_SPAN / span)), 3)
 
 
+def file_key(name: str) -> str:
+    """Nome do arquivo como o navegador salva ou o wiki escreve: sem "_", sem o " (1)"
+    das cópias repetidas, sem maiúsculas."""
+    return re.sub(r" \(\d+\)(?=\.\w+$)", "", name.replace("_", " ")).casefold()
+
+
 def mostly_dark(data: bytes) -> bool:
     """Logo em que mais de um quarto do desenho é quase preto: some no fundo escuro do site."""
     r, g, b, a = Image.open(io.BytesIO(data)).convert("RGBA").split()
@@ -198,7 +204,7 @@ def save_all(
 ) -> tuple[list[Saved], list[str]]:
     """Confere a página de cada arquivo e grava `<slug>.webp` em `out_dir`.
 
-    `local` (SHA-1 -> bytes): usa arquivos já baixados à mão em vez de baixar.
+    `local` (SHA-1 e "name:" + file_key -> bytes): usa arquivos já baixados à mão em vez de baixar.
     `wanted`: só anota a URL de cada arquivo aprovado, sem gravar nada."""
     pages = client.file_pages([f"File:{p.file}" for p in picked])
     saved: list[Saved] = []
@@ -224,6 +230,10 @@ def save_all(
             continue
         if local is not None:
             raw = local.get(page["sha1"])
+            # O CDN tira metadados de alguns PNGs e o SHA-1 muda: vale o mesmo nome e tamanho.
+            by_name = local.get("name:" + file_key(p.file))
+            if raw is None and by_name and Image.open(io.BytesIO(by_name)).size == page.get("size"):
+                raw = by_name
             if raw is None:
                 skipped.append(f"{p.name}: {p.file} não está na pasta")
                 continue

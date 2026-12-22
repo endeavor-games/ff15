@@ -35,6 +35,7 @@ from src.performance.domain.entities import PlayerSeasonProfile
 from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
 from src.performance.infrastructure.etl.leaguepedia.images import (
     Saved,
+    file_key,
     pages_by_id,
     pick_logos,
     pick_photos,
@@ -161,10 +162,12 @@ def main(argv: list[str] | None = None) -> None:
     logos_dir.mkdir(exist_ok=True)
     local = None
     if args.from_dir:
-        local = {
-            hashlib.sha1(f.read_bytes()).hexdigest(): f.read_bytes()
-            for f in args.from_dir.rglob("*") if f.is_file()
-        }
+        local = {}
+        for f in args.from_dir.rglob("*"):
+            if f.is_file():
+                data = f.read_bytes()
+                local[hashlib.sha1(data).hexdigest()] = data
+                local["name:" + file_key(f.name)] = data
     wanted: list[str] | None = [] if args.list else None
     opts = {"local": local, "wanted": wanted}
     client = CargoClient()
