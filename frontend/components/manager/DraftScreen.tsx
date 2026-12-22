@@ -107,11 +107,10 @@ export function DraftScreen({
   useEffect(() => {
     if (busy !== null) return;
     hand.current?.getAnimations().forEach((a) => a.cancel());
+    // Sempre: o fill da saída não pode sobreviver a um li reaproveitado pela mão nova.
+    hand.current?.querySelectorAll("li").forEach((li) => li.getAnimations().forEach((a) => a.cancel()));
     const f = flying.current;
-    if (f && f.count === picked.length) {
-      hand.current?.querySelectorAll("li").forEach((li) => li.getAnimations().forEach((a) => a.cancel()));
-      f.anim?.cancel();
-    }
+    if (f && f.count === picked.length) f.anim?.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só reage ao fim do pedido
   }, [busy]);
 
@@ -163,7 +162,16 @@ export function DraftScreen({
   }, []);
 
   // Durante a contagem, mostra o número parcial; às cegas (sem nota) continua "?".
-  const rating = (v: number | null | undefined) => (elapsed === null || v == null ? displayRating(v) : String(countUp(v, elapsed)));
+  // O número que conta fica escondido do leitor de tela; ele lê só a nota final.
+  const rating = (v: number | null | undefined) =>
+    elapsed === null || v == null ? (
+      displayRating(v)
+    ) : (
+      <>
+        <span aria-hidden="true">{countUp(v, elapsed)}</span>
+        <span className="sr-only">{displayRating(v)}</span>
+      </>
+    );
 
   return (
     <div ref={root} className={styles.screen}>

@@ -35,3 +35,11 @@ test("o time completo conta a nota só quando ela existe", () => {
 test("o mapa marca cada posição para a carta achar o destino", () => {
   assert.match(read("components/manager/RiftBoard.tsx"), /data-spot=\{role\}/);
 });
+
+test("o fill da saída das cartas é cancelado sempre que o pedido termina", () => {
+  assert.match(draft, /if \(busy !== null\) return;[\s\S]{0,400}querySelectorAll\("li"\)[\s\S]{0,80}cancel\(\)[\s\S]{0,200}f\.count === picked\.length\) f\.anim/);
+});
+test("a contagem fica fora do leitor de tela", () => {
+  assert.match(draft, /aria-hidden="true">\{countUp\(/);
+  assert.match(draft, /sr-only">\{displayRating\(v\)\}/);
+});
