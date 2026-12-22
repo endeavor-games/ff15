@@ -127,7 +127,9 @@
   .map { width: min(100%, 560px); }
 }
 @media (max-width: 560px) {
-  .board { gap: 8px; }
+  /* O placar ganha uma linha própria; cada time fica com metade da largura. */
+  .board { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  .board .middle { grid-column: 1 / -1; grid-row: 1; justify-self: center; }
   .title { font-size: 15px; }
   .board p { font-size: 13px; }
   .middle { grid-template-columns: 34px 82px 34px; }
