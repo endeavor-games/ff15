@@ -17,3 +17,11 @@ test("as ligas não animam e o Mundial anima", () => {
   assert.match(world, /animate=\{on\}/);
   assert.match(world, /<EffectsToggle/);
 });
+test("a cena de campeão sai com clique ou Esc e não passa de 2,5 s", () => {
+  assert.match(world, /Campeão do Mundial/);
+  assert.match(world, /"Escape"/);
+  assert.match(world, /2500/);
+});
+test("seu time é azul na lista de partidas do Mundial", () => {
+  assert.doesNotMatch(world, /#c8aa6e/);
+});

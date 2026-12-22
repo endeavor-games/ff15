@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { playLabel, worldOutcome, worldRounds, worldStatus, worldTeamNames } from "@/lib/bracket";
 import { worldMatch } from "@/lib/match";
@@ -12,7 +12,9 @@ import { GroupTable } from "@/components/GroupTable";
 import { LiveMatch } from "@/components/live/LiveMatch";
 import { MatchResult } from "@/components/MatchResult";
 import { Tabs } from "@/components/Tabs";
+import { dealDelay, play as animate } from "@/lib/motion";
 import { PlayerCard } from "./PlayerCard";
+import { RiftBoard } from "./RiftBoard";
 import styles from "./TournamentScreen.module.css";
 
 interface TournamentScreenProps {
@@ -46,6 +48,16 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   useEffect(() => {
     if (state.phase !== "GROUPS") setTab("playoffs");
   }, [state.phase]);
+
+  // Cena de campeão: só quando a fase vira COMPLETED com a tela aberta.
+  const [champion, setChampion] = useState(false);
+  const closeChampion = useCallback(() => setChampion(false), []);
+  const phase = useRef(state.phase);
+  const userWon = state.champion_id != null && state.champion_id === state.teams.find((t) => t.is_user)?.id;
+  useEffect(() => {
+    if (phase.current !== "COMPLETED" && state.phase === "COMPLETED" && userWon && on) setChampion(true);
+    phase.current = state.phase;
+  }, [state.phase, userWon, on]);
 
   const names = worldTeamNames(state.teams, teamSeasons);
   const outcome = worldOutcome(state, names);
@@ -121,7 +133,8 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
             </ul>
           )}
 
-          <div>
+          <div className="relative">
+            {champion && <ChampionScene slots={run.slots} on={on} onClose={closeChampion} />}
             <Tabs
               label="Fases do Mundial"
               tabs={[
@@ -194,6 +207,46 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   );
 }
 
+function ChampionScene({ slots, on, onClose }: { slots: Run["slots"]; on: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    // Some sozinha em 2,5 s; clique ou Esc fecham antes.
+    const timer = setTimeout(onClose, 2500);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    animate(title.current, [{ opacity: 0, translate: "0 12px" }, { opacity: 1, translate: "0 0" }], { duration: 400, easing: "ease-out" }, on);
+    ref.current?.querySelectorAll<HTMLElement>("[data-spot]").forEach((spot, i) => {
+      spot.style.borderColor = "#3fc1e0";
+      animate(spot, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: dealDelay(i) }, on);
+    });
+  }, [on]);
+
+  return (
+    <div
+      ref={ref}
+      role="status"
+      onClick={onClose}
+      className="absolute inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-6 bg-lol-bg/95"
+    >
+      <p ref={title} className="font-cinzel text-3xl font-bold text-lol-gold-100 md:text-4xl">
+        Campeão do Mundial
+      </p>
+      <div className="w-[min(360px,80%)]">
+        <RiftBoard slots={slots} />
+      </div>
+    </div>
+  );
+}
+
 interface FixtureProps {
   match: TournamentMatch;
   names: Record<number, string>;
@@ -212,7 +265,7 @@ function Fixture({ match: m, names, userId, onOpen }: FixtureProps) {
   return (
     <li
       className={`grid min-h-[56px] grid-cols-[1fr_auto_1fr] items-center gap-x-4 border-b border-lol-gold-500/40 px-3 py-2 text-[17px] sm:grid-cols-[1fr_auto_1fr_100px] sm:gap-x-6 ${
-        mine ? "shadow-[inset_2px_0_#c8aa6e]" : ""
+        mine ? "shadow-[inset_2px_0_#3fc1e0]" : ""
       }`}
     >
       {name(m.team_a_id)}
