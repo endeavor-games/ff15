@@ -182,6 +182,11 @@ de fila.
   - **Termos de Uso (`/termos`):** Uso recreativo sem fins comerciais, conduta e conformidade com a política *Legal Jibber Jabber* da Riot Games.
   - **Privacidade (`/privacidade`):** Compromisso de zero coleta de dados invasivos, sem anúncios e persistência puramente local/sessão da run.
 - **Fotos dos demais jogadores** — só Faker, Chovy, Caps e Keria têm foto (Wikimedia Commons, com crédito em `/creditos`); os outros usam a do jogador anônimo. A licença da foto não cobre o direito de imagem da pessoa: conferir isso antes de divulgar o site ou de cobrar por algo.
+- **Partida ao vivo** — a pessoa assiste à própria partida, jogo a jogo, no Mundial e na Partida rápida, e pode pular. ✅ (Entregue em dezembro de 2026: `components/live/`, lances criados no servidor por `simulation/domain/timeline.py`.) A imagem do mapa (`lib/arena.ts`) precisa ser conferida com a política da Riot antes de o site ficar público.
+- **Draft animado** — a carta escolhida ir até a posição dela no mapa.
+- **Mundial com ambiente** — abertura, transição entre fases e entrega da taça.
+- **Inglês e cartão de compartilhar** — site em inglês e uma imagem do time e do resultado para postar.
+- **Som** — na partida ao vivo e no draft, desligado por padrão.
 - **Admin no estilo novo** — `/admin` ficou fora do redesign de dezembro de 2026.
 - **Ícones de rota facetados** — versão em metal com gema na cor do elo, pronta em `docs/mockups/direcao-visual/icones-facetados.html` (a da Selva foi a que mais agradou). O padrão é o SVG chapado, uma cor só e igual em todos os elos; usar esta só se surgir um lugar de destaque para a rota.
 

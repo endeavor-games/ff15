@@ -44,6 +44,7 @@ export default function ComoJogarPage() {
         <p>
           Quartas e semifinais são em melhor de três (MD3). A final é em melhor de cinco (MD5).
         </p>
+        <p>Cada partida sua passa ao vivo, jogo a jogo. Você pode assistir até o fim ou pular direto para o resultado.</p>
       </section>
       <section id="elos">
         <h2>Notas e elos</h2>

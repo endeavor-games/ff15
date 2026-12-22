@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
-import type { Run, RunDifficulty, RunSummary, Tournament, TournamentMatch } from "@/lib/types";
+import type { RoundPlayResult, Run, RunDifficulty, RunSummary, Tournament } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Notice } from "@/components/Notice";
 import { DraftScreen } from "@/components/manager/DraftScreen";
@@ -118,14 +118,13 @@ export default function ManagerPage() {
       refreshRuns();
     });
 
+  // A tela mostra a rodada nova só depois da partida, para não revelar o resultado.
   async function playRound() {
-    let mine: TournamentMatch | null = null;
+    let played: RoundPlayResult | null = null;
     await act("round", "Não foi possível jogar a rodada. Tente de novo.", async () => {
-      const result = await api.playTournamentRound(run!.id);
-      setTournament(result.tournament);
-      mine = result.last_user_match;
+      played = await api.playTournamentRound(run!.id);
     });
-    return mine;
+    return played;
   }
 
   return (
@@ -153,6 +152,7 @@ export default function ManagerPage() {
             tournament={tournament}
             busy={busy}
             onPlay={playRound}
+            onUpdate={setTournament}
             onNewDraft={() => askToStart(run.difficulty ?? "normal")}
             onLeave={leave}
           />

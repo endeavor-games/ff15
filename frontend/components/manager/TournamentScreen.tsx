@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { playLabel, worldOutcome, worldRounds, worldStatus, worldTeamNames } from "@/lib/bracket";
 import { worldMatch } from "@/lib/match";
-import type { Run, TeamSeason, Tournament, TournamentMatch } from "@/lib/types";
+import type { RoundPlayResult, Run, TeamSeason, Tournament, TournamentMatch } from "@/lib/types";
 import { Bracket } from "@/components/Bracket";
 import { Button } from "@/components/Button";
 import { GroupTable } from "@/components/GroupTable";
+import { LiveMatch } from "@/components/live/LiveMatch";
 import { MatchResult } from "@/components/MatchResult";
 import { Tabs } from "@/components/Tabs";
 import { PlayerCard } from "./PlayerCard";
@@ -15,18 +16,22 @@ interface TournamentScreenProps {
   run: Run;
   tournament: Tournament;
   busy: string | number | null;
-  /** Joga a próxima rodada e devolve a sua partida, se houve uma. */
-  onPlay: () => Promise<TournamentMatch | null>;
+  /** Joga a próxima rodada e devolve a resposta, sem mostrá-la ainda. */
+  onPlay: () => Promise<RoundPlayResult | null>;
+  /** Mostra o Mundial depois da rodada. */
+  onUpdate: (t: Tournament) => void;
   onNewDraft: () => void;
   onLeave: () => void;
 }
 
-export function TournamentScreen({ run, tournament, busy, onPlay, onNewDraft, onLeave }: TournamentScreenProps) {
+export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNewDraft, onLeave }: TournamentScreenProps) {
   const state = tournament.state_data;
   const [teamSeasons, setTeamSeasons] = useState<TeamSeason[]>([]);
   const [tab, setTab] = useState("groups");
   const [round, setRound] = useState(state.phase === "GROUPS" ? state.current_round : 3);
   const [opened, setOpened] = useState<TournamentMatch | null>(null);
+  // A partida que está passando; a rodada só aparece quando ela termina.
+  const [watching, setWatching] = useState<{ match: TournamentMatch; next?: Tournament } | null>(null);
 
   useEffect(() => {
     // Sem a lista, os adversários aparecem pela sigla.
@@ -45,9 +50,23 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onNewDraft, on
 
   async function play() {
     if (state.phase === "GROUPS") setRound(state.current_round);
-    const mine = await onPlay();
-    if (mine) setOpened(mine);
+    const result = await onPlay();
+    if (!result) return;
+    const mine = result.last_user_match;
+    if (mine && worldMatch(mine, result.tournament.state_data, names).live) {
+      setWatching({ match: mine, next: result.tournament });
+      return;
+    }
+    show(result.tournament, mine);
   }
+
+  function show(next: Tournament | undefined, match: TournamentMatch | null) {
+    if (next) onUpdate(next);
+    setOpened(match);
+  }
+
+  const openedView = opened && worldMatch(opened, state, names);
+  const live = watching && worldMatch(watching.match, watching.next?.state_data ?? state, names).live;
 
   return (
     <div className={styles.screen}>
@@ -138,9 +157,27 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onNewDraft, on
         </Tabs>
       </div>
 
-      <MatchDialog open={opened !== null} onClose={() => setOpened(null)}>
-        {opened && <MatchResult match={worldMatch(opened, state, names)} headingLevel="h2" headingId="result-title" />}
+      <MatchDialog open={openedView !== null && !watching} onClose={() => setOpened(null)}>
+        {openedView && (
+          <MatchResult
+            match={openedView}
+            headingLevel="h2"
+            headingId="result-title"
+            onReplay={openedView.live ? () => setWatching({ match: opened! }) : undefined}
+          />
+        )}
       </MatchDialog>
+
+      {watching && live && (
+        <LiveMatch
+          key={watching.match.id}
+          live={live}
+          onFinish={() => {
+            setWatching(null);
+            show(watching.next, watching.match);
+          }}
+        />
+      )}
     </div>
   );
 }
