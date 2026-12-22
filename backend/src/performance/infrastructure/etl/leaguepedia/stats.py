@@ -49,6 +49,11 @@ def display_handle(link: str) -> str:
     return re.sub(r" \([^()]*\)$", "", link)
 
 
+def page_title(link: str) -> str:
+    """MediaWiki: o título começa sempre em maiúscula ("brTT" é a página "BrTT")."""
+    return link[:1].upper() + link[1:]
+
+
 def _text(rec: dict, key: str) -> str:
     """Campo obrigatório; o Cargo às vezes devolve o nome com espaço no lugar de "_"."""
     value = rec.get(key, rec.get(key.replace("_", " ")))
@@ -90,7 +95,7 @@ def scoreboard_to_rows(raw: list[dict], league: str, year: int) -> tuple[list[Ga
     for rec in raw:
         try:
             team_gold, team_damage, team_kills = totals[(rec.get("GameId"), rec.get("Team"))]
-            link = _text(rec, "Link")
+            link = page_title(_text(rec, "Link"))
             team = _text(rec, "Team")
             rows.append(GameRow(
                 gameid=_text(rec, "GameId"),

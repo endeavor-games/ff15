@@ -10,7 +10,10 @@ from src.performance.infrastructure.etl.leaguepedia.awards_parser import (
     parse_award_code,
 )
 from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
-from src.performance.infrastructure.etl.leaguepedia.stats import LEAGUES
+from src.performance.infrastructure.etl.leaguepedia.stats import (
+    LEAGUES,
+    page_title,
+)
 
 
 class _CargoClient(Protocol):
@@ -77,6 +80,8 @@ class LeaguepediaAwardsService:
         return (
             page_to_player_id.get(self._overrides.get(key, name))
             or players_by_handle.get(name)
+            or page_to_player_id.get(title := page_title(name))
+            or players_by_handle.get(title)
             or page_to_player_id.get(page := self._redirect_map.get(key, ""))
             or players_by_handle.get(page)
         )

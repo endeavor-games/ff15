@@ -155,3 +155,9 @@ def test_old_alias_resolves_through_redirects_asked_only_for_unmatched_players()
     assert [c.args[0] for c in loader.record_player_award.call_args_list] == [1, 1, 2, 3]
     redirect_wheres = [w for t, w in client.calls if t == "PlayerRedirects"]
     assert redirect_wheres == ['PlayerRedirects.AllName IN ("OldNick")']
+
+
+def test_lowercase_first_letter_also_finds_the_capitalized_page():
+    service = LeaguepediaAwardsService(client=_FakeCargoClient([], []), loader=MagicMock(), overrides={})
+
+    assert service._resolve_player_id("brTT", {"BrTT": 5}, {}) == 5

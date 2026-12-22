@@ -135,3 +135,13 @@ def test_after_a_failure_only_the_missing_query_is_asked_again(tmp_path):
     again = _FakeCargo(pages, _game("G1"))
     assert len(fetch_scoreboards(again, tmp_path, "LPL", 2024)) == 20
     assert len(again.wheres) == 1 and "Summer" in again.wheres[0]
+
+
+def test_the_link_gets_the_wiki_page_title_capital():
+    """O scoreboard guarda a caixa digitada; o título da página começa em maiúscula."""
+    raw = _game("G1")
+    raw[0]["Link"], raw[1]["Link"] = "tinowns", "brTT"
+    rows, dropped = scoreboard_to_rows(raw, "CBLOL", 2024)
+    assert dropped == 0
+    assert [(r.playerid, r.playername) for r in rows[:2]] == [
+        ("Tinowns", "Tinowns"), ("BrTT", "BrTT")]
