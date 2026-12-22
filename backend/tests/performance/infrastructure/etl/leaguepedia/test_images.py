@@ -5,7 +5,7 @@ import io
 import httpx
 from PIL import Image
 
-from scripts.etl_leaguepedia_images.__main__ import main, render_data
+from scripts.etl_leaguepedia_images.__main__ import group_handles, main, render_data
 from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
 from src.performance.infrastructure.etl.leaguepedia.images import (
     Picked,
@@ -190,3 +190,12 @@ def test_pick_photos_keeps_the_only_page_with_a_photo_from_his_team():
     ])
     assert picked == [Picked("viper", "Viper (Park Do-hyeon)", "HLE Viper 2025.png")]
     assert "mais de uma página" in skipped[0]
+
+
+def test_same_person_under_two_handle_casings_is_one_photo_target():
+    groups, skipped = group_handles(
+        {1: "Cariok", 2: "CarioK", 3: "Viper", 4: "viper"},
+        {1: "Marcos Santos", 2: "Marcos Santos", 3: "Park Do-hyeon", 4: "Lee Jae-won"},
+    )
+    assert groups == {"cariok": [1, 2]}
+    assert skipped == ["Viper: handle de 2 jogadores"]

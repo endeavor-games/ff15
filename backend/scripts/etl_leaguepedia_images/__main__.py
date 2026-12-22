@@ -74,11 +74,29 @@ def render_data(saved: list[Saved], *, kind: str, folder: str, extra: dict) -> s
     return "\n".join([*lines, "};", ""])
 
 
+def group_handles(
+    handle_of: dict[int, str], real_name: dict[int, str | None]
+) -> tuple[dict[str, list[int]], list[str]]:
+    """Agrupa os jogadores pelo handle sem maiúsculas, que é a chave da foto no site.
+    Handle repetido só fica se for a mesma pessoa (mesmo nome real: CarioK e Cariok);
+    senão um ficaria com o rosto do outro."""
+    groups: dict[str, list[int]] = {}
+    for pid, handle in handle_of.items():
+        groups.setdefault(handle.strip().lower(), []).append(pid)
+    skipped = []
+    for key, pids in list(groups.items()):
+        names = {(real_name.get(p) or "").strip().casefold() for p in pids}
+        if len(pids) > 1 and (len(names) > 1 or "" in names):
+            skipped.append(f"{handle_of[pids[0]]}: handle de {len(pids)} jogadores")
+            del groups[key]
+    return groups, skipped
+
+
 def _targets(
     session, handles: list[str] | None
 ) -> tuple[list[tuple[str, list[str], set[str]]], list[str]]:
     stmt = (
-        select(Player.id, Player.handle, Team.name)
+        select(Player.id, Player.handle, Player.real_name, Team.name)
         .join(PlayerSeasonProfile, PlayerSeasonProfile.player_id == Player.id)
         .join(TeamSeason, TeamSeason.id == PlayerSeasonProfile.team_season_id)
         .join(Team, Team.id == TeamSeason.team_id)
@@ -87,20 +105,18 @@ def _targets(
         stmt = stmt.where(Player.handle.in_(handles))
     teams: dict[int, set[str]] = {}
     handle_of: dict[int, str] = {}
-    for pid, handle, team in session.execute(stmt):
+    real_name: dict[int, str | None] = {}
+    for pid, handle, name, team in session.execute(stmt):
         teams.setdefault(pid, set()).add(team)
         handle_of[pid] = handle
+        real_name[pid] = name
     known = dict(session.execute(
         select(ExternalIdentity.entity_id, ExternalIdentity.external_id).where(
             ExternalIdentity.source == DataSource.LEAGUEPEDIA, ExternalIdentity.entity_type == "player"
         )
     ).all())
 
-    # O site procura a foto pelo handle: handle repetido ficaria com o rosto de outro.
-    by_handle: dict[str, list[int]] = {}
-    for pid, handle in handle_of.items():
-        by_handle.setdefault(handle.strip().lower(), []).append(pid)
-    skipped = [f"{h}: handle de {len(p)} jogadores" for h, p in by_handle.items() if len(p) > 1]
+    groups, skipped = group_handles(handle_of, real_name)
 
     names = sorted(set(handle_of.values()))
     client = CargoClient()
@@ -111,13 +127,12 @@ def _targets(
         client.close()
     overrides = load_overrides()
     targets = []
-    for pid, handle in handle_of.items():
-        key = handle.strip().lower()
-        if len(by_handle[key]) > 1:
-            continue
-        fixed = known.get(pid) or overrides.get(str(pid)) or overrides.get(key)
+    for key, pids in groups.items():
+        handle = handle_of[pids[0]]
+        fixed = next((known.get(p) or overrides.get(str(p)) for p in pids
+                      if known.get(p) or overrides.get(str(p))), None) or overrides.get(key)
         cands = [fixed] if fixed else [p for p in (redirects.get(key), *by_id.get(key.casefold(), [])) if p]
-        targets.append((handle, cands or [handle], teams[pid]))
+        targets.append((handle, cands or [handle], set().union(*(teams[p] for p in pids))))
     return targets, skipped
 
 
