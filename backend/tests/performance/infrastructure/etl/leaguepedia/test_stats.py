@@ -1,0 +1,91 @@
+import pytest
+
+from src.performance.domain.etl import aggregate
+from src.performance.infrastructure.etl.leaguepedia.stats import (
+    display_handle,
+    keep_full_seasons,
+    scoreboard_to_rows,
+)
+from src.shared_kernel.value_objects import Role
+
+_ROLES = ["Top", "Jungle", "Mid", "Bot", "Support"]
+_LINKS = ["Ahn (X)", "Jiejie", "Knight (Zhuo Ding)", "Leave", "Meiko"]
+_RIVALS = ["Zika", "Wei", "Xiaohu", "Light", "Crisp"]
+
+
+def _game(gameid, gold=None, team="EDward Gaming"):
+    """Dez linhas do Cargo: `team` (vencedor) contra um adversário fixo."""
+    gold = gold or [11000, 9000, 12000, 13000, 7000]
+    return [
+        {
+            "GameId": gameid, "Link": link, "Team": name, "Role": role,
+            "Champion": f"Champ{i}", "Kills": str(i + 1), "Deaths": "2",
+            "Assists": "5", "Gold": str(gold[i]), "CS": "250",
+            "DamageToChampions": str(10000 + i * 1000), "VisionScore": "40",
+            "PlayerWin": win, "Gamelength_Number": "30.5",
+            "DateTime_UTC": "2024-01-17 09:20:00", "Patch": "14.1",
+        }
+        for name, links, win in ((team, _LINKS, "Yes"), ("Weibo Gaming", _RIVALS, "No"))
+        for i, (link, role) in enumerate(zip(links, _ROLES))
+    ]
+
+
+def _games(n, team="EDward Gaming", start=0):
+    return [row for i in range(n) for row in _game(f"G{start + i}", team=team)]
+
+
+def test_a_game_becomes_ten_rows_with_shares_from_the_five_teammates():
+    rows, dropped = scoreboard_to_rows(
+        _game("G1", gold=[10000, 8000, 12000, 9000, 6000]), "LPL", 2024)
+    assert dropped == 0 and len(rows) == 10
+    mid = next(r for r in rows if r.playerid == "Knight (Zhuo Ding)")
+    assert mid.playername == "Knight" and mid.split == "Ano" and mid.league == "LPL"
+    assert mid.earnedgoldshare == pytest.approx(12000 / 45000)
+    assert mid.damageshare == pytest.approx(12000 / 60000)
+    assert mid.teamkills == sum(r.kills for r in rows if r.teamname == mid.teamname)
+    assert mid.gamelength == round(30.5 * 60) and mid.monsterkills == 0
+    assert mid.patch == "14.01" and mid.date.isoformat() == "2024-01-17"
+    assert mid.result == 1 and mid.minionkills == 250
+    assert {r.role for r in rows} == set(Role)  # "Bot" vira ADC
+
+
+def test_field_names_with_spaces_are_accepted():
+    raw = _game("G1")
+    for r in raw:
+        r["Gamelength Number"] = r.pop("Gamelength_Number")
+        r["DateTime UTC"] = r.pop("DateTime_UTC")
+    rows, dropped = scoreboard_to_rows(raw, "LPL", 2024)
+    assert dropped == 0 and len(rows) == 10
+
+
+def test_a_row_without_vision_drops_only_that_player():
+    raw = _game("G1")
+    raw[3]["VisionScore"] = ""
+    rows, dropped = scoreboard_to_rows(raw, "LPL", 2024)
+    assert dropped == 1 and len(rows) == 9
+
+
+def test_a_team_without_the_five_totals_is_dropped():
+    raw = _game("G1")
+    raw[3]["Gold"] = ""  # sem o ouro de um, a fatia dos outros quatro sairia inflada
+    rows, dropped = scoreboard_to_rows(raw, "LPL", 2024)
+    assert dropped == 5 and {r.teamname for r in rows} == {"Weibo Gaming"}
+
+
+def test_display_handle_strips_the_disambiguation():
+    assert display_handle("Envy (Bruno Farias)") == "Envy"
+    assert display_handle("Faker") == "Faker"
+
+
+def test_a_player_who_changed_team_mid_year_gets_one_season_per_team():
+    raw = _games(6, team="EDward Gaming") + _games(6, team="Top Esports", start=100)
+    agg = aggregate(scoreboard_to_rows(raw, "LPL", 2024)[0])
+    mine = [p for p in agg.player_seasons if p.playerid == "Ahn (X)"]
+    assert sorted((p.teamname, p.games_played) for p in mine) == [
+        ("EDward Gaming", 6), ("Top Esports", 6)]
+
+
+def test_seasons_with_fewer_than_five_games_are_left_out():
+    agg = aggregate(scoreboard_to_rows(_games(4), "LCK", 2023)[0])
+    kept, removed = keep_full_seasons(agg)
+    assert kept.player_seasons == () and removed == len(agg.player_seasons)
