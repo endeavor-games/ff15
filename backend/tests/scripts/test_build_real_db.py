@@ -32,7 +32,7 @@ class _Cargo(_FakeCargo):
             return []
         if tables == "IndividualAchievements":
             return [{"Player": link, "OverviewPage": "LPL/2024 Season/Spring Season",
-                     "Description": "All-Pro 1st Team"}]
+                     "Display": "All-Pro 1st Team"}]
         if tables == "TournamentResults":
             return [{"Event": "LPL/2024 Season/Spring Playoffs", "Team": team,
                      "Place_Number": "1"}]

@@ -99,11 +99,10 @@ class LeaguepediaAwardsService:
         unmatched_teams: list[tuple[str, str]] = []
 
         # 1. Buscar Prêmios Individuais
+        names = ("MVP", "Most Valuable Player", "All-Pro", "All Pro", "Rookie", "Player of the Split")
+        likes = " OR ".join(f"IndividualAchievements.Display LIKE '%{n}%'" for n in names)
         achievements_filter = (
-            "IndividualAchievements.Description LIKE '%MVP%' "
-            "OR IndividualAchievements.Description LIKE '%All-Pro%' "
-            "OR IndividualAchievements.Description LIKE '%Rookie%' "
-            "OR IndividualAchievements.Description LIKE '%Player of the Split%'"
+            f'IndividualAchievements.AchievementType = "Season Award" AND ({likes})'
         )
         achievements_scope = _season_scope_where(seasons_lookup, "IndividualAchievements.OverviewPage")
         achievements_where = (
@@ -113,7 +112,8 @@ class LeaguepediaAwardsService:
         )
         achievements = self._client.query(
             "IndividualAchievements",
-            "IndividualAchievements.Player, IndividualAchievements.OverviewPage, IndividualAchievements.Description",
+            "IndividualAchievements.Player, IndividualAchievements.Link, "
+            "IndividualAchievements.OverviewPage, IndividualAchievements.Display",
             where=achievements_where,
         )
 
@@ -121,17 +121,17 @@ class LeaguepediaAwardsService:
         unresolved = {
             name
             for item in achievements
-            if (name := (item.get("Player") or "").strip())
+            if (name := (item.get("Link") or item.get("Player") or "").strip())
             and self._resolve_player_id(name, page_to_player_id, players_by_handle) is None
         }
         self._redirect_map = fetch_redirect_map(self._client, sorted(unresolved))
 
         for item in achievements:
-            raw_player = item.get("Player") or ""
-            raw_desc = item.get("Description") or ""
+            raw_player = item.get("Link") or item.get("Player") or ""
+            raw_award = item.get("Display") or ""
             raw_event = item.get("OverviewPage") or ""
 
-            award_code = parse_award_code(raw_desc)
+            award_code = parse_award_code(raw_award)
             if not award_code:
                 continue
 
@@ -141,7 +141,7 @@ class LeaguepediaAwardsService:
 
             player_id = self._resolve_player_id(raw_player, page_to_player_id, players_by_handle)
             if not player_id:
-                unmatched_players.append((raw_player, raw_desc))
+                unmatched_players.append((raw_player, raw_award))
                 continue
 
             if self._loader.record_player_award(player_id, season_id, award_code):

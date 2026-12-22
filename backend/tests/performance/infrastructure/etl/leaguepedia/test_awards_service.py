@@ -24,8 +24,8 @@ class _FakeCargoClient:
 
 def test_service_syncs_awards_and_standings():
     achievements = [
-        {"Player": "Faker", "OverviewPage": "LCK 2024 Spring Season", "Description": "All-Pro 1st Team"},
-        {"Player": "Unknown", "OverviewPage": "LCK 2024 Spring Season", "Description": "Split MVP"},
+        {"Player": "Faker", "OverviewPage": "LCK 2024 Spring Season", "Display": "All-Pro 1st Team"},
+        {"Player": "Unknown", "OverviewPage": "LCK 2024 Spring Season", "Display": "Split MVP"},
     ]
     results = [
         {"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place_Number": "2"},
@@ -134,7 +134,7 @@ class _RedirectClient(_FakeCargoClient):
 
 
 def _award(player: str) -> dict:
-    return {"Player": player, "OverviewPage": "LCK 2024 Spring Season", "Description": "Split MVP"}
+    return {"Player": player, "OverviewPage": "LCK 2024 Spring Season", "Display": "Split MVP"}
 
 
 def test_old_alias_resolves_through_redirects_asked_only_for_unmatched_players():
@@ -161,3 +161,22 @@ def test_lowercase_first_letter_also_finds_the_capitalized_page():
     service = LeaguepediaAwardsService(client=_FakeCargoClient([], []), loader=MagicMock(), overrides={})
 
     assert service._resolve_player_id("brTT", {"BrTT": 5}, {}) == 5
+
+
+def test_award_name_comes_from_display_and_link_beats_player():
+    """Linha real: o nome do prêmio está em Display; Description é "-" ou HTML."""
+    row = {"Player": "Aiming", "Link": "", "OverviewPage": "LCK/2024 Season/Summer Season",
+           "AchievementType": "Season Award", "Display": "3rd All-Pro Team", "Description": "-"}
+    linked = {**row, "Player": "Kim", "Link": "Kim (Kim Ha-ram)", "Display": "All Pro Team"}
+    client = _FakeCargoClient([row, linked], [])
+    loader = MagicMock()
+    service = LeaguepediaAwardsService(client=client, loader=loader, overrides={})
+
+    service.sync({("LCK", 2024, "Ano"): 1}, {"Aiming": 1, "Kim (Kim Ha-ram)": 2}, {"Kim": 9}, {})
+
+    assert [c.args for c in loader.record_player_award.call_args_list] == [
+        (1, 1, "ALL_PRO_3RD"), (2, 1, "ALL_PRO_1ST")]
+    where = dict(client.calls)["IndividualAchievements"]
+    assert 'IndividualAchievements.AchievementType = "Season Award"' in where
+    assert "IndividualAchievements.Display LIKE" in where
+    assert "Description" not in where
