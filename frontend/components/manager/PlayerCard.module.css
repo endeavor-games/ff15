@@ -12,8 +12,9 @@ button.card { transition: translate 0.15s; }
 @media (hover: hover) {
   button.card:not(:disabled):hover { translate: 0 -6px; }
 }
+button.card:not(:disabled):focus-visible { translate: 0 -6px; }
 button.card:disabled { cursor: default; }
-.card:focus-visible { outline: 2px solid #0ac8b9; outline-offset: 6px; }
+.card:focus-visible { outline: 2px solid #3fc1e0; outline-offset: 6px; }
 .card > * { position: absolute; }
 
 .photo { inset: -1.6% 5%; }
@@ -39,6 +40,21 @@ button.card:disabled { cursor: default; }
 .name { left: 12%; top: 65.5%; font: 700 12.6cqw / 1.1 var(--font-cinzel), serif; color: #fbf4e4; white-space: nowrap; }
 .team { left: 12%; right: 10%; top: 75%; font-size: 8cqw; line-height: 1.2; white-space: nowrap; }
 .season { left: 12%; top: 82.3%; font-size: 7.5cqw; line-height: 1.1; color: #b3ad9a; }
+
+/* Virada: o verso fecha em 210 ms e a frente abre nos 210 ms seguintes. */
+.back, .front { position: absolute; inset: 0; backface-visibility: hidden; animation-duration: 210ms; animation-fill-mode: both; animation-timing-function: ease-in; }
+.back { animation-name: backOut; }
+.front { animation-name: frontIn; animation-timing-function: ease-out; }
+.back .frame, .front > * { position: absolute; }
+.back .frame { top: -7.88%; left: -5.455%; }
+@keyframes backOut {
+  from { transform: perspective(900px) rotateY(0); visibility: visible; }
+  to { transform: perspective(900px) rotateY(90deg); visibility: hidden; }
+}
+@keyframes frontIn {
+  from { transform: perspective(900px) rotateY(-90deg); visibility: hidden; }
+  to { transform: perspective(900px) rotateY(0); visibility: visible; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   button.card { transition: none; }

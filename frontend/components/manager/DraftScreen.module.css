@@ -20,7 +20,7 @@
 .team strong { font: 700 26px var(--font-cinzel), serif; color: #f0e6d2; }
 .team .open { color: #8f8b7c; }
 .team .open svg { opacity: 0.6; }
-.team .aimed, .team .aimed svg { color: #0ac8b9; opacity: 1; }
+.team .aimed, .team .aimed svg { color: #3fc1e0; opacity: 1; }
 
 .round h1 { font-size: 36px; font-weight: 700; line-height: 1.15; color: #f0e6d2; }
 .round p { max-width: 34ch; margin: 12px 0 24px; font-size: 17px; }

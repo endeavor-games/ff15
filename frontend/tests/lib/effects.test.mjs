@@ -26,3 +26,14 @@ test("armazenamento bloqueado não quebra nada", () => {
   assert.doesNotThrow(() => saveEffects(blocked, true));
   assert.equal(readEffects(null, false), true);
 });
+
+test("salvar avisa as outras telas", () => {
+  const types = [];
+  globalThis.window = { dispatchEvent: (e) => types.push(e.type) };
+  try {
+    saveEffects(memory(), true);
+  } finally {
+    delete globalThis.window;
+  }
+  assert.deepEqual(types, ["ff15-effects"]);
+});

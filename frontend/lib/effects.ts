@@ -4,6 +4,7 @@
  * querer as do FF15.
  */
 const KEY = "ff15_effects";
+export const EFFECTS_EVENT = "ff15-effects";
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
 
@@ -23,4 +24,5 @@ export function saveEffects(storage: Storage | null, on: boolean): void {
   } catch {
     // Sem armazenamento, a escolha vale até fechar a página.
   }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(EFFECTS_EVENT));
 }

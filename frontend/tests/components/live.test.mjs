@@ -16,8 +16,9 @@ test("a partida fica dentro da página e para sozinha quando a aba some", () => 
 
 test("os lances chegam ao leitor de tela e os efeitos seguem a escolha salva", () => {
   assert.match(code, /aria-live="polite"/);
-  assert.match(code, /readEffects\(/);
-  assert.match(code, /saveEffects\(/);
+  const hook = fs.readFileSync("components/useEffectsOn.ts", "utf-8");
+  assert.match(hook, /readEffects\(/);
+  assert.match(hook, /saveEffects\(/);
 });
 
 test("a tela não conta quantos jogos a série terá nem sorteia nada", () => {
@@ -49,8 +50,8 @@ test("aparelho lento pula quadros em vez de atrasar a partida", () => {
 
 test("Mundial e Partida rápida mostram a partida abaixo do título da página", () => {
   const screen = fs.readFileSync("components/manager/TournamentScreen.tsx", "utf-8");
-  // Durante a partida, ela toma o lugar das abas; o botão de jogar some.
-  assert.match(screen, /watching \? \(\s*<LiveMatch/);
+  // Durante a partida, ela toma o lugar das abas (escondidas, não desmontadas); o botão de jogar some.
+  assert.match(screen, /\{watching && \(\s*<LiveMatch[\s\S]*?<div hidden=\{!!watching\}>/);
   assert.match(screen, /\{!watching && \(\s*<div className=\{styles\.action\}>/);
   const quick = fs.readFileSync("app/simulation/page.tsx", "utf-8");
   assert.match(quick, /<Title \/>\s*<LiveMatch/);

@@ -1,16 +1,22 @@
+"use client";
+
+import { useLayoutEffect, useRef } from "react";
 import type { Round, TieSide } from "@/lib/bracket";
+import { play } from "@/lib/motion";
 import styles from "./Bracket.module.css";
 
 interface BracketProps {
   rounds: Round[];
   /** Com ele, jogos já disputados ganham "Ver partida". */
   onOpen?: (tieId: string) => void;
+  /** Com ele, o vencedor que acabou de aparecer segue para a próxima rodada. */
+  animate?: boolean;
 }
 
 function Side({ side }: { side: TieSide | null }) {
   if (!side) return <div className={styles.side}>A definir</div>;
   return (
-    <div className={`${styles.side} ${side.won ? styles.won : ""} ${side.isUser ? styles.user : ""}`}>
+    <div data-team={side.name} className={`${styles.side} ${side.won ? styles.won : ""} ${side.isUser ? styles.user : ""}`}>
       <span>
         {side.name}
         {side.won && <span className="sr-only">, venceu</span>}
@@ -20,9 +26,31 @@ function Side({ side }: { side: TieSide | null }) {
   );
 }
 
-export function Bracket({ rounds, onOpen }: BracketProps) {
+export function Bracket({ rounds, onOpen, animate = false }: BracketProps) {
+  const root = useRef<HTMLDivElement>(null);
+  // Quem já tinha vencedor na montagem anterior, por confronto.
+  const decided = useRef<Record<string, boolean> | null>(null);
+
+  useLayoutEffect(() => {
+    const prev = decided.current;
+    decided.current = {};
+    rounds.forEach((round, i) => {
+      round.ties.forEach((tie) => {
+        const winner = [tie.a, tie.b].find((s) => s?.won);
+        decided.current![tie.id] = !!winner;
+        if (!animate || !prev || !winner || prev[tie.id] !== false) return;
+        // A linha cresce até a próxima rodada; o nome chega depois, na vaga seguinte.
+        const li = root.current?.querySelector(`[data-tie="${tie.id}"]`);
+        const next = root.current?.querySelectorAll("section")[i + 1];
+        const spot = Array.from(next?.querySelectorAll("[data-team]") ?? []).find((e) => e.getAttribute("data-team") === winner.name);
+        if (next) void play(li ?? null, [{ scale: "0 1", transformOrigin: "left" }], { duration: 300, pseudoElement: "::after", fill: "backwards" }, true);
+        void play(spot ?? null, [{ opacity: 0, translate: "0 8px" }], { duration: 300, delay: 300, fill: "backwards" }, true);
+      });
+    });
+  });
+
   return (
-    <div className={styles.bracket}>
+    <div ref={root} className={styles.bracket}>
       {rounds.map((round, i) => (
         <section
           key={round.title}
@@ -33,7 +61,7 @@ export function Bracket({ rounds, onOpen }: BracketProps) {
           </h2>
           <ul className={styles.ties}>
             {round.ties.map((tie) => (
-              <li key={tie.id}>
+              <li key={tie.id} data-tie={tie.id}>
                 <div className={styles.tie}>
                   <Side side={tie.a} />
                   <Side side={tie.b} />

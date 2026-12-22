@@ -20,7 +20,7 @@
 }
 .spot > svg { width: 28px; }
 .filled { width: 72px; height: 72px; border-color: #c8aa6e; }
-.aimed { border-color: #0ac8b9; color: #0ac8b9; scale: 1.2; }
+.aimed { border-color: #3fc1e0; color: #3fc1e0; scale: 1.2; }
 .face { position: absolute; inset: 0; border-radius: 50%; }
 .name {
   position: absolute;

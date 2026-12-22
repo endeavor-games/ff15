@@ -13,14 +13,19 @@ export interface PlayerCardProps {
   /** Mouse ou foco entrou (true) ou saiu (false). */
   onAim?: (aimed: boolean) => void;
   disabled?: boolean;
+  /** Com número, a carta chega virada e desvira depois desses ms. Sem ele, já vem de frente. */
+  dealt?: number;
 }
+
+/** Duração da virada em ms (metade some o verso, metade mostra a frente). */
+const FLIP = 420;
 
 /** Encolhe textos longos para caberem na largura da carta. */
 const fit = (text: string, size: number, width: number) => ({
   fontSize: `${Math.min(size, width / text.length)}cqw`,
 });
 
-export function PlayerCard({ card, onPick, onAim, disabled }: PlayerCardProps) {
+export function PlayerCard({ card, onPick, onAim, disabled, dealt }: PlayerCardProps) {
   const tier = getRankedTier(card.overall);
   const label = cardLabel(card, tier.label);
   const face = (
@@ -43,10 +48,26 @@ export function PlayerCard({ card, onPick, onAim, disabled }: PlayerCardProps) {
     </>
   );
 
+  const content =
+    dealt === undefined ? (
+      face
+    ) : (
+      <>
+        {/* O verso é só a moldura cega: nada da carta aparece antes de virar. */}
+        <span data-back aria-hidden="true" className={styles.back} style={{ animationDelay: `${dealt}ms` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- já em WebP no tamanho de uso */}
+          <img src={`/img/frames/${getRankedTier(null).frame}.webp`} alt="" className={styles.frame} />
+        </span>
+        <span className={styles.front} style={{ animationDelay: `${dealt + FLIP / 2}ms` }}>
+          {face}
+        </span>
+      </>
+    );
+
   if (!onPick) {
     return (
       <div role="img" aria-label={label} className={styles.card}>
-        {face}
+        {content}
       </div>
     );
   }
@@ -62,7 +83,7 @@ export function PlayerCard({ card, onPick, onAim, disabled }: PlayerCardProps) {
       onFocus={() => onAim?.(true)}
       onBlur={() => onAim?.(false)}
     >
-      {face}
+      {content}
     </button>
   );
 }
