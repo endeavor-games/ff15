@@ -99,6 +99,23 @@ export const PHOTOS: Record<string, Photo> = {
   },
 };
 
+/**
+ * Tamanho e posição da foto numa moldura com `container-type: size`. Largura e altura
+ * vêm da altura da moldura (cqh), então a foto não estica em moldura de nenhuma proporção.
+ * `zoom` é a altura em % da moldura; `x`/`y`, onde o rosto deve cair, em %.
+ */
+export function photoBox(photo: Photo, zoom: number, x: number, y: number) {
+  const h = photo.zoom * zoom;
+  const w = h * photo.ratio;
+  // Sem passar da borda: entre 100% - tamanho e 0.
+  return {
+    width: `${w}cqh`,
+    height: `${h}cqh`,
+    left: `clamp(calc(100cqw - ${w}cqh), calc(${x}cqw - ${photo.x * w}cqh), 0px)`,
+    top: `clamp(calc(100cqh - ${h}cqh), calc(${y}cqh - ${photo.y * h}cqh), 0px)`,
+  };
+}
+
 export function photoFor(handle: string): Photo {
   const key = handle.trim().toLowerCase();
   return Object.hasOwn(PHOTOS, key) ? PHOTOS[key] : ANONYMOUS;
