@@ -33,8 +33,10 @@ class MatchSimulator:
 
         ov_a = self._strength.role_overalls(ts_a_id)
         ov_b = self._strength.role_overalls(ts_b_id)
-        chem_a = ChemistryCalculator().team_modifier(self._chemistry_roster.roster(ts_a_id))
-        chem_b = ChemistryCalculator().team_modifier(self._chemistry_roster.roster(ts_b_id))
+        roster_a = self._chemistry_roster.roster(ts_a_id)
+        roster_b = self._chemistry_roster.roster(ts_b_id)
+        chem_a = ChemistryCalculator().team_modifier(roster_a)
+        chem_b = ChemistryCalculator().team_modifier(roster_b)
         adj_a = {r: v * (1 + chem_a) for r, v in ov_a.items()}
         adj_b = {r: v * (1 + chem_b) for r, v in ov_b.items()}
 
@@ -66,6 +68,10 @@ class MatchSimulator:
         winner_is_a = wins_a > wins_b
         label_a = self._strength.label(ts_a_id)
         label_b = self._strength.label(ts_b_id)
+        # O mesmo time de dois anos: o ano separa um do outro nos textos.
+        year_a, year_b = (r[0].get("year") if r else None for r in (roster_a, roster_b))
+        if label_a == label_b and year_a and year_b and year_a != year_b:
+            label_a, label_b = f"{label_a} {year_a}", f"{label_b} {year_b}"
         narrative_log = build_narrative_log(games, wins_a, wins_b, label_a, label_b)
         games_narrative = build_games_narrative(games, label_a, label_b)
 

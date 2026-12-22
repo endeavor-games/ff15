@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Body, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from interfaces.api.deps import get_session
@@ -139,6 +140,15 @@ def simulate_league(
         raise HTTPException(status_code=404, detail=f"season {season_id} não existe")
     try:
         result = _orchestrator(session).simulate(season_id, body.seed, force)
+        session.commit()
+    except IntegrityError as exc:
+        # Outra chamada gravou a mesma liga entre a checagem e a gravação.
+        session.rollback()
+        if "uq_league_runs_season_id" not in str(exc.orig):
+            raise
+        raise HTTPException(
+            status_code=409, detail="season já simulada — refazer exige o token de admin e ?force=true"
+        )
     except LeagueAlreadySimulated:
         raise HTTPException(
             status_code=409, detail="season já simulada — refazer exige o token de admin e ?force=true"
@@ -157,7 +167,6 @@ def simulate_league(
             status_code=422,
             detail={"n_teams": exc.n_teams, "reason": exc.reason},
         )
-    session.commit()
     # Relabela os grupos da RESPOSTA pela mesma regra que GET /standings usa
     # (split_groups_from_pairs: o grupo com o menor team_season_id é "A"), pra
     # que a letra bata entre POST e GET. O bracket já foi montado dentro do
