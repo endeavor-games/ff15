@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildScript, eventLines, liveView, scoreAt } from "../../lib/live.ts";
 import { common, largest, smallest } from "./live-games.mjs";
+import { legacy } from "./live-legacy.mjs";
 
 const ROLES = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
 const lineup = (handles, team) => handles.map((handle, i) => ({ role: ROLES[i], handle, team, year: 2024 }));
@@ -102,4 +103,60 @@ test("os lances viram frases", () => {
     "Gen.G destruiu o Nexus",
   ]);
   assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live)).map((l) => l.side), ["a", "a", "b", "b", "b"]);
+});
+
+/** Tamanho de cada lance antes desta mudança, em segundos, sem escala. */
+const TODAY = { fight: 0.55, baron: 1.05, dragon: 1.1, herald: 1.1, elder: 1.1, tower: 0.7, inhibitor: 0.7, nexus: 2 };
+
+test("jogo que cabe em 40 segundos não encolhe nenhum lance", () => {
+  for (const t of [smallest, legacy]) {
+    for (const b of script(t).beats) {
+      const n = b.event.kind === "fight" || b.event.kind === "baron" ? b.event.kills.length : 0;
+      const today = TODAY[b.event.kind] + n * 0.42 + (b.event.kind === "fight" && ["a", "b"].some((x) => b.event.kills.filter((k) => k.side === x).length >= 5) ? 0.5 : 0);
+      assert.ok(b.end - b.start >= today - 1e-9, `${b.event.kind} ${b.end - b.start} < ${today}`);
+    }
+  }
+});
+
+test("jogo longo junta lutas próximas antes de encolher", () => {
+  const s = script(largest);
+  assert.ok(s.beats.length < largest.length, "lutas juntas");
+  assert.equal(s.beats.reduce((n, b) => n + b.event.kills.length, 0), sum(largest, "a") + sum(largest, "b"));
+});
+
+test("as estruturas e os objetivos novos viram frases", () => {
+  const ev = (minute, kind, place, side = "a") => ({ minute, kind, side, place, kills: [], stolen: false, gold: 0 });
+  const events = [
+    ev(15, "herald", "river"),
+    ev(24, "inhibitor", "top"),
+    ev(25, "inhibitor", "mid"),
+    ev(26, "inhibitor", "bot"),
+    ev(31, "elder", "river", "b"),
+    ev(33, "tower", "base"),
+    ev(34, "nexus", "base"),
+  ];
+  const live = view([events]);
+  const s = buildScript(live.games[0]);
+  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live)).map((l) => l.text), [
+    "Seu time abateu o Arauto",
+    "Seu time derrubou o inibidor do topo",
+    "Seu time derrubou o inibidor do meio",
+    "Seu time derrubou o inibidor de baixo",
+    "Gen.G abateu o Dragão Ancião",
+    "Seu time derrubou uma torre do Nexus",
+    "Seu time destruiu o Nexus",
+  ]);
+});
+
+test("a torre do Nexus conta no placar e o Ancião não conta como dragão", () => {
+  const ev = (minute, kind, place) => ({ minute, kind, side: "a", place, kills: [], stolen: false, gold: 0 });
+  const s = script([ev(31, "elder", "river"), ev(33, "tower", "base"), ev(34, "nexus", "base")]);
+  const end = scoreAt(s, s.duration);
+  assert.deepEqual([end.towers, end.dragons], [{ a: 1, b: 0 }, { a: 0, b: 0 }]);
+});
+
+test("partida antiga, só com os tipos de antes, dá o mesmo roteiro de antes", () => {
+  const s = script(legacy);
+  assert.equal(s.beats.length, 14);
+  assert.ok(Math.abs(s.duration - 35.61) < 1e-6, `${s.duration}`);
 });

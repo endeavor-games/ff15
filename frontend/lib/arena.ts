@@ -28,6 +28,18 @@ export const TOWERS: Record<SideId, Record<"top" | "mid" | "bot", Point[]>> = {
   },
 };
 
+/** Inibidor de cada rota, atrás da torre da base. */
+export const INHIBITORS: Record<SideId, Record<"top" | "mid" | "bot", Point>> = {
+  a: { top: [8, 75.5], mid: [21.8, 78.3], bot: [23.3, 91.8] },
+  b: { top: [76, 8], mid: [78.5, 21.5], bot: [91.8, 23.5] },
+};
+
+/** As duas torres que protegem o Nexus. */
+export const NEXUS_TOWERS: Record<SideId, [Point, Point]> = {
+  a: [[11.8, 84], [14.8, 87.3]],
+  b: [[84.8, 12], [88, 16]],
+};
+
 /** Caminho das tropas, da base azul à vermelha. */
 export const LANE_PATHS: Point[][] = [
   [[9, 76], [8, 30], [10, 13], [30, 7], [76, 8]],

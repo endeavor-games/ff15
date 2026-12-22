@@ -78,3 +78,17 @@ def test_log_has_one_line_per_game_plus_the_series():
         "Jogo 1: T1 venceu em 30 min, com 5 abates a 3.",
         "Série: T1 1-0 GEN.",
     ]
+
+
+def test_objectives_mention_herald_and_elder():
+    g = replace(game, timeline=[
+        *game.timeline[:2],
+        TimelineEvent(15, "herald", "a", "river", gold=0),
+        *game.timeline[2:4],
+        TimelineEvent(27, "elder", "a", "river", gold=500),
+        *game.timeline[4:],
+    ])
+    assert _acts(g)[1] == (
+        "T1 ficou sem dragões e GEN fez 1. T1 fez o Arauto aos 15 min. "
+        "GEN fez o Barão aos 22 min. T1 fez o Dragão Ancião aos 27 min."
+    )
