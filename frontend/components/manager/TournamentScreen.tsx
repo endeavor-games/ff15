@@ -6,6 +6,8 @@ import type { LiveView } from "@/lib/live";
 import type { RoundPlayResult, Run, TeamSeason, Tournament, TournamentMatch } from "@/lib/types";
 import { Bracket } from "@/components/Bracket";
 import { Button } from "@/components/Button";
+import EffectsToggle from "@/components/EffectsToggle";
+import { useEffectsOn } from "@/components/useEffectsOn";
 import { GroupTable } from "@/components/GroupTable";
 import { LiveMatch } from "@/components/live/LiveMatch";
 import { MatchResult } from "@/components/MatchResult";
@@ -27,6 +29,7 @@ interface TournamentScreenProps {
 
 export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNewDraft, onLeave }: TournamentScreenProps) {
   const state = tournament.state_data;
+  const [on] = useEffectsOn();
   const [teamSeasons, setTeamSeasons] = useState<TeamSeason[]>([]);
   const [tab, setTab] = useState("groups");
   const [round, setRound] = useState(state.phase === "GROUPS" ? state.current_round : 3);
@@ -83,6 +86,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
           <button type="button" className="text-link mt-1" onClick={onLeave}>
             Ver seus drafts
           </button>
+          {!watching && <EffectsToggle />}
         </div>
         {!watching && (
           <div className={styles.action}>
@@ -130,6 +134,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
               <div className="pt-6">
                 {tab === "playoffs" ? (
                   <Bracket
+                    animate={on}
                     rounds={worldRounds(state, names)}
                     onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
                   />
@@ -140,6 +145,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
                         <GroupTable
                           key={group}
                           title={`Grupo ${group}`}
+                          animate={on}
                           rows={rows.map((r) => ({
                             id: r.team_id,
                             name: names[r.team_id],
