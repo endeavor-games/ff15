@@ -11,6 +11,7 @@ from src.performance.infrastructure.etl.leaguepedia.images import (
     Picked,
     Saved,
     fit_webp,
+    head_zoom,
     license_of,
     pick_headshot,
     pick_photos,
@@ -47,9 +48,26 @@ def test_fit_webp_reduces_keeping_proportion_and_never_enlarges():
     assert small.size == (80, 60)
 
 
+def _cutout(head_width: int) -> bytes:
+    """Recorte 100x100 com fundo transparente e um busto de `head_width` px de largura."""
+    img = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+    img.paste((200, 150, 120, 255), ((100 - head_width) // 2, 10, (100 + head_width) // 2, 100))
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
+def test_head_zoom_evens_out_how_close_each_photo_is_cropped():
+    assert head_zoom(_cutout(46)) == 1.0
+    assert head_zoom(_cutout(60)) < 1.0 < head_zoom(_cutout(36))
+    assert head_zoom(_cutout(100)) == 0.75  # limite: não encolhe demais
+    assert head_zoom(_png(80, 60)) == 1.0  # sem fundo transparente
+
+
 def test_license_and_person_come_from_the_file_page():
     assert license_of(FAKER_PAGE) == ("Riot Games", "direitos da Riot Games")
     assert license_of("== License ==\n{{Copyright fairuse}}")[1] == "direitos reservados, uso justo"
+    assert license_of("== Licensing ==\n{{EsportsFairuse}}")[1] == "direitos reservados, uso justo"
     assert license_of("== Summary ==\nfoto") is None
     assert pictured(FAKER_PAGE) == "Faker"
     assert pictured("{{PlayerImageMetadata\n|playerlink=Chovy\n}}") == "Chovy"
@@ -129,7 +147,7 @@ def test_render_data_writes_one_line_per_file():
     ts = render_data([Saved("faker", "faker", 1.26, {"player": "Faker"})],
                      kind="photos", folder="fotos", extra={"x": 0.5})
     assert 'import type { Photo } from "./photos.ts";' in ts
-    assert '  "faker": {"src": "/fotos/faker.webp", "ratio": 1.26, "x": 0.5, "credit": {"player": "Faker"}},' in ts
+    assert '  "faker": {"src": "/fotos/faker.webp", "ratio": 1.26, "x": 0.5, "zoom": 1.0, "credit": {"player": "Faker"}},' in ts
 
 
 def test_cli_requires_a_scope():

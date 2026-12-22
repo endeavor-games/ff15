@@ -26,6 +26,7 @@ import argparse
 import hashlib
 import html
 import json
+import sys
 from pathlib import Path
 
 from sqlalchemy import select
@@ -63,7 +64,10 @@ def render_data(saved: list[Saved], *, kind: str, folder: str, extra: dict) -> s
         f"export const {const}: Record<string, {type_name}> = {{",
     ]
     for s in sorted(saved, key=lambda s: s.key):
-        entry = {"src": f"/{folder}/{s.slug}.webp", "ratio": s.ratio, **extra, "credit": s.credit}
+        entry = {"src": f"/{folder}/{s.slug}.webp", "ratio": s.ratio, **extra}
+        if kind == "photos":
+            entry["zoom"] = s.zoom
+        entry["credit"] = s.credit
         lines.append(f"  {json.dumps(s.key, ensure_ascii=False)}: {json.dumps(entry, ensure_ascii=False)},")
     return "\n".join([*lines, "};", ""])
 
@@ -116,6 +120,8 @@ def _targets(
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Nicks com acento vietnamita quebram o cp1252 do console do Windows.
+    sys.stdout.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(prog="scripts.etl_leaguepedia_images")
     parser.add_argument("--handle", action="append", help="repetível")
     parser.add_argument("--all", action="store_true", help="todo jogador e todo time do banco")
@@ -171,8 +177,8 @@ def main(argv: list[str] | None = None) -> None:
             print(f"    fora: {note}")
         return
 
-    # Headshot do Leaguepedia: rosto no centro, a um terço da altura.
-    face = {"x": 0.5, "y": 0.3, "zoom": 1}
+    # Headshot do Leaguepedia: rosto no centro, a um terço da altura (o zoom vem de head_zoom).
+    face = {"x": 0.5, "y": 0.3}
     (_FRONTEND / "lib" / "photos.data.ts").write_text(
         render_data(photos, kind="photos", folder="fotos", extra=face), encoding="utf-8")
     (_FRONTEND / "lib" / "logos.data.ts").write_text(

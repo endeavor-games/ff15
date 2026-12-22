@@ -23,6 +23,8 @@ _FILE_PAGE = "https://lol.fandom.com/wiki/File:"
 _LICENSES = {
     "copyright game": ("Riot Games", "direitos da Riot Games"),
     "copyright fairuse": ("autor não informado", "direitos reservados, uso justo"),
+    "esportsfairuse": ("autor não informado", "direitos reservados, uso justo"),
+    "copyright pd": ("autor não informado", "domínio público"),
 }
 
 
@@ -48,6 +50,7 @@ class Saved:
     slug: str
     ratio: float
     credit: dict[str, str]
+    zoom: float = 1.0
 
 
 def slug(key: str) -> str:
@@ -88,6 +91,29 @@ def fit_webp(data: bytes, height: int) -> tuple[bytes, float]:
     out = io.BytesIO()
     img.save(out, "WEBP", quality=86, method=6)
     return out.getvalue(), round(img.width / img.height, 4)
+
+
+# Largura típica da cabeça (fração da altura da foto) num headshot do Leaguepedia.
+_HEAD_SPAN = 0.46
+
+
+def head_zoom(data: bytes) -> float:
+    """Zoom que deixa a cabeça do tamanho típico: as fotos vêm recortadas mais perto ou
+    mais longe do rosto. Mede a largura do recorte (fundo transparente) a um quarto da
+    altura abaixo do topo da cabeça. Sem fundo transparente, não mexe."""
+    img = Image.open(io.BytesIO(data))
+    if "A" not in img.getbands():
+        return 1.0
+    alpha = img.getchannel("A").point(lambda v: 255 if v > 128 else 0)
+    box = alpha.getbbox()
+    if box is None or alpha.getextrema()[0] == 255:  # vazia ou sem nada transparente
+        return 1.0
+    row = alpha.crop((0, min(img.height - 1, box[1] + img.height // 4), img.width,
+                      min(img.height, box[1] + img.height // 4 + 1))).getbbox()
+    if row is None:
+        return 1.0
+    span = (row[2] - row[0]) / img.height
+    return round(min(1.3, max(0.75, _HEAD_SPAN / span)), 3)
 
 
 def pages_by_id(client: _Client, handles: list[str]) -> dict[str, list[str]]:
@@ -198,6 +224,7 @@ def save_all(
                 skipped.append(f"{p.name}: download de {p.file} recusado ({e.response.status_code})")
                 continue
         data, ratio = fit_webp(raw, height)
+        zoom = head_zoom(data) if photo else 1.0
         name = slug(p.key)
         (out_dir / f"{name}.webp").write_bytes(data)
         author, license_name = lic
@@ -208,5 +235,5 @@ def save_all(
             "license": license_name,
             "licenseUrl": link,
             "source": link,
-        }))
+        }, zoom))
     return saved, skipped
