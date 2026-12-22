@@ -1,0 +1,144 @@
+"""python -m scripts.etl_leaguepedia_images — baixa a foto mais recente de cada
+jogador e o logo de cada time do Leaguepedia (a mesma base do LoLdle), em WebP
+no tamanho de uso, e gera os dados do site:
+
+    frontend/public/fotos/<handle>.webp  + frontend/lib/photos.data.ts
+    frontend/public/logos/<time>.webp    + frontend/lib/logos.data.ts
+
+    python -m scripts.etl_leaguepedia_images --all
+    python -m scripts.etl_leaguepedia_images --handle Faker --handle Chovy
+
+Só lê o banco. Página do jogador: external_identity LEAGUEPEDIA > overrides.json
+> PlayerRedirects > o próprio handle; a foto só entra se for de um time em que
+ele jogou na nossa base. Os arquivos do Leaguepedia são, na maioria, da Riot
+Games, sem licença livre: a licença de cada um vai para /creditos."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from sqlalchemy import select
+
+from src.performance.domain.entities import PlayerSeasonProfile
+from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
+from src.performance.infrastructure.etl.leaguepedia.images import (
+    Saved,
+    pick_logos,
+    pick_photos,
+    save_all,
+)
+from src.performance.infrastructure.etl.leaguepedia.overrides import load_overrides
+from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
+from src.roster.domain.entities import Player, Team, TeamSeason
+from src.shared_kernel.database import SessionLocal
+from src.shared_kernel.identity import ExternalIdentity
+from src.shared_kernel.value_objects import DataSource
+
+_FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
+_PHOTO_HEIGHT = 600  # a carta mostra a foto com até ~300 px de altura, em tela 2x
+_LOGO_HEIGHT = 96  # o logo aparece com até ~48 px
+
+
+def render_data(saved: list[Saved], *, kind: str, folder: str, extra: dict) -> str:
+    """Módulo TS gerado: uma linha por arquivo."""
+    type_name = "Photo" if kind == "photos" else "Logo"
+    const = "LEAGUEPEDIA_PHOTOS" if kind == "photos" else "LOGOS"
+    lines = [
+        "// Gerado por `python -m scripts.etl_leaguepedia_images`. Não editar à mão.",
+        f'import type {{ {type_name} }} from "./{kind}.ts";',
+        "",
+        f"export const {const}: Record<string, {type_name}> = {{",
+    ]
+    for s in sorted(saved, key=lambda s: s.key):
+        entry = {"src": f"/{folder}/{s.slug}.webp", "ratio": s.ratio, **extra, "credit": s.credit}
+        lines.append(f"  {json.dumps(s.key, ensure_ascii=False)}: {json.dumps(entry, ensure_ascii=False)},")
+    return "\n".join([*lines, "};", ""])
+
+
+def _targets(session, handles: list[str] | None) -> tuple[list[tuple[str, str, set[str]]], list[str]]:
+    stmt = (
+        select(Player.id, Player.handle, Team.name)
+        .join(PlayerSeasonProfile, PlayerSeasonProfile.player_id == Player.id)
+        .join(TeamSeason, TeamSeason.id == PlayerSeasonProfile.team_season_id)
+        .join(Team, Team.id == TeamSeason.team_id)
+    )
+    if handles:
+        stmt = stmt.where(Player.handle.in_(handles))
+    teams: dict[int, set[str]] = {}
+    handle_of: dict[int, str] = {}
+    for pid, handle, team in session.execute(stmt):
+        teams.setdefault(pid, set()).add(team)
+        handle_of[pid] = handle
+    known = dict(session.execute(
+        select(ExternalIdentity.entity_id, ExternalIdentity.external_id).where(
+            ExternalIdentity.source == DataSource.LEAGUEPEDIA, ExternalIdentity.entity_type == "player"
+        )
+    ).all())
+
+    # O site procura a foto pelo handle: handle repetido ficaria com o rosto de outro.
+    by_handle: dict[str, list[int]] = {}
+    for pid, handle in handle_of.items():
+        by_handle.setdefault(handle.strip().lower(), []).append(pid)
+    skipped = [f"{h}: handle de {len(p)} jogadores" for h, p in by_handle.items() if len(p) > 1]
+
+    client = CargoClient()
+    try:
+        redirects = fetch_redirect_map(client, sorted(set(handle_of.values())))
+    finally:
+        client.close()
+    overrides = load_overrides()
+    targets = []
+    for pid, handle in handle_of.items():
+        key = handle.strip().lower()
+        if len(by_handle[key]) > 1:
+            continue
+        page = known.get(pid) or overrides.get(str(pid)) or overrides.get(key) or redirects.get(key) or handle
+        targets.append((handle, page, teams[pid]))
+    return targets, skipped
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="scripts.etl_leaguepedia_images")
+    parser.add_argument("--handle", action="append", help="repetível")
+    parser.add_argument("--all", action="store_true", help="todo jogador e todo time do banco")
+    args = parser.parse_args(argv)
+    if not args.all and not args.handle:
+        raise SystemExit("informe --all ou --handle (repetível)")
+
+    session = SessionLocal()
+    try:
+        targets, skipped = _targets(session, args.handle)
+        team_names = sorted({t for _, _, teams in targets for t in teams})
+    finally:
+        session.close()
+    if not targets:
+        raise SystemExit("nenhum jogador casou com os filtros")
+
+    photos_dir, logos_dir = _FRONTEND / "public" / "fotos", _FRONTEND / "public" / "logos"
+    logos_dir.mkdir(exist_ok=True)
+    client = CargoClient()
+    try:
+        picked, miss = pick_photos(client, targets)
+        photos, miss2 = save_all(client, picked, photos_dir, _PHOTO_HEIGHT, photo=True)
+        picked, miss3 = pick_logos(client, team_names)
+        logos, miss4 = save_all(client, picked, logos_dir, _LOGO_HEIGHT, photo=False)
+    finally:
+        client.close()
+    skipped += miss + miss2 + miss3 + miss4
+
+    # Headshot do Leaguepedia: rosto no centro, a um terço da altura.
+    face = {"x": 0.5, "y": 0.3, "zoom": 1}
+    (_FRONTEND / "lib" / "photos.data.ts").write_text(
+        render_data(photos, kind="photos", folder="fotos", extra=face), encoding="utf-8")
+    (_FRONTEND / "lib" / "logos.data.ts").write_text(
+        render_data(logos, kind="logos", folder="logos", extra={}), encoding="utf-8")
+
+    print("Leaguepedia imagens")
+    print(f"  fotos: {len(photos)}/{len(targets)}  logos: {len(logos)}/{len(team_names)}")
+    for note in skipped:
+        print(f"    fora: {note}")
+
+
+if __name__ == "__main__":
+    main()

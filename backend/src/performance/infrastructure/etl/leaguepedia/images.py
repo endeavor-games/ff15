@@ -1,0 +1,175 @@
+"""Fotos de jogador e logos de time do Leaguepedia (a mesma base do LoLdle).
+
+Foto: o headshot mais recente da página do jogador (PlayerImages + data do torneio),
+só se alguma foto da página for de um time em que ele jogou na nossa base (nome +
+time + ano, contra homônimos) e se a página do arquivo disser quem é a pessoa.
+Logo: o arquivo `Image` da tabela Teams. Tudo só reduzido, nunca esticado nem
+alterado. A licença sai da página de cada arquivo; sem licença, o arquivo fica de fora."""
+from __future__ import annotations
+
+import io
+import json
+import re
+from dataclasses import dataclass
+from typing import Protocol
+
+import httpx
+from PIL import Image
+
+_CHUNK = 50
+_FILE_PAGE = "https://lol.fandom.com/wiki/File:"
+
+# Modelos de licença do Leaguepedia -> (autor, licença) como aparecem em /creditos.
+_LICENSES = {
+    "copyright game": ("Riot Games", "direitos da Riot Games"),
+    "copyright fairuse": ("autor não informado", "direitos reservados, uso justo"),
+}
+
+
+class _Client(Protocol):
+    def query(
+        self, tables: str, fields: str, *, where: str | None = None,
+        order_by: str | None = None, join_on: str | None = None,
+    ) -> list[dict]: ...
+    def file_pages(self, titles: list[str]) -> dict[str, dict]: ...
+    def download(self, url: str) -> bytes: ...
+
+
+@dataclass(frozen=True)
+class Picked:
+    key: str  # handle ou nome do time em minúsculas, como o site procura
+    name: str
+    file: str  # nome do arquivo no Leaguepedia, sem "File:"
+
+
+@dataclass(frozen=True)
+class Saved:
+    key: str
+    slug: str
+    ratio: float
+    credit: dict[str, str]
+
+
+def slug(key: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-") or "x"
+
+
+def license_of(text: str) -> tuple[str, str] | None:
+    """(autor, licença) pelo primeiro modelo da seção de licença da página do arquivo."""
+    section = re.search(r"==\s*Licens\w*\s*==(.*)", text, re.S | re.I)
+    found = section and re.search(r"\{\{\s*([^}|]+)", section.group(1))
+    if not found:
+        return None
+    name = found.group(1).strip()
+    return _LICENSES.get(name.lower(), ("autor não informado", name))
+
+
+def pictured(text: str) -> str | None:
+    """Quem a página do arquivo diz que está na foto."""
+    found = re.search(r"\|\s*(?:player|playerlink)\s*=\s*([^|\n}]+)", text)
+    return found.group(1).strip() if found else None
+
+
+def pick_headshot(rows: list[dict], team_names: set[str]) -> dict | None:
+    """`rows`: as fotos da página, da mais recente para a mais antiga."""
+    teams = {t.casefold() for t in team_names}
+    if not any((r.get("Team") or "").casefold() in teams for r in rows):
+        return None
+    return rows[0] if rows else None
+
+
+def fit_webp(data: bytes, height: int) -> tuple[bytes, float]:
+    """Reduz até `height` de altura mantendo a proporção (nunca amplia) e grava em WebP."""
+    img = Image.open(io.BytesIO(data))
+    img.load()
+    img = img.convert("RGBA" if "A" in img.getbands() or "transparency" in img.info else "RGB")
+    if img.height > height:
+        img = img.resize((max(1, round(img.width * height / img.height)), height), Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, "WEBP", quality=86, method=6)
+    return out.getvalue(), round(img.width / img.height, 4)
+
+
+def pick_photos(
+    client: _Client, targets: list[tuple[str, str, set[str]]]
+) -> tuple[list[Picked], list[str]]:
+    """`targets`: (handle, página no Leaguepedia, nomes dos times dele na nossa base)."""
+    rows_by_page: dict[str, list[dict]] = {}
+    pages = sorted({page for _, page, _ in targets})
+    for i in range(0, len(pages), _CHUNK):
+        quoted = ", ".join(json.dumps(p) for p in pages[i : i + _CHUNK])
+        rows = client.query(
+            "PlayerImages=PI, Tournaments=T",
+            "PI.FileName, PI.Link, PI.Team, T.DateStart",
+            where=f'PI.Link IN ({quoted}) AND PI.ImageType="Headshot"',
+            order_by="T.DateStart DESC",
+            join_on="PI.Tournament=T.OverviewPage",
+        )
+        for row in rows:
+            rows_by_page.setdefault((row.get("Link") or "").casefold(), []).append(row)
+
+    picked: list[Picked] = []
+    skipped: list[str] = []
+    for handle, page, teams in targets:
+        row = pick_headshot(rows_by_page.get(page.casefold(), []), teams)
+        if row is None:
+            skipped.append(f"{handle} <{page}>: sem headshot de um time dele ({', '.join(sorted(teams))})")
+        else:
+            picked.append(Picked(handle.strip().lower(), page, row["FileName"]))
+    return picked, skipped
+
+
+def pick_logos(client: _Client, team_names: list[str]) -> tuple[list[Picked], list[str]]:
+    rows: list[dict] = []
+    for i in range(0, len(team_names), _CHUNK):
+        quoted = ", ".join(json.dumps(n) for n in team_names[i : i + _CHUNK])
+        rows += client.query("Teams", "Teams.Name, Teams.Image", where=f"Teams.Name IN ({quoted})")
+    by_name = {(r.get("Name") or "").casefold(): r for r in rows if r.get("Image")}
+    picked, skipped = [], []
+    for name in team_names:
+        row = by_name.get(name.casefold())
+        if row is None:
+            skipped.append(f"{name}: sem logo na tabela Teams")
+        else:
+            picked.append(Picked(name.strip().lower(), name, row["Image"]))
+    return picked, skipped
+
+
+def save_all(
+    client: _Client, picked: list[Picked], out_dir, height: int, *, photo: bool
+) -> tuple[list[Saved], list[str]]:
+    """Baixa, confere a página de cada arquivo e grava `<slug>.webp` em `out_dir`."""
+    pages = client.file_pages([f"File:{p.file}" for p in picked])
+    saved: list[Saved] = []
+    skipped: list[str] = []
+    for p in picked:
+        page = pages.get(f"File:{p.file}")
+        if page is None:
+            skipped.append(f"{p.name}: arquivo {p.file} não existe")
+            continue
+        lic = license_of(page["text"])
+        if lic is None:
+            skipped.append(f"{p.name}: {p.file} sem licença na página")
+            continue
+        who = pictured(page["text"])
+        if photo and (who or "").casefold() != p.name.casefold():
+            skipped.append(f"{p.name}: a página de {p.file} diz que é {who!r}")
+            continue
+        try:
+            raw = client.download(page["url"])
+        except httpx.HTTPStatusError as e:  # o CDN do Fandom barra robôs com desafio da Cloudflare
+            skipped.append(f"{p.name}: download de {p.file} recusado ({e.response.status_code})")
+            continue
+        data, ratio = fit_webp(raw, height)
+        name = slug(p.key)
+        (out_dir / f"{name}.webp").write_bytes(data)
+        author, license_name = lic
+        link = _FILE_PAGE + p.file.replace(" ", "_")
+        saved.append(Saved(p.key, name, ratio, {
+            "player" if photo else "team": p.name,
+            "author": author,
+            "license": license_name,
+            "licenseUrl": link,
+            "source": link,
+        }))
+    return saved, skipped
