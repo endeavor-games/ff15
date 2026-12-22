@@ -16,8 +16,9 @@ test("a partida fica dentro da página e para sozinha quando a aba some", () => 
 
 test("os lances chegam ao leitor de tela e os efeitos seguem a escolha salva", () => {
   assert.match(code, /aria-live="polite"/);
-  assert.match(code, /readEffects\(/);
-  assert.match(code, /saveEffects\(/);
+  const hook = fs.readFileSync("components/useEffectsOn.ts", "utf-8");
+  assert.match(hook, /readEffects\(/);
+  assert.match(hook, /saveEffects\(/);
 });
 
 test("a tela não conta quantos jogos a série terá nem sorteia nada", () => {
