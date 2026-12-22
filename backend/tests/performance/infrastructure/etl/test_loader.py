@@ -243,3 +243,28 @@ def test_two_nicks_survive_lost_external_identity(db_session):
     _load_leaguepedia(db_session, _TWO_ENVYS)
     assert _count(db_session, Player) == 2
     assert set(db_session.scalars(select(PlayerSeasonProfile.id))) == before
+
+
+def test_bare_nick_belongs_to_the_plain_page_even_when_loaded_later(db_session):
+    suffixed = AggregateResult(
+        player_seasons=(_agg("Envy (Santeri Sillanpää)", "Envy", "Fnatic", "LEC"),),
+        seasons=(_bounds("LEC"),),
+    )
+    plain = AggregateResult(
+        player_seasons=(_agg("Envy", "Envy", "paiN Gaming", "CBLOL"),),
+        seasons=(_bounds("CBLOL"),),
+    )
+    # uma carga por liga; a repetição não pode trocar os nicks de volta
+    for agg in (suffixed, plain, suffixed, plain):
+        _load_leaguepedia(db_session, agg)
+
+    handles = dict(db_session.execute(
+        select(ExternalIdentity.external_id, Player.handle)
+        .join(Player, Player.id == ExternalIdentity.entity_id)
+        .where(ExternalIdentity.entity_type == "player")
+    ).all())
+    assert handles == {
+        "Envy": "Envy",
+        "Envy (Santeri Sillanpää)": "Envy (Santeri Sillanpää)",
+    }
+    assert _count(db_session, Player) == 2

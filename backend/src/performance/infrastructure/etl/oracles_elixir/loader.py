@@ -205,7 +205,7 @@ class OracleElixirLoader:
 
     def _adoptable_player(self, handle: str, alt: str | None) -> int | None:
         """Jogador já cadastrado que pode ser este (external_identity perdida)."""
-        if alt is None:
+        if self._source == DataSource.ORACLES_ELIXIR:
             return self._s.scalar(select(Player.id).where(Player.handle == handle))
         # nick repetido entre pessoas: o nome da página vem primeiro, e quem já
         # tem outro id externo desta fonte é outra pessoa
@@ -213,7 +213,7 @@ class OracleElixirLoader:
             ExternalIdentity.source == self._source,
             ExternalIdentity.entity_type == "player",
         )
-        for h in (alt, handle):
+        for h in filter(None, (alt, handle)):
             pid = self._s.scalar(
                 select(Player.id).where(Player.handle == h, Player.id.not_in(claimed))
             )
@@ -221,11 +221,32 @@ class OracleElixirLoader:
                 return pid
         return None
 
+    def _release_nick(self, nick: str) -> None:
+        """O nick puro é de quem tem a página de mesmo nome: quem o usa com
+        outra página passa para o nome dela."""
+        row = self._s.execute(
+            select(Player, ExternalIdentity.external_id)
+            .join(ExternalIdentity, ExternalIdentity.entity_id == Player.id)
+            .where(
+                Player.handle == nick,
+                ExternalIdentity.source == self._source,
+                ExternalIdentity.entity_type == "player",
+                ExternalIdentity.external_id != nick,
+            )
+        ).first()
+        if row is not None:
+            holder, page = row
+            holder.handle = self._free_handle(page, holder.id)
+            self._s.flush()  # antes do INSERT do novo dono (handle é UNIQUE)
+
     def _get_player_id(self, agg: PlayerSeasonAgg, region_id: int) -> int:
         # na Oracle's Elixir o playerid é um id ("oe:player:..."), não serve de nick
         alt = None
-        if self._source != DataSource.ORACLES_ELIXIR and agg.playerid != agg.playername:
-            alt = agg.playerid
+        if self._source != DataSource.ORACLES_ELIXIR:
+            if agg.playerid == agg.playername:
+                self._release_nick(agg.playername)
+            else:
+                alt = agg.playerid
 
         def _create() -> int:
             existing = self._adoptable_player(agg.playername, alt)
