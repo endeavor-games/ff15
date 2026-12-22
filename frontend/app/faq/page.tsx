@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Perguntas | FF15" };
 const QUESTIONS = [
   {
     q: "Como a nota é calculada?",
-    a: "Sete estatísticas entram na conta, como abates, ouro, dano e visão, com peso diferente para cada posição. O resultado é comparado com o dos jogadores da mesma posição, ajustado pela força da liga e recebe um bônus pequeno por títulos e prêmios. As estatísticas ainda são estimadas a partir do perfil do jogador, e não copiadas das partidas oficiais.",
+    a: "Sete estatísticas entram na conta, como abates, ouro, dano e visão, com peso diferente para cada posição. O resultado é comparado com o dos jogadores da mesma posição, ajustado pela força da liga e recebe um bônus pequeno por títulos e prêmios. As estatísticas de cada temporada vêm das partidas oficiais, pelas súmulas do Leaguepedia.",
   },
   {
     q: "O que o entrosamento muda?",
