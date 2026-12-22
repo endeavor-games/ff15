@@ -8,13 +8,23 @@ no tamanho de uso, e gera os dados do site:
     python -m scripts.etl_leaguepedia_images --all
     python -m scripts.etl_leaguepedia_images --handle Faker --handle Chovy
 
-Só lê o banco. Página do jogador: external_identity LEAGUEPEDIA > overrides.json
-> PlayerRedirects > o próprio handle; a foto só entra se for de um time em que
-ele jogou na nossa base. Os arquivos do Leaguepedia são, na maioria, da Riot
+O CDN de imagens do Fandom barra scripts (desafio da Cloudflare). Nesse caso:
+
+    python -m scripts.etl_leaguepedia_images --all --list
+        grava data/leaguepedia_images/baixar.html com todas as imagens. Abra no
+        navegador e use "Salvar como... > Página da Web completa" nessa pasta.
+    python -m scripts.etl_leaguepedia_images --all --from-dir data/leaguepedia_images
+        lê os arquivos salvos (casados pelo SHA-1, o nome não importa).
+
+Só lê o banco. Página do jogador: external_identity LEAGUEPEDIA ou overrides.json;
+sem elas, as páginas com esse nick (PlayerRedirects e Players.ID), e fica a única
+com foto de um time em que ele jogou na nossa base. Os arquivos do Leaguepedia são, na maioria, da Riot
 Games, sem licença livre: a licença de cada um vai para /creditos."""
 from __future__ import annotations
 
 import argparse
+import hashlib
+import html
 import json
 from pathlib import Path
 
@@ -24,6 +34,7 @@ from src.performance.domain.entities import PlayerSeasonProfile
 from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
 from src.performance.infrastructure.etl.leaguepedia.images import (
     Saved,
+    pages_by_id,
     pick_logos,
     pick_photos,
     save_all,
@@ -36,6 +47,7 @@ from src.shared_kernel.identity import ExternalIdentity
 from src.shared_kernel.value_objects import DataSource
 
 _FRONTEND = Path(__file__).resolve().parents[3] / "frontend"
+_LIST_DIR = Path(__file__).resolve().parents[2] / "data" / "leaguepedia_images"
 _PHOTO_HEIGHT = 600  # a carta mostra a foto com até ~300 px de altura, em tela 2x
 _LOGO_HEIGHT = 96  # o logo aparece com até ~48 px
 
@@ -56,7 +68,9 @@ def render_data(saved: list[Saved], *, kind: str, folder: str, extra: dict) -> s
     return "\n".join([*lines, "};", ""])
 
 
-def _targets(session, handles: list[str] | None) -> tuple[list[tuple[str, str, set[str]]], list[str]]:
+def _targets(
+    session, handles: list[str] | None
+) -> tuple[list[tuple[str, list[str], set[str]]], list[str]]:
     stmt = (
         select(Player.id, Player.handle, Team.name)
         .join(PlayerSeasonProfile, PlayerSeasonProfile.player_id == Player.id)
@@ -82,9 +96,11 @@ def _targets(session, handles: list[str] | None) -> tuple[list[tuple[str, str, s
         by_handle.setdefault(handle.strip().lower(), []).append(pid)
     skipped = [f"{h}: handle de {len(p)} jogadores" for h, p in by_handle.items() if len(p) > 1]
 
+    names = sorted(set(handle_of.values()))
     client = CargoClient()
     try:
-        redirects = fetch_redirect_map(client, sorted(set(handle_of.values())))
+        redirects = fetch_redirect_map(client, names)
+        by_id = pages_by_id(client, names)
     finally:
         client.close()
     overrides = load_overrides()
@@ -93,8 +109,9 @@ def _targets(session, handles: list[str] | None) -> tuple[list[tuple[str, str, s
         key = handle.strip().lower()
         if len(by_handle[key]) > 1:
             continue
-        page = known.get(pid) or overrides.get(str(pid)) or overrides.get(key) or redirects.get(key) or handle
-        targets.append((handle, page, teams[pid]))
+        fixed = known.get(pid) or overrides.get(str(pid)) or overrides.get(key)
+        cands = [fixed] if fixed else [p for p in (redirects.get(key), *by_id.get(key.casefold(), [])) if p]
+        targets.append((handle, cands or [handle], teams[pid]))
     return targets, skipped
 
 
@@ -102,6 +119,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="scripts.etl_leaguepedia_images")
     parser.add_argument("--handle", action="append", help="repetível")
     parser.add_argument("--all", action="store_true", help="todo jogador e todo time do banco")
+    parser.add_argument("--list", action="store_true", help=f"só grava {_LIST_DIR}/baixar.html")
+    parser.add_argument("--from-dir", type=Path, help="pasta com os arquivos baixados à mão")
     args = parser.parse_args(argv)
     if not args.all and not args.handle:
         raise SystemExit("informe --all ou --handle (repetível)")
@@ -117,15 +136,40 @@ def main(argv: list[str] | None = None) -> None:
 
     photos_dir, logos_dir = _FRONTEND / "public" / "fotos", _FRONTEND / "public" / "logos"
     logos_dir.mkdir(exist_ok=True)
+    local = None
+    if args.from_dir:
+        local = {
+            hashlib.sha1(f.read_bytes()).hexdigest(): f.read_bytes()
+            for f in args.from_dir.rglob("*") if f.is_file()
+        }
+    wanted: list[str] | None = [] if args.list else None
+    opts = {"local": local, "wanted": wanted}
     client = CargoClient()
     try:
         picked, miss = pick_photos(client, targets)
-        photos, miss2 = save_all(client, picked, photos_dir, _PHOTO_HEIGHT, photo=True)
+        photos, miss2 = save_all(client, picked, photos_dir, _PHOTO_HEIGHT, photo=True, **opts)
         picked, miss3 = pick_logos(client, team_names)
-        logos, miss4 = save_all(client, picked, logos_dir, _LOGO_HEIGHT, photo=False)
+        logos, miss4 = save_all(client, picked, logos_dir, _LOGO_HEIGHT, photo=False, **opts)
     finally:
         client.close()
     skipped += miss + miss2 + miss3 + miss4
+
+    if wanted is not None:
+        _LIST_DIR.mkdir(parents=True, exist_ok=True)
+        # format=original: sem ele o Fandom manda WebP ao navegador e o SHA-1 não bate.
+        imgs = "\n".join(
+            f'<img src="{html.escape(u + ("&" if "?" in u else "?") + "format=original")}" width="120">'
+            for u in wanted
+        )
+        (_LIST_DIR / "baixar.html").write_text(
+            f"<!doctype html><meta charset=utf-8><title>Leaguepedia</title>"
+            f"<p>{len(wanted)} imagens. Espere todas carregarem e salve como página completa.</p>\n{imgs}\n",
+            encoding="utf-8",
+        )
+        print(f"{len(wanted)} arquivos em {_LIST_DIR / 'baixar.html'}")
+        for note in skipped:
+            print(f"    fora: {note}")
+        return
 
     # Headshot do Leaguepedia: rosto no centro, a um terço da altura.
     face = {"x": 0.5, "y": 0.3, "zoom": 1}

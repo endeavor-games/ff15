@@ -90,14 +90,27 @@ def fit_webp(data: bytes, height: int) -> tuple[bytes, float]:
     return out.getvalue(), round(img.width / img.height, 4)
 
 
+def pages_by_id(client: _Client, handles: list[str]) -> dict[str, list[str]]:
+    """Todas as páginas de jogador com esse nick (há vários Viper, vários Doran)."""
+    found: dict[str, list[str]] = {}
+    for i in range(0, len(handles), _CHUNK):
+        quoted = ", ".join(json.dumps(h, ensure_ascii=False) for h in handles[i : i + _CHUNK])
+        for row in client.query("Players", "Players.ID, Players.OverviewPage",
+                                where=f"Players.ID IN ({quoted})"):
+            if row.get("OverviewPage"):
+                found.setdefault((row.get("ID") or "").casefold(), []).append(row["OverviewPage"])
+    return found
+
+
 def pick_photos(
-    client: _Client, targets: list[tuple[str, str, set[str]]]
+    client: _Client, targets: list[tuple[str, list[str], set[str]]]
 ) -> tuple[list[Picked], list[str]]:
-    """`targets`: (handle, página no Leaguepedia, nomes dos times dele na nossa base)."""
+    """`targets`: (handle, páginas candidatas no Leaguepedia, nomes dos times dele na nossa base).
+    Entra a única página com foto de um desses times."""
     rows_by_page: dict[str, list[dict]] = {}
-    pages = sorted({page for _, page, _ in targets})
+    pages = sorted({page for _, cands, _ in targets for page in cands})
     for i in range(0, len(pages), _CHUNK):
-        quoted = ", ".join(json.dumps(p) for p in pages[i : i + _CHUNK])
+        quoted = ", ".join(json.dumps(p, ensure_ascii=False) for p in pages[i : i + _CHUNK])
         rows = client.query(
             "PlayerImages=PI, Tournaments=T",
             "PI.FileName, PI.Link, PI.Team, T.DateStart",
@@ -110,21 +123,29 @@ def pick_photos(
 
     picked: list[Picked] = []
     skipped: list[str] = []
-    for handle, page, teams in targets:
-        row = pick_headshot(rows_by_page.get(page.casefold(), []), teams)
-        if row is None:
-            skipped.append(f"{handle} <{page}>: sem headshot de um time dele ({', '.join(sorted(teams))})")
-        else:
+    for handle, cands, teams in targets:
+        found = {}
+        for page in dict.fromkeys(cands):
+            row = pick_headshot(rows_by_page.get(page.casefold(), []), teams)
+            if row is not None:
+                found[page] = row
+        if len(found) == 1:
+            page, row = found.popitem()
             picked.append(Picked(handle.strip().lower(), page, row["FileName"]))
+        else:
+            why = "mais de uma página serve" if found else "sem headshot de um time dele"
+            skipped.append(f"{handle} <{' | '.join(cands)}>: {why} ({', '.join(sorted(teams))})")
     return picked, skipped
 
 
 def pick_logos(client: _Client, team_names: list[str]) -> tuple[list[Picked], list[str]]:
     rows: list[dict] = []
     for i in range(0, len(team_names), _CHUNK):
-        quoted = ", ".join(json.dumps(n) for n in team_names[i : i + _CHUNK])
-        rows += client.query("Teams", "Teams.Name, Teams.Image", where=f"Teams.Name IN ({quoted})")
-    by_name = {(r.get("Name") or "").casefold(): r for r in rows if r.get("Image")}
+        quoted = ", ".join(json.dumps(n, ensure_ascii=False) for n in team_names[i : i + _CHUNK])
+        rows += client.query("Teams", "Teams.Name, Teams.OverviewPage, Teams.Image",
+                             where=f"Teams.Name IN ({quoted}) OR Teams.OverviewPage IN ({quoted})")
+    by_name = {(r.get(f) or "").casefold(): r for r in rows if r.get("Image")
+               for f in ("OverviewPage", "Name")}
     picked, skipped = [], []
     for name in team_names:
         row = by_name.get(name.casefold())
@@ -136,9 +157,13 @@ def pick_logos(client: _Client, team_names: list[str]) -> tuple[list[Picked], li
 
 
 def save_all(
-    client: _Client, picked: list[Picked], out_dir, height: int, *, photo: bool
+    client: _Client, picked: list[Picked], out_dir, height: int, *, photo: bool,
+    local: dict[str, bytes] | None = None, wanted: list[str] | None = None,
 ) -> tuple[list[Saved], list[str]]:
-    """Baixa, confere a página de cada arquivo e grava `<slug>.webp` em `out_dir`."""
+    """Confere a página de cada arquivo e grava `<slug>.webp` em `out_dir`.
+
+    `local` (SHA-1 -> bytes): usa arquivos já baixados à mão em vez de baixar.
+    `wanted`: só anota a URL de cada arquivo aprovado, sem gravar nada."""
     pages = client.file_pages([f"File:{p.file}" for p in picked])
     saved: list[Saved] = []
     skipped: list[str] = []
@@ -148,18 +173,30 @@ def save_all(
             skipped.append(f"{p.name}: arquivo {p.file} não existe")
             continue
         lic = license_of(page["text"])
+        if lic is None and not photo:  # a página do logo só tem a categoria
+            lic = (p.name, "marca do time, a página não informa licença")
         if lic is None:
             skipped.append(f"{p.name}: {p.file} sem licença na página")
             continue
         who = pictured(page["text"])
-        if photo and (who or "").casefold() != p.name.casefold():
+        # "Viper (Park Do-hyeon)" pode vir só como "Viper": a página já veio do time + ano.
+        if photo and (who or "").casefold() not in {p.name.casefold(), p.name.split(" (")[0].casefold()}:
             skipped.append(f"{p.name}: a página de {p.file} diz que é {who!r}")
             continue
-        try:
-            raw = client.download(page["url"])
-        except httpx.HTTPStatusError as e:  # o CDN do Fandom barra robôs com desafio da Cloudflare
-            skipped.append(f"{p.name}: download de {p.file} recusado ({e.response.status_code})")
+        if wanted is not None:
+            wanted.append(page["url"])
             continue
+        if local is not None:
+            raw = local.get(page["sha1"])
+            if raw is None:
+                skipped.append(f"{p.name}: {p.file} não está na pasta")
+                continue
+        else:
+            try:
+                raw = client.download(page["url"])
+            except httpx.HTTPStatusError as e:  # o CDN do Fandom barra robôs (desafio da Cloudflare)
+                skipped.append(f"{p.name}: download de {p.file} recusado ({e.response.status_code})")
+                continue
         data, ratio = fit_webp(raw, height)
         name = slug(p.key)
         (out_dir / f"{name}.webp").write_bytes(data)

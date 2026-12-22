@@ -22,7 +22,7 @@ def fetch_redirect_map(client: _Client, names: list[str] | None = None) -> dict[
     else:
         rows = []
         for i in range(0, len(names), 50):
-            quoted = ", ".join(json.dumps(n) for n in names[i : i + 50])
+            quoted = ", ".join(json.dumps(n, ensure_ascii=False) for n in names[i : i + 50])
             rows += client.query(
                 "PlayerRedirects", fields, where=f"PlayerRedirects.AllName IN ({quoted})"
             )

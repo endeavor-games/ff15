@@ -26,3 +26,4 @@ out/
 # ETL data (not checked in — atribuição: OraclesElixir.com)
 backend/data/oracles_elixir/*.csv
 backend/data/riot/*.json
+backend/data/leaguepedia_images/

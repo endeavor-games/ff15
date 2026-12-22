@@ -13,6 +13,7 @@ from src.performance.infrastructure.etl.leaguepedia.images import (
     fit_webp,
     license_of,
     pick_headshot,
+    pick_photos,
     pictured,
     save_all,
 )
@@ -62,6 +63,37 @@ def test_pick_headshot_needs_a_photo_from_one_of_his_teams():
     assert pick_headshot([], {"T1"}) is None
 
 
+def _fake_client(texts: dict[str, str]) -> CargoClient:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "img.test":
+            return httpx.Response(403)  # o CDN barrando robôs
+        titles = request.url.params["titles"].split("|")
+        return httpx.Response(200, json={"query": {"pages": {
+            str(i): {"title": t, "imageinfo": [{"url": f"https://img.test/{t}", "sha1": "h-" + t}],
+                     "revisions": [{"slots": {"main": {"*": texts[t]}}}]}
+            for i, t in enumerate(titles) if t in texts}}})
+
+    return CargoClient(transport=httpx.MockTransport(handler),
+                       rate_limiter=RateLimiter(0.0, now=lambda: 0.0, sleep=lambda s: None))
+
+
+def test_files_downloaded_by_hand_are_matched_by_sha1(tmp_path):
+    client = _fake_client({"File:A.png": FAKER_PAGE, "File:B.png": FAKER_PAGE})
+    picked = [Picked("faker", "Faker", "A.png"), Picked("faker2", "Faker", "B.png")]
+
+    wanted: list[str] = []
+    assert save_all(client, picked, tmp_path, 100, photo=True, wanted=wanted)[0] == []
+    assert wanted == ["https://img.test/File:A.png", "https://img.test/File:B.png"]
+
+    saved, skipped = save_all(client, picked, tmp_path, 100, photo=True,
+                              local={"h-File:A.png": _png(200, 100)})
+    assert [s.key for s in saved] == ["faker"] and (tmp_path / "faker.webp").exists()
+    assert skipped == ["Faker: B.png não está na pasta"]
+
+    saved, skipped = save_all(client, picked[:1], tmp_path, 100, photo=True)
+    assert saved == [] and "recusado (403)" in skipped[0]
+
+
 def test_save_all_skips_files_of_someone_else_or_without_license(tmp_path):
     texts = {
         "File:T1 Faker.png": FAKER_PAGE,
@@ -74,7 +106,7 @@ def test_save_all_skips_files_of_someone_else_or_without_license(tmp_path):
             return httpx.Response(200, content=_png(400, 300))
         titles = request.url.params["titles"].split("|")
         return httpx.Response(200, json={"query": {"pages": {
-            str(i): {"title": t, "imageinfo": [{"url": "https://img.test/x.png"}],
+            str(i): {"title": t, "imageinfo": [{"url": f"https://img.test/{t}", "sha1": t}],
                      "revisions": [{"slots": {"main": {"*": texts[t]}}}]}
             for i, t in enumerate(titles) if t in texts}}})
 
@@ -105,3 +137,21 @@ def test_cli_requires_a_scope():
 
     with pytest.raises(SystemExit, match="--all"):
         main([])
+
+
+def test_pick_photos_keeps_the_only_page_with_a_photo_from_his_team():
+    class Client:
+        def query(self, tables, fields, *, where=None, order_by=None, join_on=None):
+            return [
+                {"FileName": "HLE Viper 2025.png", "Link": "Viper (Park Do-hyeon)", "Team": "Hanwha Life Esports"},
+                {"FileName": "X Viper 2019.png", "Link": "Viper (He Hao)", "Team": "Other"},
+                {"FileName": "A Doran.png", "Link": "Doran (A)", "Team": "T1"},
+                {"FileName": "B Doran.png", "Link": "Doran (B)", "Team": "T1"},
+            ]
+
+    picked, skipped = pick_photos(Client(), [
+        ("Viper", ["Viper (He Hao)", "Viper (Park Do-hyeon)"], {"Hanwha Life Esports"}),
+        ("Doran", ["Doran (A)", "Doran (B)"], {"T1"}),
+    ])
+    assert picked == [Picked("viper", "Viper (Park Do-hyeon)", "HLE Viper 2025.png")]
+    assert "mais de uma página" in skipped[0]
