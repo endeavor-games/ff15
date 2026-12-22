@@ -117,3 +117,14 @@ def test_every_game_has_its_own_repeatable_events():
     assert [g.timeline for g in m.games] == [g.timeline for g in again.games]
     assert m.games[0].timeline != m.games[1].timeline
     assert [g.timeline[-1].side == "a" for g in m.games] == [g.winner_is_a for g in m.games]
+
+
+def test_same_team_from_two_years_gets_the_year_in_the_texts():
+    def roster(year):
+        return [dict(r, year=year) for r in _roster(1, splits=0, country="KR")]
+
+    sim = _sim(_flat_overalls(70), _flat_overalls(70), roster(2023), roster(2024), labels=("T1", "T1"))
+    m = sim.simulate(1, 2, MatchFormat.BO1, seed=3)
+    text = " ".join(m.narrative_log)
+    assert "T1 2023" in text or "T1 2024" in text
+    assert {g.winner_name for g in m.games_narrative} <= {"T1 2023", "T1 2024"}
