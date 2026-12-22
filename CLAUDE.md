@@ -20,6 +20,7 @@ python -m scripts.live_fixtures                      # refaz frontend/tests/lib/
 python -m scripts.etl_riot_soloq --all               # sincroniza solo queue via Riot API (RIOT_API_KEY no .env)
 python -m scripts.etl_leaguepedia_bio --all           # backfill de bio (país/região/idade) via Leaguepedia Cargo
 python -m scripts.etl_leaguepedia_awards --all        # prêmios individuais e colocações de playoff via Leaguepedia Cargo
+python -m scripts.etl_leaguepedia_images --all        # fotos de jogador e logos de time do Leaguepedia → frontend/public + lib/*.data.ts
 pytest                                               # suíte completa
 pytest -m "not db"                                   # pula testes que precisam de Postgres
 pytest tests/scripts/test_generate.py -v             # um arquivo
@@ -61,7 +62,7 @@ Visual do frontend: spec em `docs/superpowers/specs/2026-12-21-redesign-visual-d
 - Bordas das cartas (`public/img/frames/0.webp` a `9.webp`): geradas por `node docs/mockups/direcao-visual/bordas.cjs`.
 - Partida ao vivo: `components/live/` (`LiveMatch`, desenho em `draw.ts`) sobre três módulos sem React nem DOM: `lib/live.ts` (lances em placar por instante), `lib/scene.ts` (movimento, câmera e efeitos) e `lib/arena.ts` (imagem do mapa e posições, num lugar só para poder trocar o mapa). `lib/effects.ts` guarda a escolha de efeitos (`ff15_effects` no navegador; segue "reduzir movimento" do sistema até a pessoa escolher). No Mundial, a rodada nova só aparece quando a partida termina.
 - Movimento: os cálculos (entrada em sequência, contagem, reordenação) ficam em `lib/motion.ts`; a escolha `ff15_effects` vale para o site inteiro (draft, Mundial, Ligas, início e partida ao vivo) e `EffectsToggle` troca.
-- Foto de jogador: imagem WebP em `public/fotos`, uma linha em `lib/photos.ts` e o crédito completo (aparece sozinho em `/creditos`). Só entra foto cuja página de origem diz quem é a pessoa. Sem foto, a carta usa a do jogador anônimo.
+- Fotos de jogador e logos de time: vêm do Leaguepedia (a mesma base do LoLdle) por `python -m scripts.etl_leaguepedia_images --all`, que grava WebP em `public/fotos` e `public/logos` e gera uma linha por arquivo, com o crédito, em `lib/photos.data.ts` e `lib/logos.data.ts` (aparecem sozinhos em `/creditos`). Só entra foto cuja página de origem diz quem é a pessoa e de um time em que ela jogou na nossa base. Sem foto, a carta usa a do jogador anônimo; o logo (`TeamLogo`) aparece ao lado do nome do time, e o logo quase preto (`dark` no `logos.data.ts`) ganha uma placa clara atrás.
 
 ## Arquitetura
 

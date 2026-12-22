@@ -120,3 +120,19 @@ def test_where_and_order_by_are_passed_through():
         "Players", "Players.OverviewPage",
         where='Players.OverviewPage IN ("Faker")', order_by="Players.OverviewPage",
     )
+
+
+def test_ratelimited_waits_and_retries():
+    calls, waits = {"n": 0}, []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(200, json={"error": {"code": "ratelimited", "info": "slow down"}})
+        return httpx.Response(200, json={"cargoquery": []})
+
+    client = CargoClient(
+        transport=httpx.MockTransport(handler), rate_limiter=_no_wait(), sleep=waits.append
+    )
+    assert client.query("Players", "Players.Name") == []
+    assert calls["n"] == 2 and waits and waits[0] > 0
