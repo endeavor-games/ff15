@@ -25,3 +25,9 @@ test("a cena de campeão sai com clique ou Esc e não passa de 2,5 s", () => {
 test("seu time é azul na lista de partidas do Mundial", () => {
   assert.doesNotMatch(world, /#c8aa6e/);
 });
+test("o Esc da cena de campeão é isolado e o resultado da final abre depois dela", () => {
+  assert.match(world, /capture: true/);
+  assert.match(world, /stopPropagation\(\)/);
+  assert.match(world, /setChampion\(match\)/);
+  assert.match(world, /setOpened\(champion\)/);
+});

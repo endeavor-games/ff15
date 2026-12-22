@@ -49,15 +49,12 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
     if (state.phase !== "GROUPS") setTab("playoffs");
   }, [state.phase]);
 
-  // Cena de campeão: só quando a fase vira COMPLETED com a tela aberta.
-  const [champion, setChampion] = useState(false);
-  const closeChampion = useCallback(() => setChampion(false), []);
-  const phase = useRef(state.phase);
-  const userWon = state.champion_id != null && state.champion_id === state.teams.find((t) => t.is_user)?.id;
-  useEffect(() => {
-    if (phase.current !== "COMPLETED" && state.phase === "COMPLETED" && userWon && on) setChampion(true);
-    phase.current = state.phase;
-  }, [state.phase, userWon, on]);
+  // Cena de campeão: vem antes do resultado da final, que abre quando ela fecha.
+  const [champion, setChampion] = useState<TournamentMatch | null>(null);
+  const closeChampion = useCallback(() => {
+    setOpened(champion);
+    setChampion(null);
+  }, [champion]);
 
   const names = worldTeamNames(state.teams, teamSeasons);
   const outcome = worldOutcome(state, names);
@@ -80,7 +77,10 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
 
   function show(next: Tournament | undefined, match: TournamentMatch | null) {
     if (next) onUpdate(next);
-    setOpened(match);
+    const s = next?.state_data;
+    const won = s?.phase === "COMPLETED" && state.phase !== "COMPLETED" && s.champion_id === s.teams.find((t) => t.is_user)?.id;
+    if (on && won) setChampion(match);
+    else setOpened(match);
   }
 
   const openedView = opened && worldMatch(opened, state, names);
@@ -214,11 +214,17 @@ function ChampionScene({ slots, on, onClose }: { slots: Run["slots"]; on: boolea
   useEffect(() => {
     // Some sozinha em 2,5 s; clique ou Esc fecham antes.
     const timer = setTimeout(onClose, 2500);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Só a cena fecha: o Esc não chega a mais ninguém.
+      e.stopPropagation();
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, { capture: true });
     };
   }, [onClose]);
 
