@@ -57,3 +57,9 @@ def test_short_game_keeps_its_total_for_marks_after_the_end():
     [s] = build_shapes(f)
     assert s["minutes"] == 22.0
     assert s["kills_w"][3] == 20 and s["kills_l"][3] == 7
+
+
+def test_game_without_kills_by_twenty_is_broken_data_and_left_out():
+    f = _frame()
+    f.loc[[0, 1], ["killsat10", "killsat15", "killsat20"]] = 0
+    assert build_shapes(f) == []

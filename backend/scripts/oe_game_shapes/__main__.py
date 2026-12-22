@@ -42,6 +42,9 @@ def build_shapes(frame: pd.DataFrame) -> list[dict]:
     for _, game in teams.groupby("gameid", sort=False):
         if len(game) != 2 or set(game.result) != {0, 1} or game[KILLS].isna().any().any():
             continue
+        # Abates zerados até os 20 num jogo mais longo são falha de registro, não um jogo real.
+        if game.killsat20.sum() == 0 and game.gamelength.iloc[0] > 21 * 60:
+            continue
         w, lo = game[game.result == 1].iloc[0], game[game.result == 0].iloc[0]
         shape = {"minutes": round(float(w.gamelength) / 60, 1)}
         shape["kills_w"] = [_int(w[c]) for c in KILLS]
