@@ -47,6 +47,19 @@ def _load_pages(session) -> dict[int, str]:
     return {row.entity_id: row.external_id for row in rows}
 
 
+def run(session, client, targets):
+    """Grava na sessão sem commitar."""
+    pages = _load_pages(session)
+    # só quem não tem página gravada: a tabela inteira estoura o limite do cliente
+    redirect_map = fetch_redirect_map(
+        client, [handle for pid, handle in targets if pid not in pages]
+    )
+    service = LeaguepediaBioService(
+        client, redirect_map, load_overrides(), LeaguepediaBioLoader(session), pages
+    )
+    return service.sync(targets)
+
+
 def _print_report(report, total: int) -> None:
     print("Leaguepedia bio ETL")
     print(f"  matched: {report.matched}/{total}")
@@ -80,17 +93,9 @@ def main(argv: list[str] | None = None) -> None:
         if not targets:
             raise SystemExit("nenhum player casou com os filtros")
 
-        pages = _load_pages(session)
         client = CargoClient()
         try:
-            # só quem não tem página gravada: a tabela inteira estoura o limite do cliente
-            redirect_map = fetch_redirect_map(
-                client, [handle for pid, handle in targets if pid not in pages]
-            )
-            service = LeaguepediaBioService(
-                client, redirect_map, load_overrides(), LeaguepediaBioLoader(session), pages
-            )
-            report = service.sync(targets)
+            report = run(session, client, targets)
         finally:
             client.close()
         session.commit()

@@ -11,12 +11,14 @@ docker compose up -d db                              # PostgreSQL (necessário p
 cd backend
 pip install -e ".[dev]"
 alembic upgrade head                                 # aplica migrations
-python -m scripts.seed                               # popula dataset sintético
+python -m scripts.seed                               # popula dataset sintético (só para os testes; não é o banco do site)
+python -m scripts.build_real_db                      # monta o banco do site (vazio e já migrado) com dados do Leaguepedia: estatísticas, bio, prêmios e overalls
 python -m scripts.recompute_card_overalls            # (re)computa o overall congelado de cada carta (player_season_overall — Modo Manager)
 python -m scripts.recompute_ratings                  # recomputa/cacheia overall dos times (team_season_overall) — DEPOIS das cartas: usa o overall delas
 python -m scripts.etl_oracles_elixir --league LCK --years 2024,2025   # ingere CSV real da Oracle's Elixir (baixa de 2023 a 2025 pelo Google Drive da Oracle's Elixir para backend/data/oracles_elixir/)
 python -m scripts.oe_game_shapes                     # refaz src/simulation/domain/game_shapes.json (jogos reais que os lances copiam) a partir dos CSVs de 2023 a 2025
 python -m scripts.live_fixtures                      # refaz frontend/tests/lib/live-games.mjs, as partidas de exemplo dos testes da tela
+python -m scripts.etl_leaguepedia_stats --all         # estatísticas reais das cinco ligas (2023 a 2025) via Leaguepedia Cargo, cache em backend/data/leaguepedia_cache/
 python -m scripts.etl_riot_soloq --all               # sincroniza solo queue via Riot API (RIOT_API_KEY no .env)
 python -m scripts.etl_leaguepedia_bio --all           # backfill de bio (país/região/idade) via Leaguepedia Cargo
 python -m scripts.etl_leaguepedia_awards --all        # prêmios individuais e colocações de playoff via Leaguepedia Cargo

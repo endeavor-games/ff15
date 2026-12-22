@@ -79,33 +79,30 @@ def _print_report(report: AwardsSyncReport) -> None:
             print(f"    {t} em {e}")
 
 
+def run(session: Session, client: CargoClient, args: argparse.Namespace) -> AwardsSyncReport:
+    """Grava na sessão sem commitar."""
+    seasons_lookup, page_to_player_id, players_by_handle, teams_by_name = _load_lookups(
+        session, args
+    )
+    if not seasons_lookup:
+        raise SystemExit("Nenhuma temporada encontrada para os filtros fornecidos.")
+    service = LeaguepediaAwardsService(
+        client=client,
+        loader=LeaguepediaAwardsLoader(session),
+        overrides=load_overrides(),
+    )
+    return service.sync(seasons_lookup, page_to_player_id, players_by_handle, teams_by_name)
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     session = SessionLocal()
+    client = CargoClient()
     try:
-        seasons_lookup, page_to_player_id, players_by_handle, teams_by_name = _load_lookups(
-            session, args
-        )
-        if not seasons_lookup:
-            raise SystemExit("Nenhuma temporada encontrada para os filtros fornecidos.")
-
-        client = CargoClient()
-        try:
-            overrides = load_overrides()
-            loader = LeaguepediaAwardsLoader(session)
-            service = LeaguepediaAwardsService(
-                client=client,
-                loader=loader,
-                overrides=overrides,
-            )
-            report = service.sync(
-                seasons_lookup, page_to_player_id, players_by_handle, teams_by_name
-            )
-        finally:
-            client.close()
-
+        report = run(session, client, args)
         session.commit()
     finally:
+        client.close()
         session.close()
 
     _print_report(report)
