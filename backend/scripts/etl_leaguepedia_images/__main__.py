@@ -67,6 +67,8 @@ def render_data(saved: list[Saved], *, kind: str, folder: str, extra: dict) -> s
         entry = {"src": f"/{folder}/{s.slug}.webp", "ratio": s.ratio, **extra}
         if kind == "photos":
             entry["zoom"] = s.zoom
+        elif s.dark:
+            entry["dark"] = True
         entry["credit"] = s.credit
         lines.append(f"  {json.dumps(s.key, ensure_ascii=False)}: {json.dumps(entry, ensure_ascii=False)},")
     return "\n".join([*lines, "};", ""])

@@ -8,6 +8,8 @@ export interface Logo {
   src: string;
   /** Largura dividida pela altura. */
   ratio: number;
+  /** Logo quase preto: aparece sobre um fundo claro. */
+  dark?: boolean;
   credit: { team: string; author: string; license: string; licenseUrl: string; source: string };
 }
 

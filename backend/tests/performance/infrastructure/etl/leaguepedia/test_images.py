@@ -13,6 +13,7 @@ from src.performance.infrastructure.etl.leaguepedia.images import (
     fit_webp,
     head_zoom,
     license_of,
+    mostly_dark,
     pick_headshot,
     pick_photos,
     pictured,
@@ -55,6 +56,22 @@ def _cutout(head_width: int) -> bytes:
     out = io.BytesIO()
     img.save(out, "PNG")
     return out.getvalue()
+
+
+def _logo(color: tuple[int, int, int]) -> bytes:
+    img = Image.new("RGBA", (40, 20), (0, 0, 0, 0))
+    img.paste((*color, 255), (5, 5, 35, 15))
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
+def test_mostly_dark_flags_black_logos_and_ignores_the_transparent_background():
+    assert mostly_dark(_logo((10, 10, 10)))
+    assert not mostly_dark(_logo((230, 0, 30)))  # vermelho do T1 aparece no fundo escuro
+    ts = render_data([Saved("g2", "g2", 2.6, {"team": "G2"}, dark=True)],
+                     kind="logos", folder="logos", extra={})
+    assert '"dark": true' in ts
 
 
 def test_head_zoom_evens_out_how_close_each_photo_is_cropped():

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 import httpx
-from PIL import Image
+from PIL import Image, ImageChops
 
 _CHUNK = 50
 _FILE_PAGE = "https://lol.fandom.com/wiki/File:"
@@ -51,6 +51,7 @@ class Saved:
     ratio: float
     credit: dict[str, str]
     zoom: float = 1.0
+    dark: bool = False  # logo quase preto: o site põe um fundo claro atrás
 
 
 def slug(key: str) -> str:
@@ -114,6 +115,15 @@ def head_zoom(data: bytes) -> float:
         return 1.0
     span = (row[2] - row[0]) / img.height
     return round(min(1.3, max(0.75, _HEAD_SPAN / span)), 3)
+
+
+def mostly_dark(data: bytes) -> bool:
+    """Logo em que mais de um quarto do desenho é quase preto: some no fundo escuro do site."""
+    r, g, b, a = Image.open(io.BytesIO(data)).convert("RGBA").split()
+    drawn = a.point(lambda v: 255 if v > 128 else 0)
+    black = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v < 70 else 0)
+    n_drawn = drawn.histogram()[255]
+    return n_drawn > 0 and ImageChops.multiply(black, drawn).histogram()[255] / n_drawn > 0.25
 
 
 def pages_by_id(client: _Client, handles: list[str]) -> dict[str, list[str]]:
@@ -235,5 +245,5 @@ def save_all(
             "license": license_name,
             "licenseUrl": link,
             "source": link,
-        }, zoom))
+        }, zoom, not photo and mostly_dark(data)))
     return saved, skipped
