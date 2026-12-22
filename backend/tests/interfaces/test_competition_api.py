@@ -72,6 +72,18 @@ def test_simulate_conflict_without_force(client, season_id):
     assert r.status_code == 409
 
 
+def test_simulate_conflict_when_another_request_won_the_race(client, season_id, monkeypatch):
+    # Duas chamadas ao mesmo tempo passam pela checagem antes de qualquer uma gravar.
+    from src.competition.infrastructure.sqlalchemy.league_repository import (
+        SqlAlchemyLeagueRepository,
+    )
+
+    client.post(f"/leagues/{season_id}/simulate", json={"seed": 1})
+    monkeypatch.setattr(SqlAlchemyLeagueRepository, "run_exists", lambda self, sid: False)
+    r = client.post(f"/leagues/{season_id}/simulate", json={"seed": 2})
+    assert r.status_code == 409
+
+
 def test_force_requires_admin_token(client, season_id, monkeypatch):
     monkeypatch.setattr(
         admin_router, "get_settings", lambda: Settings(admin_token="segredo", _env_file=None)
