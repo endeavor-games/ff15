@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 
 from scripts.etl_leaguepedia_stats.__main__ import TooManyDropped, _parse_args, run
 from src.performance.domain.entities import PlayerSeasonProfile
-from src.roster.domain.entities import Season
+from src.roster.domain.entities import Player, Season
 from tests.performance.infrastructure.etl.leaguepedia.test_stats import _FakeCargo, _games
 
 
@@ -20,6 +20,28 @@ def test_run_loads_one_annual_season_per_league(db_session, tmp_path):
     assert report.rows[("LPL", 2024)] == 60
     assert report.dropped[("LPL", 2024)] == 0 and report.short_seasons == 0
     assert report.load.inserted["player_seasons"] == _count(db_session) == 10
+
+
+class _RedirectCargo(_FakeCargo):
+    def query(self, tables, fields, *, where=None, order_by=None, join_on=None):
+        if tables == "PlayerRedirects":
+            self.wheres.append(where)
+            return [{"AllName": "Zeka (Kim Geon-woo)", "OverviewPage": "Zeka (Kim Geon-woo)"}]
+        return super().query(tables, fields, where=where, order_by=order_by, join_on=join_on)
+
+
+@pytest.mark.db
+def test_spellings_of_one_link_become_one_player(db_session, tmp_path):
+    rows = _games(6)
+    for i, rec in enumerate(r for r in rows if r["Link"] == "Knight (Zhuo Ding)"):
+        rec["Link"] = ("ZEKA" if i % 2 else "zeka") + " (Kim Geon-woo)"
+    client = _RedirectCargo(rows=rows)
+    run(db_session, client, tmp_path, ["LPL"], [2024])
+    handles = db_session.scalars(select(Player.handle)).all()
+    assert _count(db_session) == len(handles) == 10
+    assert "Zeka" in handles
+    assert "Meiko" in handles  # fora do mapa: o Link fica como está
+    assert sum("PlayerRedirects" in w for w in client.wheres) == 1  # uma busca só
 
 
 @pytest.mark.db

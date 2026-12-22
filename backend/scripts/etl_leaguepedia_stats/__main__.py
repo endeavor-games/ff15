@@ -16,11 +16,13 @@ from sqlalchemy.orm import Session
 from src.performance.domain.etl import aggregate
 from src.performance.infrastructure.etl.identity import ExternalIdentityResolver
 from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
+from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
 from src.performance.infrastructure.etl.leaguepedia.stats import (
     LEAGUES,
     MAX_DROPPED,
     fetch_scoreboards,
     keep_full_seasons,
+    page_title,
     scoreboard_to_rows,
 )
 from src.performance.infrastructure.etl.oracles_elixir.loader import (
@@ -56,17 +58,23 @@ def run(
     leagues: list[str], years: list[int],
 ) -> StatsReport:
     """Grava na sessão sem commitar."""
+    raws = {
+        (league, year): fetch_scoreboards(client, cache_dir, league, year)
+        for league in leagues for year in years
+    }
+    # a súmula guarda o nick como foi digitado (outra caixa, nome antigo): vale a página atual
+    links = {page_title(r.get("Link") or "") for raw in raws.values() for r in raw} - {""}
+    pages = fetch_redirect_map(client, sorted(links))
     converted = {}
     dropped = {}
     # confere todas as ligas e anos antes de gravar a primeira
-    for league in leagues:
-        for year in years:
-            raw = fetch_scoreboards(client, cache_dir, league, year)
-            rows, lost = scoreboard_to_rows(raw, league, year)
-            if raw and lost / len(raw) > MAX_DROPPED:
-                raise TooManyDropped(league, year, lost / len(raw))
-            converted[(league, year)] = rows
-            dropped[(league, year)] = lost
+    for (league, year), raw in raws.items():
+        raw = [{**r, "Link": pages.get((r.get("Link") or "").lower(), r.get("Link"))} for r in raw]
+        rows, lost = scoreboard_to_rows(raw, league, year)
+        if raw and lost / len(raw) > MAX_DROPPED:
+            raise TooManyDropped(league, year, lost / len(raw))
+        converted[(league, year)] = rows
+        dropped[(league, year)] = lost
 
     loader = OracleElixirLoader(
         session, ExternalIdentityResolver(session), source=DataSource.LEAGUEPEDIA
