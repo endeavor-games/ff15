@@ -6,10 +6,12 @@ from __future__ import annotations
 
 import re
 
+from src.performance.infrastructure.etl.leaguepedia.stats import ANNUAL_SPLIT, LEAGUES
+
 _AWARD_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(r"\b(?:finals?|playoffs?)\s+mvp\b", re.IGNORECASE), "FINALS_MVP"),
-    (re.compile(r"\b(?:regular\s+season\s+mvp|split\s+mvp|player\s+of\s+the\s+split|^mvp$)\b", re.IGNORECASE), "SPLIT_MVP"),
-    (re.compile(r"\b(?:1st\s+all-pro|all-pro\s+1st)\b", re.IGNORECASE), "ALL_PRO_1ST"),
+    (re.compile(r"\b(?:regular\s+season\s+mvp|split\s+mvp|player\s+of\s+the\s+split|^mvp$|^most\s+valuable\s+player$)\b", re.IGNORECASE), "SPLIT_MVP"),
+    (re.compile(r"\b(?:1st\s+all-pro|all-pro\s+1st|^all[- ]pro\s+team$)\b", re.IGNORECASE), "ALL_PRO_1ST"),
     (re.compile(r"\b(?:2nd\s+all-pro|all-pro\s+2nd)\b", re.IGNORECASE), "ALL_PRO_2ND"),
     (re.compile(r"\b(?:3rd\s+all-pro|all-pro\s+3rd)\b", re.IGNORECASE), "ALL_PRO_3RD"),
     (re.compile(r"\b(?:rookie\s+of\s+the\s+split|outstanding\s+rookie)\b", re.IGNORECASE), "ROOKIE_OF_SPLIT"),
@@ -22,10 +24,10 @@ _PLAYOFF_PATTERNS: list[re.Pattern] = [
 ]
 
 
-def parse_award_code(description: str | None) -> str | None:
-    if not description:
+def parse_award_code(display: str | None) -> str | None:
+    if not display:
         return None
-    cleaned = description.strip()
+    cleaned = display.strip()
     for pattern, code in _AWARD_PATTERNS:
         if pattern.search(cleaned):
             return code
@@ -47,7 +49,13 @@ def match_tournament_to_season(
     normalized = event_or_page.replace("/", " ").strip()
 
     for (league, year, split), season_id in seasons_lookup.items():
-        if league.lower() in normalized.lower() and str(year) in normalized:
+        if split == ANNUAL_SPLIT:
+            # qualquer split, mas o torneio tem que começar por "<liga> <ano>":
+            # só "contém" pegaria LCK CL e Academy
+            names = "|".join(map(re.escape, LEAGUES.get(league, (league,))))
+            if re.match(rf"(?:{names}) {year}\b", normalized, re.IGNORECASE):
+                return season_id
+        elif league.lower() in normalized.lower() and str(year) in normalized:
             # Checa correspondência do split
             split_cleaned = split.replace("Season", "").strip().lower()
             if split_cleaned in normalized.lower():

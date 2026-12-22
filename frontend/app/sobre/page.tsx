@@ -15,8 +15,8 @@ export default function SobrePage() {
         <h2>Jogadores e times</h2>
         <p>
           Os jogadores, as equipes e as escalações são reais, das temporadas de 2023 a 2025 da LCK, LPL, LEC, LCS e
-          CBLOL. As estatísticas de cada temporada ainda são estimadas a partir do perfil do jogador, e não copiadas
-          das partidas oficiais.
+          CBLOL. As estatísticas de cada temporada vêm das partidas oficiais, pelas súmulas do Leaguepedia (CC BY-SA
+          3.0).
         </p>
       </section>
       <section>

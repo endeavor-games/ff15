@@ -120,3 +120,28 @@ def test_players_query_uses_in_clause_with_resolved_pages():
     svc = _svc(client, _FakeLoader(), redirect_map={"faker": "Faker"})
     svc.sync([(7, "Faker")])
     assert 'OverviewPage IN ("Faker")' in client.where_seen[0]
+
+
+def test_bio_uses_the_page_saved_by_the_stats_import():
+    client = _FakeClient([{"OverviewPage": "Envy (Bruno Farias)", "Country": "Brazil"}])
+    loader = _FakeLoader()
+    svc = LeaguepediaBioService(
+        client, {"envy": "Envy (Santeri)"}, {"envy": "Envy (Santeri)"}, loader,
+        pages={5: "Envy (Bruno Farias)"},
+    )
+
+    report = svc.sync([(5, "Envy")])
+
+    assert report.matched == 1
+    assert loader.applied[0][2] == "Envy (Bruno Farias)"
+    assert "Santeri" not in client.where_seen[0]
+
+
+def test_override_by_player_id_beats_the_saved_page():
+    client = _FakeClient([{"OverviewPage": "Manual"}])
+    loader = _FakeLoader()
+    svc = LeaguepediaBioService(client, {}, {"5": "Manual"}, loader, pages={5: "Saved"})
+
+    svc.sync([(5, "Envy")])
+
+    assert loader.applied[0][2] == "Manual"

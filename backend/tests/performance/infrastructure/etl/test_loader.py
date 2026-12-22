@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,12 @@ from src.performance.domain.entities import (
     PlayerChampionPoolPro,
     PlayerSeasonProfile,
 )
-from src.performance.domain.etl import aggregate
+from src.performance.domain.etl import (
+    AggregateResult,
+    PlayerSeasonAgg,
+    SeasonBounds,
+    aggregate,
+)
 from src.performance.infrastructure.etl.identity import ExternalIdentityResolver
 from src.performance.infrastructure.etl.oracles_elixir.config import OEConfig
 from src.performance.infrastructure.etl.oracles_elixir.loader import OracleElixirLoader
@@ -165,3 +171,100 @@ def test_lck_team_from_etl_gets_lck_factor_and_ceiling(db_session, tmp_path):
 
     assert res.league_factor == 1.05
     assert res.overall == 99.0
+
+
+def test_rerun_keeps_the_player_season_id(db_session, tmp_path):
+    """Run do Manager e cache de overall apontam para o id da temporada: a 2ª passada não pode trocá-lo."""
+    _load_fixture(db_session, tmp_path)
+    ids = set(db_session.scalars(select(PlayerSeasonProfile.id)))
+
+    _load_fixture(db_session, tmp_path)
+    assert set(db_session.scalars(select(PlayerSeasonProfile.id))) == ids
+
+
+def _agg(playerid, playername, teamname, league):
+    return PlayerSeasonAgg(
+        playerid=playerid, playername=playername, teamid=teamname, teamname=teamname,
+        league=league, year=2024, split="Ano", role=Role.MID, games_played=10,
+        kda=4.0, cs_per_min=8.5, gold_share=0.24, damage_share=0.27,
+        kill_participation=0.65, vision_score_per_min=1.2, consistency_score=60.0,
+        champ_pool=(),
+    )
+
+
+def _bounds(league):
+    return SeasonBounds(
+        league=league, year=2024, split="Ano", patch_start="14.01",
+        patch_end="14.20", start_date=date(2024, 1, 15), end_date=date(2024, 9, 1),
+    )
+
+
+def _load_leaguepedia(db_session, agg):
+    OracleElixirLoader(
+        db_session, ExternalIdentityResolver(db_session), source=DataSource.LEAGUEPEDIA
+    ).load(agg)
+
+
+_TWO_ENVYS = AggregateResult(
+    player_seasons=(
+        _agg("Envy (Bruno Farias)", "Envy", "paiN Gaming", "CBLOL"),
+        _agg("Envy (Santeri Sillanpää)", "Envy", "Fnatic", "LEC"),
+    ),
+    seasons=(_bounds("CBLOL"), _bounds("LEC")),
+)
+
+
+def test_loader_writes_with_the_given_source_and_site_league_names(db_session):
+    agg = AggregateResult(
+        player_seasons=(_agg("Faker", "Faker", "T1", "LCS"),), seasons=(_bounds("LCS"),)
+    )
+    _load_leaguepedia(db_session, agg)
+
+    assert db_session.scalar(select(PlayerSeasonProfile)).source == DataSource.LEAGUEPEDIA
+    assert db_session.scalar(select(Region.code)) == "NA"
+    assert db_session.scalar(select(League.name)) == "LCS"
+    assert set(db_session.scalars(select(ExternalIdentity.source))) == {DataSource.LEAGUEPEDIA}
+
+
+def test_two_people_with_the_same_nick_get_the_page_name_not_a_number(db_session):
+    # a 2ª passada não pode trocar o nick do segundo nem juntar os dois
+    for _ in range(2):
+        _load_leaguepedia(db_session, _TWO_ENVYS)
+        assert set(db_session.scalars(select(Player.handle))) == {
+            "Envy", "Envy (Santeri Sillanpää)"
+        }
+
+
+def test_two_nicks_survive_lost_external_identity(db_session):
+    _load_leaguepedia(db_session, _TWO_ENVYS)
+    before = set(db_session.scalars(select(PlayerSeasonProfile.id)))
+    db_session.execute(delete(ExternalIdentity))
+
+    _load_leaguepedia(db_session, _TWO_ENVYS)
+    assert _count(db_session, Player) == 2
+    assert set(db_session.scalars(select(PlayerSeasonProfile.id))) == before
+
+
+def test_bare_nick_belongs_to_the_plain_page_even_when_loaded_later(db_session):
+    suffixed = AggregateResult(
+        player_seasons=(_agg("Envy (Santeri Sillanpää)", "Envy", "Fnatic", "LEC"),),
+        seasons=(_bounds("LEC"),),
+    )
+    plain = AggregateResult(
+        player_seasons=(_agg("Envy", "Envy", "paiN Gaming", "CBLOL"),),
+        seasons=(_bounds("CBLOL"),),
+    )
+    # uma carga por liga; a repetição não pode trocar os nicks de volta
+    for agg in (suffixed, plain, suffixed, plain):
+        _load_leaguepedia(db_session, agg)
+
+    handles = dict(db_session.execute(
+        select(ExternalIdentity.external_id, Player.handle)
+        .join(Player, Player.id == ExternalIdentity.entity_id)
+        .where(ExternalIdentity.entity_type == "player")
+    ).all())
+    assert handles == {
+        "Envy": "Envy",
+        "Envy (Santeri Sillanpää)": "Envy (Santeri Sillanpää)",
+    }
+    assert _count(db_session, Player) == 2

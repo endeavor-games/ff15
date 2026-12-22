@@ -43,16 +43,20 @@ class LeaguepediaBioService:
         redirect_map: dict[str, str],
         overrides: dict[str, str],
         loader: _Loader,
+        pages: dict[int, str] | None = None,
     ) -> None:
         self._client = client
         self._redirect_map = redirect_map
         self._overrides = overrides
         self._loader = loader
+        # player_id -> página gravada pela importação de estatísticas (o Link exato)
+        self._pages = pages or {}
 
     def _resolve_page(self, player_id: int, handle: str) -> str | None:
         key = handle.strip().lower()
         return (
             self._overrides.get(str(player_id))
+            or self._pages.get(player_id)
             or self._overrides.get(key)
             or self._redirect_map.get(key)
         )

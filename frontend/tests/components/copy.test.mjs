@@ -18,3 +18,12 @@ test("as telas não voltam a ter selos, setas, brilho, emoji nem frases antigas"
     );
   assert.deepEqual(found, []);
 });
+
+test("o texto não diz que as estatísticas são estimadas", () => {
+  const found = fs
+    .readdirSync("app", { recursive: true })
+    .map((f) => `app/${f}`.replaceAll("\\", "/"))
+    .filter((f) => f.endsWith(".tsx"))
+    .filter((f) => /estimad/i.test(fs.readFileSync(f, "utf-8")));
+  assert.deepEqual(found, []);
+});

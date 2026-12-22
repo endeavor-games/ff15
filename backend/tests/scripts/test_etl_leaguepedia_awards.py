@@ -19,11 +19,12 @@ class _MockCargoClient:
 
     def query(self, tables: str, fields: str, *, where: str | None = None, order_by: str | None = None) -> list[dict]:
         if tables == "PlayerRedirects":
-            return [{"AllName": "Faker", "OverviewPage": "Faker"}]
+            assert where == 'PlayerRedirects.AllName IN ("OldFaker")'  # só quem não casou
+            return [{"AllName": "OldFaker", "OverviewPage": "Faker"}]
         if tables == "IndividualAchievements":
-            return [{"Player": "Faker", "OverviewPage": "LCK 2024 Spring Season", "Description": "All-Pro 1st Team"}]
+            return [{"Player": "OldFaker", "OverviewPage": "LCK 2024 Spring Season", "Display": "All-Pro 1st Team"}]
         if tables == "TournamentResults":
-            return [{"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place_Number": "1"}]
+            return [{"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place Number": "1"}]
         return []
 
 

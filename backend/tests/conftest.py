@@ -19,6 +19,11 @@ def _pg_available() -> bool:
 
 PG_AVAILABLE = _pg_available()
 
+
+def _is_test_database(name: str | None) -> bool:
+    """O `_db_baseline` esvazia o banco: só vale para um que tenha "test" no nome."""
+    return "test" in (name or "")
+
 _SKIP_REASON = (
     "PostgreSQL indisponível. Rode: docker compose up -d db "
     "&& (cd backend && python -m alembic upgrade head)"
@@ -75,6 +80,13 @@ def _db_baseline(request) -> None:
         return
     if not any("db" in item.keywords for item in request.session.items):
         return
+    if not _is_test_database(engine.url.database):
+        pytest.exit(
+            f'O banco "{engine.url.database}" não tem "test" no nome e os testes o '
+            "esvaziariam. Defina DATABASE_URL apontando para um banco de testes "
+            "(ex.: postgresql://ff15:ff15@localhost:5432/ff15_test).",
+            returncode=1,
+        )
 
     from alembic.config import Config
 
