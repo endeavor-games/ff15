@@ -107,7 +107,6 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
     document.addEventListener("visibilitychange", onVisibility);
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
       const s = scene.current!;
       const real = last === null ? 0 : Math.min(LONGEST_FRAME, (now - last) / 1000);
       last = now;
@@ -131,7 +130,9 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
         shown = s.announcement;
         setBanner(shown?.kind === "nexus" ? null : shown);
       }
+      // No fim a cena para de mudar: o último quadro fica e o laço acaba.
       if (t.current >= script.duration) setEnded(true);
+      else raf = requestAnimationFrame(frame);
     };
 
     const paint = (s: Scene) => {
