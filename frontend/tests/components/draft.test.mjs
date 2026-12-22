@@ -23,3 +23,15 @@ test("nenhum movimento se repete sozinho", () => {
 test("o seu time é azul", () => {
   for (const css of [draftCss, boardCss]) assert.doesNotMatch(css, /#0ac8b9/i);
 });
+
+test("a escolha vai à API antes da carta voar", () => {
+  // onPick é chamado no mesmo clique; a animação não fica no caminho
+  assert.match(draft, /onPick\(card\.player_season_id\);[\s\S]{0,200}fly\(/);
+});
+test("o time completo conta a nota só quando ela existe", () => {
+  assert.match(draft, /countUp\(/);
+  assert.match(draft, /displayRating\(/); // às cegas continua "?"
+});
+test("o mapa marca cada posição para a carta achar o destino", () => {
+  assert.match(read("components/manager/RiftBoard.tsx"), /data-spot=\{role\}/);
+});

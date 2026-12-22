@@ -19,7 +19,7 @@ export function RiftBoard({ slots, aimedRole }: RiftBoardProps) {
         const { x, y } = ROLE_INFO[role];
         const state = picked ? styles.filled : role === aimedRole ? styles.aimed : "";
         return (
-          <div key={role} className={`${styles.spot} ${state}`} style={{ left: `${x}%`, top: `${y}%` }}>
+          <div key={role} data-spot={role} className={`${styles.spot} ${state}`} style={{ left: `${x}%`, top: `${y}%` }}>
             {picked ? (
               <>
                 <PlayerPhoto
