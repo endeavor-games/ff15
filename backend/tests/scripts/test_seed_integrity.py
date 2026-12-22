@@ -61,3 +61,23 @@ def test_database_all_card_overalls_belong_to_real_players(seeded_db):
         assert not re.search(r"-(TOP|JUNGLE|MID|ADC|SUPPORT)-", handle)
         assert country is not None
         assert 0.0 <= overall <= 100.0
+
+
+def test_each_real_player_has_one_handle_spelling_in_the_seed():
+    """CarioK e Cariok viravam dois jogadores: o seed casa o nick letra por letra."""
+    from scripts.seed import real_data
+
+    handles: dict[str, set[str]] = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            if "handle" in node:
+                handles.setdefault(node["handle"].casefold(), set()).add(node["handle"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list | tuple):
+            for v in node:
+                walk(v)
+
+    walk([real_data.REAL_ROSTERS, real_data.REAL_ROSTERS_BY_YEAR, real_data.REAL_FREE_AGENTS])
+    assert {k: v for k, v in handles.items() if len(v) > 1} == {}
