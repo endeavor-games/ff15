@@ -1,6 +1,6 @@
 """Upsert de um AggregateResult nas 9 tabelas alvo. Não commita.
 
-- player/team/champion resolvidos por external_identity (nomes mutam no OE).
+- player/team/champion resolvidos por external_identity (nomes mutam na fonte).
 - region/league/season/team_season por chave natural.
 - player_seasons + champ pool: DELETE do recorte + re-INSERT (idempotente).
 """
@@ -23,11 +23,13 @@ from src.performance.infrastructure.etl.oracles_elixir.champion_class import (
     CHAMPION_CLASS,
     get_class,
 )
-from src.performance.infrastructure.etl.oracles_elixir.league_map import region_for
+from src.performance.infrastructure.etl.oracles_elixir.league_map import (
+    canonical_league,
+    region_for,
+)
 from src.roster.domain.entities import League, Player, Region, Season, Team, TeamSeason
+from src.shared_kernel.identity import ExternalIdentity
 from src.shared_kernel.value_objects import DataSource
-
-_SOURCE = DataSource.ORACLES_ELIXIR
 
 
 @dataclass
@@ -60,9 +62,15 @@ def _clamp4(x: float) -> float:
 
 
 class OracleElixirLoader:
-    def __init__(self, session: Session, resolver: ExternalIdentityResolver) -> None:
+    def __init__(
+        self,
+        session: Session,
+        resolver: ExternalIdentityResolver,
+        source: DataSource = DataSource.ORACLES_ELIXIR,
+    ) -> None:
         self._s = session
         self._resolver = resolver
+        self._source = source
         self._region_id: dict[str, int] = {}      # league canônica -> region_id
         self._league_id: dict[str, int] = {}      # league canônica -> league_id
         self._season_id: dict[tuple[str, int, str], int] = {}
@@ -74,7 +82,7 @@ class OracleElixirLoader:
     def _get_region_id(self, league: str) -> int:
         if league in self._region_id:
             return self._region_id[league]
-        code, name = region_for(league)
+        code, name = region_for(canonical_league(league))
         rid = self._s.scalar(select(Region.id).where(Region.code == code))
         if rid is None:
             r = Region(name=name, code=code)
@@ -157,7 +165,7 @@ class OracleElixirLoader:
             self._report.bump("teams")
             return obj.id
 
-        return self._resolver.resolve(_SOURCE, teamid, "team", _create)
+        return self._resolver.resolve(self._source, teamid, "team", _create)
 
     def _get_team_season_id(self, team_id: int, season_id: int) -> int:
         key = (team_id, season_id)
@@ -177,7 +185,10 @@ class OracleElixirLoader:
         self._team_season_id[key] = tsid
         return tsid
 
-    def _free_handle(self, wanted: str, exclude_id: int | None) -> str:
+    def _free_handle(
+        self, wanted: str, exclude_id: int | None, alt: str | None = None
+    ) -> str:
+        """`wanted`; se for de outra pessoa, `alt`; só então sufixo numérico."""
         handle = wanted
         n = 2
         while True:
@@ -186,18 +197,42 @@ class OracleElixirLoader:
             )
             if clash is None or clash == exclude_id:
                 return handle
+            if alt is not None:
+                handle, alt = alt, None
+                continue
             handle = f"{wanted}{n}"
             n += 1
 
-    def _get_player_id(self, agg: PlayerSeasonAgg, region_id: int) -> int:
-        def _create() -> int:
-            existing = self._s.scalar(
-                select(Player.id).where(Player.handle == agg.playername)
+    def _adoptable_player(self, handle: str, alt: str | None) -> int | None:
+        """Jogador já cadastrado que pode ser este (external_identity perdida)."""
+        if alt is None:
+            return self._s.scalar(select(Player.id).where(Player.handle == handle))
+        # nick repetido entre pessoas: o nome da página vem primeiro, e quem já
+        # tem outro id externo desta fonte é outra pessoa
+        claimed = select(ExternalIdentity.entity_id).where(
+            ExternalIdentity.source == self._source,
+            ExternalIdentity.entity_type == "player",
+        )
+        for h in (alt, handle):
+            pid = self._s.scalar(
+                select(Player.id).where(Player.handle == h, Player.id.not_in(claimed))
             )
+            if pid is not None:
+                return pid
+        return None
+
+    def _get_player_id(self, agg: PlayerSeasonAgg, region_id: int) -> int:
+        # na Oracle's Elixir o playerid é um id ("oe:player:..."), não serve de nick
+        alt = None
+        if self._source != DataSource.ORACLES_ELIXIR and agg.playerid != agg.playername:
+            alt = agg.playerid
+
+        def _create() -> int:
+            existing = self._adoptable_player(agg.playername, alt)
             if existing is not None:
                 return existing
             obj = Player(
-                handle=self._free_handle(agg.playername, None),
+                handle=self._free_handle(agg.playername, None, alt),
                 real_name=None, country=None, home_region_id=region_id,
                 birth_year=None, primary_role=agg.role, debut_year=None,
             )
@@ -206,10 +241,10 @@ class OracleElixirLoader:
             self._report.bump("players")
             return obj.id
 
-        pid = self._resolver.resolve(_SOURCE, agg.playerid, "player", _create)
+        pid = self._resolver.resolve(self._source, agg.playerid, "player", _create)
         current = self._s.get(Player, pid)
         if current is not None and current.handle != agg.playername:
-            current.handle = self._free_handle(agg.playername, exclude_id=pid)
+            current.handle = self._free_handle(agg.playername, pid, alt)
         return pid
 
     def _get_champion_id(self, name: str) -> int:
@@ -226,7 +261,7 @@ class OracleElixirLoader:
             self._report.bump("champions")
             return obj.id
 
-        return self._resolver.resolve(_SOURCE, name, "champion", _create)
+        return self._resolver.resolve(self._source, name, "champion", _create)
 
     # --- player_seasons + champ pool ------------------------------------
 
@@ -262,7 +297,7 @@ class OracleElixirLoader:
         ps.damage_share = _clamp4(agg.damage_share)
         ps.vision_score_per_min = _round(agg.vision_score_per_min, 2)
         ps.consistency_score = _round(agg.consistency_score, 2)
-        ps.source = _SOURCE
+        ps.source = self._source
         self._s.flush()
         (self._report.bump_updated if rewrite else self._report.bump)("player_seasons")
 
