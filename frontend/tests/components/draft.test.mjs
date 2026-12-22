@@ -48,3 +48,33 @@ test("o início entrega as três cartas com o atraso de entrada", () => {
   assert.match(read("components/HomeCards.tsx"), /dealt=\{on \? dealDelay\(i\) : undefined\}/);
   assert.match(read("app/page.tsx"), /HomeCards/);
 });
+
+test("a cópia que voa mostra a frente parada, sem virar de novo", () => {
+  assert.match(draft, /cloneNode\(true\)[\s\S]{0,300}\[data-back\][\s\S]{0,80}remove\(\)/);
+  assert.match(draft, /style\.animation = "none"/);
+});
+test("a carta escolhida também some da mão enquanto a cópia voa", () => {
+  assert.doesNotMatch(draft, /if \(other !== li\)/);
+});
+test("desligar os efeitos para o voo", () => {
+  assert.match(draft, /if \(on\) return;[^}]*flying\.current\?\.anim\?\.cancel\(\)/);
+});
+test("os links da rodada não grudam", () => {
+  assert.match(draft, /flex flex-wrap gap-x-6">\s*<button[^>]*onClick=\{onLeave\}>\s*Sair do draft\s*<\/button>\s*<EffectsToggle/);
+});
+test("o verso da carta é span, que pode ficar dentro do botão", () => {
+  assert.match(card, /<span data-back/);
+  assert.doesNotMatch(card, /<div data-back/);
+});
+test("o início esconde as cartas até hidratar, sem piscar", () => {
+  const home = read("components/HomeCards.tsx");
+  assert.match(home, /useSyncExternalStore\(/);
+  assert.match(home, /style=\{hydrated \? undefined : \{ visibility: "hidden" \}\}/);
+  assert.match(home, /max-sm:last:hidden/);
+});
+test("a chave de efeitos funciona sem armazenamento", () => {
+  const hook = read("components/useEffectsOn.ts");
+  assert.match(hook, /let memo: boolean \| null = null/);
+  assert.match(hook, /memo \?\? readEffects\(/);
+  assert.match(hook, /memo = value/);
+});

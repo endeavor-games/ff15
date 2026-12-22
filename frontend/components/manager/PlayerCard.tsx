@@ -54,10 +54,10 @@ export function PlayerCard({ card, onPick, onAim, disabled, dealt }: PlayerCardP
     ) : (
       <>
         {/* O verso é só a moldura cega: nada da carta aparece antes de virar. */}
-        <div data-back aria-hidden="true" className={styles.back} style={{ animationDelay: `${dealt}ms` }}>
+        <span data-back aria-hidden="true" className={styles.back} style={{ animationDelay: `${dealt}ms` }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- já em WebP no tamanho de uso */}
           <img src={`/img/frames/${getRankedTier(null).frame}.webp`} alt="" className={styles.frame} />
-        </div>
+        </span>
         <span className={styles.front} style={{ animationDelay: `${dealt + FLIP / 2}ms` }}>
           {face}
         </span>

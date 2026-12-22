@@ -64,12 +64,12 @@ export function DraftScreen({
   const picked = run.slots.map((s) => s.picked).filter((c): c is Card => c !== null);
   const complete = picked.length === run.slots.length;
 
-  // Clone só visual da carta escolhida voa até a posição; a carta de verdade fica na mão.
+  // Clone só visual da carta escolhida voa até a posição; a mão inteira some, a escolhida também.
   const fly = (li: HTMLElement | null, role: Role) => {
     const card = li?.firstElementChild;
     if (!on || !li || !(card instanceof HTMLElement)) return;
     hand.current?.querySelectorAll("li").forEach((other) => {
-      if (other !== li) void play(other, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 24px" }], { duration: 200 }, on);
+      void play(other, [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: "0 24px" }], { duration: 200 }, on);
     });
     const from = card.getBoundingClientRect();
     const spot = root.current?.querySelector<HTMLElement>(`[data-spot="${role}"]`);
@@ -79,6 +79,9 @@ export function DraftScreen({
     const to = dest.getBoundingClientRect();
     const clone = card.cloneNode(true) as HTMLElement;
     clone.setAttribute("aria-hidden", "true");
+    // A cópia mostra a frente parada: sem verso e sem a virada da entrada.
+    clone.querySelector("[data-back]")?.remove();
+    [clone, ...clone.querySelectorAll<HTMLElement>("*")].forEach((el) => (el.style.animation = "none"));
     Object.assign(clone.style, {
       position: "fixed", margin: "0", zIndex: "50", pointerEvents: "none", transformOrigin: "center",
       left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`,
@@ -153,6 +156,7 @@ export function DraftScreen({
   useEffect(() => {
     if (on) return;
     cancelAnimationFrame(raf.current);
+    flying.current?.anim?.cancel();
     setElapsed(null);
   }, [on]);
 
@@ -253,10 +257,12 @@ export function DraftScreen({
                 Trocar cartas
               </Button>
               <small>{rerollText(run.rerolls_remaining)}</small>
-              <button type="button" className="text-link" onClick={onLeave}>
-                Sair do draft
-              </button>
-              <EffectsToggle />
+              <div className="flex flex-wrap gap-x-6">
+                <button type="button" className="text-link" onClick={onLeave}>
+                  Sair do draft
+                </button>
+                <EffectsToggle />
+              </div>
             </>
           )}
         </section>
