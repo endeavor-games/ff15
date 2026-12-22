@@ -60,6 +60,7 @@ Rotas do Frontend:
 Visual do frontend: spec em `docs/superpowers/specs/2026-12-21-redesign-visual-design.md`. Sem selos, setas, brilho, emoji nem "OVR" fora do admin (`tests/components/copy.test.mjs` confere).
 - Bordas das cartas (`public/img/frames/0.webp` a `9.webp`): geradas por `node docs/mockups/direcao-visual/bordas.cjs`.
 - Partida ao vivo: `components/live/` (`LiveMatch`, desenho em `draw.ts`) sobre três módulos sem React nem DOM: `lib/live.ts` (lances em placar por instante), `lib/scene.ts` (movimento, câmera e efeitos) e `lib/arena.ts` (imagem do mapa e posições, num lugar só para poder trocar o mapa). `lib/effects.ts` guarda a escolha de efeitos (`ff15_effects` no navegador; segue "reduzir movimento" do sistema até a pessoa escolher). No Mundial, a rodada nova só aparece quando a partida termina.
+- Movimento: os cálculos (entrada em sequência, contagem, reordenação) ficam em `lib/motion.ts`; a escolha `ff15_effects` vale para o site inteiro (draft, Mundial, Ligas, início e partida ao vivo) e `EffectsToggle` troca.
 - Foto de jogador: imagem WebP em `public/fotos`, uma linha em `lib/photos.ts` e o crédito completo (aparece sozinho em `/creditos`). Só entra foto cuja página de origem diz quem é a pessoa. Sem foto, a carta usa a do jogador anônimo.
 
 ## Arquitetura
