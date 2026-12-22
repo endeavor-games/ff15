@@ -5,9 +5,9 @@
  */
 import type { Role } from "@/lib/types";
 import {
-  BARON, BASE, DRAGON, HOME, JUNGLE_ROUTE, NEXUS, PLACES, RIVER, TOWERS, type Point,
+  BARON, BASE, DRAGON, HOME, INHIBITORS, JUNGLE_ROUTE, NEXUS, NEXUS_TOWERS, PLACES, RIVER, TOWERS, type Point,
 } from "./arena.ts";
-import { ROLES, other, type Beat, type Script, type SideId } from "./live.ts";
+import { ROLES, minuteAt, other, type Beat, type Script, type SideId } from "./live.ts";
 
 export interface ScenePlayer {
   side: SideId;
@@ -40,8 +40,10 @@ export interface Scene {
   t: number;
   players: ScenePlayer[];
   camera: { x: number; y: number; zoom: number };
-  /** Torres derrubadas, como "a-mid-0": lado dono, rota e ordem. */
+  /** Torres derrubadas, como "a-mid-0": lado dono, rota (ou "base", as do Nexus) e ordem. */
   fallen: Set<string>;
+  /** Inibidores caídos agora, como "a-mid"; voltam 5 minutos de jogo depois. */
+  inhibitors: Set<string>;
   pit: "dragon" | "baron" | null;
   bolts: Bolt[];
   rings: Ring[];
@@ -78,15 +80,23 @@ const NEARBY: Record<string, Role[]> = {
   base: ROLES,
   dragon: ["JUNGLE", "MID", "SUPPORT"],
   baron: ROLES,
+  herald: ["JUNGLE", "TOP", "MID"],
+  elder: ROLES,
 };
+
+/** Objetivos de poço: quem vai, por onde e onde cai. */
+const PIT: Partial<Record<string, "dragon" | "baron">> = { dragon: "dragon", elder: "dragon", baron: "baron", herald: "baron" };
+const STRUCTURE = new Set(["tower", "inhibitor"]);
+/** Um inibidor volta depois disto, em minutos de jogo. */
+const INHIBITOR_BACK = 5;
 
 function participants(beat: Beat): Record<SideId, Set<Role>> {
   const e = beat.event;
   const late = e.minute >= 20 && e.kind === "fight";
   const nearby = late ? ROLES : e.kind === "fight" ? NEARBY[e.place] : NEARBY[e.kind] ?? [];
   const out = { a: new Set<Role>(), b: new Set<Role>() };
-  if (e.kind === "tower") ["MID", "ADC", "SUPPORT"].forEach((r) => out[e.side].add(r as Role));
-  if (e.kind === "fight" || e.kind === "dragon" || e.kind === "baron")
+  if (STRUCTURE.has(e.kind)) ["MID", "ADC", "SUPPORT"].forEach((r) => out[e.side].add(r as Role));
+  if (e.kind === "fight" || PIT[e.kind])
     for (const side of ["a", "b"] as const) nearby.forEach((r) => out[side].add(r));
   for (const k of e.kills) {
     out[k.side].add(k.killer);
@@ -127,7 +137,7 @@ function announcements(script: Script): Announcement[] {
   const dragons = new Set<SideId>();
   for (const beat of script.beats) {
     const e = beat.event;
-    if (!out.length && beat.killTimes.length)
+    if (!out.some((a) => a.kind === "firstKill") && beat.killTimes.length)
       out.push({ time: beat.killTimes[0], kind: "firstKill", side: e.kills[0].side, beat });
     if (e.kind === "dragon" && !dragons.has(e.side)) {
       dragons.add(e.side);
@@ -174,6 +184,7 @@ export function createScene(script: Script, effects: boolean): Scene {
     ),
     camera: { x: 50, y: 50, zoom: 1 },
     fallen: new Set(),
+    inhibitors: new Set(),
     pit: null,
     bolts: [],
     rings: [],
@@ -201,6 +212,7 @@ function indexTowers(script: Script): Map<Beat, number> {
   const count = new Map<string, number>();
   for (const b of script.beats) {
     if (b.event.kind !== "tower") continue;
+    // As do Nexus contam à parte, como "a-base".
     const id = `${other(b.event.side)}-${b.event.place}`;
     out.set(b, count.get(id) ?? 0);
     count.set(id, (count.get(id) ?? 0) + 1);
@@ -210,10 +222,13 @@ function indexTowers(script: Script): Map<Beat, number> {
 
 function placeOf(scene: Internal, beat: Beat): Point {
   const e = beat.event;
-  if (e.kind === "dragon") return DRAGON;
-  if (e.kind === "baron") return BARON;
+  const pit = PIT[e.kind];
+  if (pit) return pit === "dragon" ? DRAGON : BARON;
   if (e.kind === "nexus") return NEXUS[other(e.side)];
-  if (e.kind === "tower") return TOWERS[other(e.side)][e.place as Lane][scene._towers.get(beat) ?? 0];
+  if (e.kind === "inhibitor") return INHIBITORS[other(e.side)][e.place as Lane];
+  const n = scene._towers.get(beat) ?? 0;
+  if (e.kind === "tower" && e.place === "base") return NEXUS_TOWERS[other(e.side)][Math.min(n, 1)];
+  if (e.kind === "tower") return TOWERS[other(e.side)][e.place as Lane][Math.min(n, 2)];
   return PLACES[e.place];
 }
 
@@ -239,16 +254,16 @@ function target(scene: Internal, p: ScenePlayer, t: number): { x: number; y: num
     const [px, py] = placeOf(scene, beat);
     const group = [...who];
     const o = (group.indexOf(p.role) - (group.length - 1) / 2) * 8.4;
-    const attacking = e!.kind === "tower";
+    const attacking = STRUCTURE.has(e!.kind);
     let x = px - s * (attacking ? 3 : 6.2) + o * 0.72 + Math.sin(t * 6 + phase) * 1.1;
     let y = py + s * (attacking ? 3 : 6.2) + o * 0.72 + Math.cos(t * 5 + phase) * 1.1;
     let speed = 4.6;
-    if (t > beat.at && (e!.kind === "dragon" || e!.kind === "baron") && p.side !== e!.side) {
+    if (t > beat.at && PIT[e!.kind] && p.side !== e!.side) {
       // Quem perdeu o objetivo recua para a própria base.
       x -= s * 13;
       y += s * 13;
       speed = 3.4;
-    } else if ((e!.kind === "dragon" || e!.kind === "baron" || e!.place === "river") && Math.hypot(x - p.x, y - p.y) > 17) {
+    } else if ((PIT[e!.kind] || e!.place === "river") && Math.hypot(x - p.x, y - p.y) > 17) {
       // Longe do objetivo, o caminho é pelo rio, de curva em curva.
       const from = nearestRiver(p.x, p.y);
       const to = nearestRiver(x, y);
@@ -301,14 +316,12 @@ function tick(scene: Internal, t: number, dt: number) {
     });
     if (b.at > before && b.at <= t) {
       const e = b.event;
-      if (e.kind === "tower") {
-        const n = scene._towers.get(b) ?? 0;
-        scene.fallen.add(`${other(e.side)}-${e.place}-${n}`);
-        const [x, y] = TOWERS[other(e.side)][e.place as Lane][n];
-        burst(scene, x, y, "#d9c79a", 34, 16);
+      if (STRUCTURE.has(e.kind)) {
+        if (e.kind === "tower") scene.fallen.add(`${other(e.side)}-${e.place}-${scene._towers.get(b) ?? 0}`);
+        burst(scene, ...placeOf(scene, b), "#d9c79a", 34, 16);
       }
-      if (e.kind === "dragon") burst(scene, ...DRAGON, DRAGON_COLOR, 30, 26);
-      if (e.kind === "baron") burst(scene, ...BARON, BARON_COLOR, 46, 34);
+      if (PIT[e.kind] === "dragon") burst(scene, ...DRAGON, DRAGON_COLOR, 30, 26);
+      if (PIT[e.kind] === "baron") burst(scene, ...BARON, BARON_COLOR, 46, 34);
       if (e.kind === "nexus") {
         const [x, y] = NEXUS[other(e.side)];
         burst(scene, x, y, COLOR[other(e.side)], 110, 90);
@@ -317,7 +330,13 @@ function tick(scene: Internal, t: number, dt: number) {
       }
     }
   }
-  scene.pit = beat && (beat.event.kind === "dragon" || beat.event.kind === "baron") && t < beat.at ? beat.event.kind : null;
+  scene.pit = beat && t < beat.at ? PIT[beat.event.kind] ?? null : null;
+  const minute = minuteAt(script, t);
+  scene.inhibitors = new Set(
+    script.beats
+      .filter((b) => b.event.kind === "inhibitor" && b.at <= t && minute < b.event.minute + INHIBITOR_BACK)
+      .map((b) => `${other(b.event.side)}-${b.event.place}`),
+  );
   scene.gold = goldAt(script, t);
 
   for (const p of scene.players) {
@@ -360,7 +379,7 @@ function tick(scene: Internal, t: number, dt: number) {
     const [x, y] = placeOf(scene, beat);
     const big = beat.event.kills.length > 3 || kind === "baron";
     if (kind === "nexus") goal = t < beat.at + 0.4 ? { x, y, zoom: 1.5 } : goal;
-    else if (t < beat.end) goal = { x, y, zoom: kind === "fight" ? (big ? 1.42 : 1.22) : kind === "tower" ? 1.2 : 1.25 };
+    else if (t < beat.end) goal = { x, y, zoom: kind === "fight" ? (big ? 1.42 : 1.22) : STRUCTURE.has(kind) ? 1.2 : 1.25 };
   }
   const q = 1 - Math.exp(-dt * 3.4);
   scene.camera = {

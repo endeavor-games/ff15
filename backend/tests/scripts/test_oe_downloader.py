@@ -11,7 +11,7 @@ def test_get_target_csv_path():
 
 def test_get_download_url():
     url = get_download_url(2025)
-    assert url == "https://oracleselixir-downloadable-match-data.s3-us-west-2.amazonaws.com/2025_LoL_esports_match_data_from_OraclesElixir.csv"
+    assert url == "https://drive.usercontent.google.com/download?id=1v6LRphp2kYciU4SXp0PCjEMuev1bDejc&export=download&confirm=t"
 
 
 def test_download_csv_skips_if_exists(tmp_path):

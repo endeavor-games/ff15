@@ -18,7 +18,8 @@ export interface TimelineKill {
 
 export interface TimelineEvent {
   minute: number;
-  kind: "fight" | "dragon" | "baron" | "tower" | "nexus";
+  /** Torre com `place` "base" é uma das duas do Nexus; inibidor tem a rota em `place`. */
+  kind: "fight" | "dragon" | "baron" | "tower" | "nexus" | "inhibitor" | "herald" | "elder";
   /** Quem ganhou o lance. */
   side: "a" | "b";
   place: "top" | "mid" | "bot" | "river" | "base";

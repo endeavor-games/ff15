@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Button } from "@/components/Button";
 import { PlayerPhoto } from "@/components/manager/PlayerPhoto";
 import { MAP_SRC } from "@/lib/arena";
-import { readEffects, saveEffects } from "@/lib/effects";
+import EffectsToggle from "@/components/EffectsToggle";
+import { useEffectsOn } from "@/components/useEffectsOn";
 import { ROLES, buildScript, other, scoreAt, type LiveView, type Score, type SideId } from "@/lib/live";
 import { ROLE_INFO } from "@/lib/roles";
 import { createScene, stepScene, type Announcement, type Scene } from "@/lib/scene";
@@ -52,7 +53,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
   const [ended, setEnded] = useState(false);
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [effects, setEffects] = useState(true);
+  const [effects] = useEffectsOn();
   const [score, setScore] = useState<Score | null>(null);
   const [banner, setBanner] = useState<Announcement | null>(null);
 
@@ -77,7 +78,6 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
   useEffect(() => {
     // Sem rolar: o cabeçalho e o título da página ficam à vista.
     root.current?.focus({ preventScroll: true });
-    setEffects(readEffects(window.localStorage, matchMedia("(prefers-reduced-motion: reduce)").matches));
   }, []);
 
   useEffect(() => {
@@ -107,7 +107,6 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
     document.addEventListener("visibilitychange", onVisibility);
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
       const s = scene.current!;
       const real = last === null ? 0 : Math.min(LONGEST_FRAME, (now - last) / 1000);
       last = now;
@@ -131,7 +130,9 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
         shown = s.announcement;
         setBanner(shown?.kind === "nexus" ? null : shown);
       }
+      // No fim a cena para de mudar: o último quadro fica e o laço acaba.
       if (t.current >= script.duration) setEnded(true);
+      else raf = requestAnimationFrame(frame);
     };
 
     const paint = (s: Scene) => {
@@ -198,10 +199,6 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
     if (!s || t.current >= script.duration) return;
     stepScene(s, script.duration, script.duration - t.current);
     t.current = script.duration;
-  };
-  const toggleEffects = () => {
-    saveEffects(window.localStorage, !effects);
-    setEffects(!effects);
   };
   const nextGame = () => {
     if (last) return onFinish();
@@ -357,9 +354,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
               <button type="button" className="text-link" onClick={onFinish}>
                 Ver resultado
               </button>
-              <button type="button" className="text-link" onClick={toggleEffects}>
-                {effects ? "Reduzir efeitos" : "Ligar efeitos"}
-              </button>
+              <EffectsToggle />
             </div>
           </section>
 

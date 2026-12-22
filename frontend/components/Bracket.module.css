@@ -12,7 +12,7 @@
 .side { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; font-size: 16px; }
 .side + .side { border-top: 1px solid #785a2855; }
 .won { color: #f0e6d2; font-weight: 600; }
-.user { box-shadow: inset 2px 0 #c8aa6e; }
+.user { box-shadow: inset 2px 0 #3fc1e0; }
 .open { position: absolute; top: calc(100% + 5px); left: 10px; font-size: 15px; }
 
 .ties li::before, .ties li::after { content: ""; position: absolute; border: 0 solid #785a28; pointer-events: none; }

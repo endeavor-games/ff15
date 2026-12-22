@@ -52,10 +52,11 @@ def _objectives(events: list[TimelineEvent], names: dict[str, str]) -> str:
         text = f"{names[none]} ficou sem dragões e {names[some]} fez {n}."
     else:
         text = "Nenhum time fez dragão."
+    big = {"herald": "o Arauto", "baron": "o Barão", "elder": "o Dragão Ancião"}
     for e in events:
-        if e.kind == "baron":
+        if e.kind in big:
             verb = "roubou" if e.stolen else "fez"
-            text += f" {names[e.side]} {verb} o Barão aos {round(e.minute)} min."
+            text += f" {names[e.side]} {verb} {big[e.kind]} aos {round(e.minute)} min."
     return text
 
 

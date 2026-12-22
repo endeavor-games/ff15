@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Card } from "@/lib/types";
-import { PlayerCard } from "@/components/manager/PlayerCard";
+import { HomeCards } from "@/components/HomeCards";
 
 const season = { cohort_size: 10, season_year: 2024, season_split: "Summer" };
 
@@ -13,7 +13,13 @@ const CARDS: Card[] = [
 
 export default function HomePage() {
   return (
-    <div className="landscape flex-1">
+    <div
+      className="flex-1"
+      style={{
+        background:
+          "linear-gradient(90deg, #3fc1e01f, transparent 35%, transparent 65%, #e8574f1f), linear-gradient(#010a13cc, #010a13cc), url(/img/rift.webp) center / cover",
+      }}
+    >
       <div className="mx-auto w-full max-w-[1280px] px-[18px] py-10 md:px-12 lg:py-20">
         <div className="grid items-center gap-x-16 gap-y-12 lg:grid-cols-[5fr_7fr]">
           <div>
@@ -29,11 +35,7 @@ export default function HomePage() {
           </div>
           {/* No celular cabem duas cartas com o texto ainda legível. */}
           <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:gap-7">
-            {CARDS.map((card) => (
-              <li key={card.player_season_id} className="max-sm:last:hidden">
-                <PlayerCard card={card} />
-              </li>
-            ))}
+            <HomeCards cards={CARDS} />
           </ul>
         </div>
         <ul className="mt-16 max-w-[760px] text-[17px]">

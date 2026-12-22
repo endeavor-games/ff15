@@ -66,9 +66,13 @@ const T = {
   travel: 0.85,
   objectiveTravel: 1.5,
   gap: 0.95,
-  /** Torres que caem em sequência na mesma rota. */
+  /** Menor folga entre dois lances, quando o jogo tem lances demais para 40 segundos. */
+  minGap: 0.35,
+  /** Estruturas que caem em sequência no mesmo avanço. */
   chainGap: 0.2,
-  chainMinutes: 0.3,
+  chainMinutes: 1.5,
+  /** Jogos salvos antes dos inibidores: só o último avanço encadeava. */
+  legacyChainMinutes: 0.3,
   tail: 0.4,
   firstKill: 0.35,
   perKill: 0.42,
@@ -83,7 +87,12 @@ const T = {
   nexusFalls: 0.7,
   shortest: 25,
   longest: 40,
+  /** Duas lutas a menos que isso, em minutos de jogo, podem virar uma só. */
+  mergeMinutes: 2,
 };
+
+const STRUCTURES = new Set(["tower", "inhibitor"]);
+const OBJECTIVES = new Set(["dragon", "baron", "herald", "elder"]);
 
 function flip(e: TimelineEvent): TimelineEvent {
   return {
@@ -117,44 +126,91 @@ export function liveView(
 const aces = (e: TimelineEvent) =>
   (["a", "b"] as const).some((s) => e.kills.filter((k) => k.side === s).length >= 5);
 
-export function buildScript(game: LiveGame): Script {
+function layout(game: LiveGame, gap: number): Beat[] {
   const beats: Beat[] = [];
+  const chainMinutes = game.events.some((e) => e.kind === "inhibitor") ? T.chainMinutes : T.legacyChainMinutes;
   let cursor = T.opening;
   game.events.forEach((event, i) => {
     const prev = game.events[i - 1];
+    // O mesmo avanço: estruturas do mesmo time na mesma rota, ou as do Nexus logo depois.
     const chained =
-      event.kind === "tower" &&
-      prev?.kind === "tower" &&
+      STRUCTURES.has(event.kind) &&
+      STRUCTURES.has(prev?.kind) &&
       prev.side === event.side &&
-      prev.place === event.place &&
-      event.minute - prev.minute < T.chainMinutes;
-    const objective = event.kind === "dragon" || event.kind === "baron";
-    const travel = chained ? 0 : objective ? T.objectiveTravel : T.travel;
-    // Entre dois lances há um respiro; a viagem a um objetivo, mais longa, o alonga.
-    const start = chained ? beats.at(-1)!.end + T.chainGap : cursor + Math.max(0, travel - T.travel);
+      (prev.place === event.place || event.place === "base") &&
+      event.minute - prev.minute < chainMinutes;
+    // A viagem cabe no respiro entre dois lances; a um objetivo, mais longa, o alonga.
+    const reach = Math.min(T.travel, gap);
+    const travel = chained ? 0 : OBJECTIVES.has(event.kind) ? reach + T.objectiveTravel - T.travel : reach;
+    const start = chained ? beats.at(-1)!.end + T.chainGap : cursor + travel - reach;
     const n = event.kills.length;
-    const length = {
-      fight: T.fight + n * T.perKill + (aces(event) ? T.ace : 0),
-      baron: T.fight + n * T.perKill + T.baron,
-      dragon: T.dragon,
-      tower: T.tower,
-      nexus: T.nexus,
-    }[event.kind];
+    const length =
+      {
+        fight: T.fight + (aces(event) ? T.ace : 0),
+        baron: T.fight + T.baron,
+        dragon: T.dragon,
+        herald: T.dragon,
+        elder: T.dragon,
+        tower: T.tower,
+        inhibitor: T.tower,
+        nexus: T.nexus,
+      }[event.kind] +
+      n * T.perKill;
     const killTimes = event.kills.map((_, j) => start + T.firstKill + j * T.perKill);
-    const at =
-      event.kind === "dragon"
-        ? start + T.dragonFalls
-        : event.kind === "tower"
-          ? start + T.towerFalls
-          : event.kind === "nexus"
-            ? start + T.nexusFalls
-            : event.kind === "baron"
-              ? start + length - 0.1
-              : (killTimes.at(-1) ?? start);
+    const at = OBJECTIVES.has(event.kind)
+      ? event.kind === "baron"
+        ? start + length - 0.1
+        : start + T.dragonFalls
+      : STRUCTURES.has(event.kind)
+        ? start + T.towerFalls
+        : event.kind === "nexus"
+          ? start + T.nexusFalls
+          : (killTimes.at(-1) ?? start);
     beats.push({ event, travel, start, end: start + length, killTimes, at });
-    cursor = start + length + T.gap;
+    cursor = start + length + gap;
   });
-  const natural = beats.at(-1)!.end + T.tail;
+  return beats;
+}
+
+const length = (beats: Beat[]) => beats.at(-1)!.end + T.tail;
+
+/** Junta duas lutas seguidas se ninguém que morreu na primeira age na segunda. */
+function mergeable(a: TimelineEvent, b: TimelineEvent): boolean {
+  if (a.kind !== "fight" || b.kind !== "fight" || b.minute - a.minute >= T.mergeMinutes) return false;
+  const dead = new Set(a.kills.map((k) => `${other(k.side)}-${k.victim}`));
+  return !b.kills.some((k) =>
+    [`${k.side}-${k.killer}`, `${other(k.side)}-${k.victim}`, ...k.assists.map((r) => `${k.side}-${r}`)].some((p) => dead.has(p)),
+  );
+}
+
+function fit(game: LiveGame): Beat[] {
+  let beats = layout(game, T.gap);
+  if (length(beats) <= T.longest) return beats;
+  // Lances demais: primeiro encurta a folga entre eles, sem encurtar nenhum lance.
+  const tight = (g: LiveGame) => {
+    const natural = length(layout(g, T.gap));
+    const gap = Math.max(T.minGap, T.gap - ((natural - T.longest) * T.gap) / (natural - length(layout(g, 0))));
+    return layout(g, gap);
+  };
+  beats = tight(game);
+  let events = game.events;
+  // Ainda não cabe: as lutas mais próximas viram uma só, até caber. Só então a escala encolhe os lances.
+  while (length(beats) > T.longest) {
+    const pairs = events.map((e, i) => i).filter((i) => i > 0 && mergeable(events[i - 1], events[i]));
+    if (!pairs.length) break;
+    const i = pairs.reduce((best, j) => (events[j].minute - events[j - 1].minute < events[best].minute - events[best - 1].minute ? j : best));
+    const [a, b] = [events[i - 1], events[i]];
+    const kills = [...a.kills, ...b.kills];
+    const side = kills.filter((k) => k.side === "a").length >= kills.length / 2 ? "a" : "b";
+    events = [...events.slice(0, i - 1), { ...b, minute: a.minute, place: a.place, side, kills }, ...events.slice(i + 1)];
+    beats = tight({ ...game, events });
+  }
+  return beats;
+}
+
+export function buildScript(game: LiveGame): Script {
+  const beats = fit(game);
+  const natural = length(beats);
   // Jogo curto demais ou longo demais é esticado ou encolhido por inteiro.
   const k = Math.min(T.longest, Math.max(T.shortest, natural)) / natural;
   const scale = (x: number) => x * k;
@@ -171,7 +227,7 @@ export function buildScript(game: LiveGame): Script {
   };
 }
 
-function minuteAt(script: Script, t: number): number {
+export function minuteAt(script: Script, t: number): number {
   let [t0, m0] = [0, 0];
   for (const b of script.beats) {
     if (t < b.start) return m0 + ((b.event.minute - m0) * (t - t0)) / (b.start - t0);
@@ -190,11 +246,15 @@ export function eventLines(beat: Beat, live: LiveView): LogLine[] {
   const kills = e.kills.map((k, j) =>
     line(beat.killTimes[j], k.side, `${handle(live, k.side, k.killer)} eliminou ${handle(live, other(k.side), k.victim)}`),
   );
+  const lane = { top: "do topo", mid: "do meio", bot: "de baixo" }[e.place as "top" | "mid" | "bot"];
   const objective = {
     fight: null,
     dragon: `${name} abateu o dragão`,
+    herald: `${name} abateu o Arauto`,
+    elder: `${name} abateu o Dragão Ancião`,
     baron: `${name} ${e.stolen ? "roubou" : "levou"} o Barão`,
-    tower: `${name} derrubou uma torre`,
+    tower: e.place === "base" ? `${name} derrubou uma torre do Nexus` : `${name} derrubou uma torre`,
+    inhibitor: `${name} derrubou o inibidor ${lane}`,
     nexus: `${name} destruiu o Nexus`,
   }[e.kind];
   return objective ? [...kills, line(beat.at, e.side, objective)] : kills;
