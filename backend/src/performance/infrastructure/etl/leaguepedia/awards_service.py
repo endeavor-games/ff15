@@ -12,6 +12,7 @@ from src.performance.infrastructure.etl.leaguepedia.awards_parser import (
 from src.performance.infrastructure.etl.leaguepedia.redirects import fetch_redirect_map
 from src.performance.infrastructure.etl.leaguepedia.stats import (
     LEAGUES,
+    _number,
     page_title,
 )
 
@@ -173,8 +174,8 @@ class LeaguepediaAwardsService:
                 continue
 
             try:
-                place = int(res.get("Place_Number"))
-            except (ValueError, TypeError):
+                place = _number(res, "Place_Number")  # o Cargo devolve "Place Number"
+            except ValueError:
                 continue
 
             if self._loader.update_team_standing(team_id, season_id, place):

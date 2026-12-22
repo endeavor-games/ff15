@@ -28,8 +28,8 @@ def test_service_syncs_awards_and_standings():
         {"Player": "Unknown", "OverviewPage": "LCK 2024 Spring Season", "Display": "Split MVP"},
     ]
     results = [
-        {"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place_Number": "2"},
-        {"Event": "LCK 2024 Spring Season", "Team": "T1", "Place_Number": "1"},  # Não é playoff, ignorado
+        {"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place Number": "2"},
+        {"Event": "LCK 2024 Spring Season", "Team": "T1", "Place Number": "1"},  # Não é playoff, ignorado
     ]
     client = _FakeCargoClient(achievements, results)
     overrides = {}

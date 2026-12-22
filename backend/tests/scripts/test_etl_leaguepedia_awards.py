@@ -24,7 +24,7 @@ class _MockCargoClient:
         if tables == "IndividualAchievements":
             return [{"Player": "OldFaker", "OverviewPage": "LCK 2024 Spring Season", "Display": "All-Pro 1st Team"}]
         if tables == "TournamentResults":
-            return [{"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place_Number": "1"}]
+            return [{"Event": "LCK 2024 Spring Playoffs", "Team": "T1", "Place Number": "1"}]
         return []
 
 

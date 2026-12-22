@@ -35,7 +35,7 @@ class _Cargo(_FakeCargo):
                      "Display": "All-Pro 1st Team"}]
         if tables == "TournamentResults":
             return [{"Event": "LPL/2024 Season/Spring Playoffs", "Team": team,
-                     "Place_Number": "1"}]
+                     "Place Number": "1"}]
         return super().query(tables, fields, where=where, order_by=order_by, join_on=join_on)
 
 
