@@ -1,11 +1,15 @@
 """Súmulas do Leaguepedia (linhas do Cargo) -> GameRow, a entrada de `aggregate`."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 
 from src.performance.domain.etl import AggregateResult, GameRow
+from src.performance.infrastructure.etl.leaguepedia.cargo_client import CargoClient
 from src.performance.infrastructure.etl.oracles_elixir.reader import _norm_patch
 from src.shared_kernel.value_objects import Role
 
@@ -26,6 +30,19 @@ _ROLES = {
     "Bot": Role.ADC, "Support": Role.SUPPORT,
 }
 _RESULTS = {"Yes": 1, "No": 0}
+
+# o que `scoreboard_to_rows` lê
+_FIELDS = ",".join(
+    f"{table}.{name}={name}"
+    for table, names in (
+        ("ScoreboardPlayers", (
+            "GameId", "Link", "Team", "Role", "Champion", "Kills", "Deaths", "Assists",
+            "Gold", "CS", "DamageToChampions", "VisionScore", "PlayerWin",
+        )),
+        ("ScoreboardGames", ("Gamelength_Number", "DateTime_UTC", "Patch")),
+    )
+    for name in names
+)
 
 
 def display_handle(link: str) -> str:
@@ -111,3 +128,43 @@ def keep_full_seasons(
     """Tira as temporadas de jogador com menos de `min_games` e devolve quantas tirou."""
     kept = tuple(p for p in agg.player_seasons if p.games_played >= min_games)
     return replace(agg, player_seasons=kept), len(agg.player_seasons) - len(kept)
+
+
+def _cached_query(client: CargoClient, cache_dir: Path, tables: str, fields: str,
+                  **params: str) -> list[dict]:
+    key = json.dumps({"tables": tables, "fields": fields, **params}, sort_keys=True)
+    path = cache_dir / f"{hashlib.sha1(key.encode()).hexdigest()}.json"
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    rows = client.query(tables, fields, **params)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".tmp")  # escrita interrompida não vira cache
+    partial.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    partial.replace(path)
+    return rows
+
+
+def fetch_scoreboards(
+    client: CargoClient, cache_dir: Path, league: str, year: int
+) -> list[dict]:
+    """Linhas de jogador de todos os torneios principais da liga no ano."""
+    # a "/" depois do nome deixa "LCK CL/..." de fora
+    pages = " OR ".join(
+        f'Tournaments.OverviewPage LIKE "{name}/{year} Season/%"' for name in LEAGUES[league]
+    )
+    tournaments = _cached_query(
+        client, cache_dir, "Tournaments", "Tournaments.OverviewPage=OverviewPage",
+        where=f'({pages}) AND Tournaments.TournamentLevel="Primary"'
+              ' AND Tournaments.IsQualifier="0"',
+        order_by="Tournaments.OverviewPage",
+    )
+    rows: list[dict] = []
+    # um torneio por consulta: a liga inteira num ano passa do teto de páginas do CargoClient
+    for tournament in tournaments:
+        rows += _cached_query(
+            client, cache_dir, "ScoreboardPlayers,ScoreboardGames", _FIELDS,
+            where=f'ScoreboardGames.OverviewPage="{tournament["OverviewPage"]}"',
+            join_on="ScoreboardPlayers.GameId=ScoreboardGames.GameId",
+            order_by="ScoreboardPlayers.GameId,ScoreboardPlayers.Link",
+        )
+    return rows

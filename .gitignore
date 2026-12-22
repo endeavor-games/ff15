@@ -27,3 +27,4 @@ out/
 backend/data/oracles_elixir/*.csv
 backend/data/riot/*.json
 backend/data/leaguepedia_images/
+backend/data/leaguepedia_cache/

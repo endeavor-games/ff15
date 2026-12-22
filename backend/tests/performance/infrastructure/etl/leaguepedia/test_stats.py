@@ -3,6 +3,7 @@ import pytest
 from src.performance.domain.etl import aggregate
 from src.performance.infrastructure.etl.leaguepedia.stats import (
     display_handle,
+    fetch_scoreboards,
     keep_full_seasons,
     scoreboard_to_rows,
 )
@@ -89,3 +90,48 @@ def test_seasons_with_fewer_than_five_games_are_left_out():
     agg = aggregate(scoreboard_to_rows(_games(4), "LCK", 2023)[0])
     kept, removed = keep_full_seasons(agg)
     assert kept.player_seasons == () and removed == len(agg.player_seasons)
+
+
+class _FakeCargo:
+    """Responde Tournaments com as páginas dadas e ScoreboardPlayers com `rows`."""
+
+    def __init__(self, tournaments, rows, fail_on=None):
+        self.tournaments, self.rows, self.fail_on = tournaments, rows, fail_on
+        self.wheres = []
+
+    def query(self, tables, fields, *, where=None, order_by=None, join_on=None):
+        if self.fail_on and self.fail_on in where:
+            raise ConnectionError("caiu")
+        self.wheres.append(where)
+        if tables == "Tournaments":
+            return [{"OverviewPage": page} for page in self.tournaments]
+        return list(self.rows)
+
+
+class _FailingCargo:
+    def query(self, *args, **kwargs):
+        raise AssertionError("não devia pedir nada")
+
+
+def test_second_fetch_reads_the_cache_and_asks_nothing(tmp_path):
+    client = _FakeCargo(tournaments=["LPL/2024 Season/Spring Season"], rows=_game("G1"))
+    first = fetch_scoreboards(client, tmp_path, "LPL", 2024)
+    second = fetch_scoreboards(_FailingCargo(), tmp_path, "LPL", 2024)
+    assert first == second and len(first) == 10
+
+
+def test_lcs_2025_asks_for_lta_north(tmp_path):
+    client = _FakeCargo(tournaments=[], rows=[])
+    assert fetch_scoreboards(client, tmp_path, "LCS", 2025) == []
+    assert "LTA North/2025 Season/%" in client.wheres[0]
+    assert len(client.wheres) == 1  # sem torneio, não pede súmula
+
+
+def test_after_a_failure_only_the_missing_query_is_asked_again(tmp_path):
+    pages = ["LPL/2024 Season/Spring Season", "LPL/2024 Season/Summer Season"]
+    broken = _FakeCargo(pages, _game("G1"), fail_on="Summer")
+    with pytest.raises(ConnectionError):
+        fetch_scoreboards(broken, tmp_path, "LPL", 2024)
+    again = _FakeCargo(pages, _game("G1"))
+    assert len(fetch_scoreboards(again, tmp_path, "LPL", 2024)) == 20
+    assert len(again.wheres) == 1 and "Summer" in again.wheres[0]
