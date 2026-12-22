@@ -92,7 +92,8 @@ def main(argv: list[str] | None = None) -> None:
 
         client = CargoClient()
         try:
-            redirect_map = fetch_redirect_map(client)
+            # só os nossos nicks: a tabela inteira estoura o limite do cliente
+            redirect_map = fetch_redirect_map(client, list(players_by_handle))
             overrides = load_overrides()
             loader = LeaguepediaAwardsLoader(session)
             service = LeaguepediaAwardsService(

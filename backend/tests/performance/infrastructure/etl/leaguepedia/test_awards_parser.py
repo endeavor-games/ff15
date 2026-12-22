@@ -61,3 +61,22 @@ def test_match_tournament_to_season():
     assert match_tournament_to_season("LCK 2024 Spring Playoffs", lookup) == 101
     assert match_tournament_to_season("CBLOL 2024 Split 1", lookup) == 102
     assert match_tournament_to_season("Unknown Event 2025", lookup) is None
+
+
+def test_annual_season_takes_any_split_and_lta_names():
+    lookup = {("LCS", 2025, "Ano"): 7, ("LCK", 2024, "Ano"): 8}
+    assert match_tournament_to_season("LTA North 2025 Split 3 Playoffs", lookup) == 7
+    assert match_tournament_to_season("LTA North/2025 Season/Split 1", lookup) == 7
+    assert match_tournament_to_season("LCK 2024 Summer Playoffs", lookup) == 8
+    # split ainda casa quando não é anual
+    assert match_tournament_to_season("LCK 2024 Spring Playoffs", {("LCK", 2024, "Spring"): 1}) == 1
+
+
+@pytest.mark.parametrize(
+    "event",
+    ["LCK CL 2024 Summer Playoffs", "LCK CL/2024 Season/Summer Playoffs",
+     "LCS Academy 2025 Summer", "LTA 2025 Split 1 Playoffs"],
+)
+def test_annual_season_leaves_other_competitions_out(event):
+    lookup = {("LCS", 2025, "Ano"): 7, ("LCK", 2024, "Ano"): 8}
+    assert match_tournament_to_season(event, lookup) is None
