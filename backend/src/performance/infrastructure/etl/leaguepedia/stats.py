@@ -142,6 +142,9 @@ def _cached_query(client: CargoClient, cache_dir: Path, tables: str, fields: str
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     rows = client.query(tables, fields, **params)
+    # torneios ainda não publicados: guardar o vazio esconderia o ano para sempre
+    if not rows and tables == "Tournaments":
+        return rows
     cache_dir.mkdir(parents=True, exist_ok=True)
     partial = path.with_suffix(".tmp")  # escrita interrompida não vira cache
     partial.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")

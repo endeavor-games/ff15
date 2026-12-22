@@ -145,3 +145,10 @@ def test_the_link_gets_the_wiki_page_title_capital():
     assert dropped == 0
     assert [(r.playerid, r.playername) for r in rows[:2]] == [
         ("Tinowns", "Tinowns"), ("BrTT", "BrTT")]
+
+
+def test_an_empty_tournaments_answer_is_not_cached(tmp_path):
+    assert fetch_scoreboards(_FakeCargo(tournaments=[]), tmp_path, "LPL", 2024) == []
+    assert list(tmp_path.iterdir()) == []
+    later = _FakeCargo(rows=_game("G1"))
+    assert len(fetch_scoreboards(later, tmp_path, "LPL", 2024)) == 10
