@@ -560,7 +560,7 @@ _CBLOL_ROSTERS: dict[str, dict[Role, dict]] = {
     "LOUD": {
         Role.TOP: {"handle": "Robo", "real_name": "Leonardo Souza", "country": "BR", "birth_year": 1998, "debut_year": 2014, "archetype": "carry"},
         Role.JUNGLE: {"handle": "Croc", "real_name": "Park Jong-hoon", "country": "KR", "birth_year": 1998, "debut_year": 2017, "archetype": "carry"},
-        Role.MID: {"handle": "tinowns", "real_name": "Thiago Sartori", "country": "BR", "birth_year": 1997, "debut_year": 2013, "archetype": "carry"},
+        Role.MID: {"handle": "Tinowns", "real_name": "Thiago Sartori", "country": "BR", "birth_year": 1997, "debut_year": 2013, "archetype": "carry"},
         Role.ADC: {"handle": "Route", "real_name": "Moon Geom-su", "country": "KR", "birth_year": 1999, "debut_year": 2017, "archetype": "carry"},
         Role.SUPPORT: {"handle": "RedBert", "real_name": "Ygor Freitas", "country": "BR", "birth_year": 1998, "debut_year": 2015, "archetype": "mediano"},
     },
@@ -688,7 +688,7 @@ _ROSTERS_2023 = {
         **_CBLOL_ROSTERS,
         "PNG": {
             Role.TOP: {"handle": "Wizer", "real_name": "Choi Eui-seok", "country": "KR", "birth_year": 2000, "debut_year": 2018, "archetype": "carry"},
-            Role.JUNGLE: {"handle": "Cariok", "real_name": "Marcos Santos", "country": "BR", "birth_year": 1999, "debut_year": 2018, "archetype": "carry"},
+            Role.JUNGLE: {"handle": "CarioK", "real_name": "Marcos Santos", "country": "BR", "birth_year": 1999, "debut_year": 2018, "archetype": "carry"},
             Role.MID: {"handle": "dyNquedo", "real_name": "Matheus Rossini", "country": "BR", "birth_year": 1997, "debut_year": 2016, "archetype": "carry"},
             Role.ADC: {"handle": "Bvoy", "real_name": "Ju Yeong-hoon", "country": "KR", "birth_year": 1997, "debut_year": 2016, "archetype": "carry"},
             Role.SUPPORT: {"handle": "Damage", "real_name": "Yan Neves", "country": "BR", "birth_year": 2000, "debut_year": 2018, "archetype": "mediano"},
@@ -813,7 +813,7 @@ REAL_FREE_AGENTS: dict[Role, list[dict]] = {
         {"handle": "Minerva", "real_name": "Gustavo Queiroz", "country": "BR", "birth_year": 1995, "debut_year": 2013, "archetype": "mediano"},
         {"handle": "Turtle", "real_name": "Gabriel Peixoto", "country": "BR", "birth_year": 1996, "debut_year": 2014, "archetype": "mediano"},
         {"handle": "Shini", "real_name": "Diogo Rogê", "country": "BR", "birth_year": 1997, "debut_year": 2015, "archetype": "mediano"},
-        {"handle": "Cariok", "real_name": "Marcos Santos", "country": "BR", "birth_year": 1999, "debut_year": 2018, "archetype": "carry"},
+        {"handle": "CarioK", "real_name": "Marcos Santos", "country": "BR", "birth_year": 1999, "debut_year": 2018, "archetype": "carry"},
         {"handle": "Kanavi", "real_name": "Seo Jin-hyeok", "country": "KR", "birth_year": 2000, "debut_year": 2019, "archetype": "carry"},
         {"handle": "Jiejie", "real_name": "Zhao Li-Jie", "country": "CN", "birth_year": 2001, "debut_year": 2019, "archetype": "carry"},
             {"handle": "Bono", "real_name": "Kim Gi-beom", "country": "KR", "birth_year": 1995, "debut_year": 2017, "archetype": "mediano"},
