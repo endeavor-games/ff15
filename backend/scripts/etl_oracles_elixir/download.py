@@ -4,7 +4,13 @@ from __future__ import annotations
 import urllib.request
 from pathlib import Path
 
-OE_BASE_URL = "https://oracleselixir-downloadable-match-data.s3-us-west-2.amazonaws.com"
+# A Oracle's Elixir publica os CSVs numa pasta do Google Drive, linkada em
+# https://oracleselixir.com/tools/downloads. Ano novo: pegue o id do arquivo lá.
+DRIVE_IDS = {
+    2023: "1XXk2LO0CsNADBB1LRGOV5rUpyZdEZ8s2",
+    2024: "1IjIEhLc9n8eLKeY-yh_YigKVWbhgGBsN",
+    2025: "1v6LRphp2kYciU4SXp0PCjEMuev1bDejc",
+}
 
 
 def get_target_csv_path(year: int, data_dir: Path) -> Path:
@@ -13,8 +19,13 @@ def get_target_csv_path(year: int, data_dir: Path) -> Path:
 
 
 def get_download_url(year: int) -> str:
-    """Retorna a URL pública da Oracle's Elixir para o CSV do ano especificado."""
-    return f"{OE_BASE_URL}/{year}_LoL_esports_match_data_from_OraclesElixir.csv"
+    """Retorna a URL de download do CSV do ano especificado."""
+    if year not in DRIVE_IDS:
+        raise ValueError(
+            f"Sem endereço para {year}: baixe à mão de https://oracleselixir.com/tools/downloads "
+            "e coloque em backend/data/oracles_elixir/"
+        )
+    return f"https://drive.usercontent.google.com/download?id={DRIVE_IDS[year]}&export=download&confirm=t"
 
 
 def download_csv(year: int, data_dir: Path, force: bool = False) -> Path:
