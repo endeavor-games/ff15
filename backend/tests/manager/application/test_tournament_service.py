@@ -238,8 +238,8 @@ def test_start_tournament_challenger_boosts_opponent_overalls(service_setup):
 
     opponents = [t for t in record.state_data["teams"] if t["id"] != 0]
     assert len(opponents) == 7
-    # role_overalls mockado em 72.0 parelho; boost de 1.08 -> 77.8
-    assert all(t["overall"] == pytest.approx(77.8, abs=0.05) for t in opponents)
+    # role_overalls mockado em 72.0 parelho; boost de 1.02 -> 73.4
+    assert all(t["overall"] == pytest.approx(73.4, abs=0.05) for t in opponents)
 
     user_t = next(t for t in record.state_data["teams"] if t["id"] == 0)
     assert user_t["overall"] == 80.0  # time do usuário nunca é reforçado
@@ -260,7 +260,7 @@ def test_play_next_round_challenger_passes_opponent_boost_to_simulator(service_s
     service._simulator_factory = _factory
     service.play_next_round(run.id)
 
-    assert captured["opponent_boost"] == pytest.approx(1.08)
+    assert captured["opponent_boost"] == pytest.approx(1.02)
 
 
 def test_start_tournament_invalid_status(service_setup):

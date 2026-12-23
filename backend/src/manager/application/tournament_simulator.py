@@ -80,9 +80,10 @@ class ManagerChemistryAdapter:
 
 
 #: Dificuldade Desafiante reforça os adversários do torneio — não só o draft
-#: fica mais raro (rarity config), a IA em si joga "mais forte". Mesma ordem
-#: de grandeza do modificador de chemistry (±5%).
-CHALLENGER_OPPONENT_BOOST: float = 1.08
+#: fica mais raro (rarity config), a IA em si joga "mais forte". Em drafts
+#: simulados, quem conhece os jogadores leva o título 1 vez em 90; com 1.08 era
+#: 1 em 1.000.
+CHALLENGER_OPPONENT_BOOST: float = 1.02
 
 
 class TournamentSimulator:
