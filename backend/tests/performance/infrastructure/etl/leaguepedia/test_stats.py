@@ -6,6 +6,7 @@ from src.performance.infrastructure.etl.leaguepedia.stats import (
     fetch_scoreboards,
     keep_full_seasons,
     scoreboard_to_rows,
+    team_name,
 )
 from src.shared_kernel.value_objects import Role
 
@@ -48,6 +49,27 @@ def test_a_game_becomes_ten_rows_with_shares_from_the_five_teammates():
     assert mid.patch == "14.01" and mid.date.isoformat() == "2024-01-17"
     assert mid.result == 1 and mid.minionkills == 250
     assert {r.role for r in rows} == set(Role)  # "Bot" vira ADC
+
+
+@pytest.mark.parametrize("raw, shown", [
+    ("LYON (2024 American Team)", "LYON"),
+    ("Evil Geniuses.NA", "Evil Geniuses"),
+    ("Ninjas in Pyjamas.CN", "Ninjas in Pyjamas"),
+    ("Gen.G", "Gen.G"),
+    ("BRION", "OKSavingsBank BRION"),
+])
+def test_team_name_drops_wiki_codes_and_follows_renames(raw, shown):
+    assert team_name(raw) == shown
+
+
+def test_a_team_renamed_mid_year_stays_one_team():
+    raw = _games(3, team="FearX") + _games(3, team="BNK FEARX", start=3)
+    rows, _ = scoreboard_to_rows(raw, "LCK", 2024)
+    agg, _ = keep_full_seasons(aggregate(rows))  # 3 + 3 jogos: passa do mínimo de 5
+    assert {(r.teamid, r.teamname) for r in rows if r.playername == "Jiejie"} == {
+        ("BNK FEARX", "BNK FEARX")}
+    [jiejie] = [p for p in agg.player_seasons if p.playername == "Jiejie"]
+    assert jiejie.games_played == 6
 
 
 def test_field_names_with_spaces_are_accepted():

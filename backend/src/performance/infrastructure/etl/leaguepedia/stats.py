@@ -25,6 +25,14 @@ ANNUAL_SPLIT = "Ano"
 MIN_GAMES = 5
 MAX_DROPPED = 0.02
 
+# trocou de nome no meio do ano: página antiga -> página com que terminou o ano
+_RENAMED = {
+    "BRION": "OKSavingsBank BRION",
+    "FearX": "BNK FEARX",
+    "Los Grandes": "LØS",
+    "Isurus Estral": "Isurus",
+}
+
 _ROLES = {
     "Top": Role.TOP, "Jungle": Role.JUNGLE, "Mid": Role.MID,
     "Bot": Role.ADC, "Support": Role.SUPPORT,
@@ -47,6 +55,15 @@ _FIELDS = ",".join(
 
 def display_handle(link: str) -> str:
     return re.sub(r" \([^()]*\)$", "", link)
+
+
+def team_page(page: str) -> str:
+    return _RENAMED.get(page, page)
+
+
+def team_name(page: str) -> str:
+    """Nome do time no site: sem o "(European Team)" nem o ".NA" que a wiki usa contra homônimos."""
+    return re.sub(r" \([^()]*\)$|\.[A-Z]{2}$", "", team_page(page))
 
 
 def page_title(link: str) -> str:
@@ -96,7 +113,7 @@ def scoreboard_to_rows(raw: list[dict], league: str, year: int) -> tuple[list[Ga
         try:
             team_gold, team_damage, team_kills = totals[(rec.get("GameId"), rec.get("Team"))]
             link = page_title(_text(rec, "Link"))
-            team = _text(rec, "Team")
+            team = team_page(_text(rec, "Team"))
             rows.append(GameRow(
                 gameid=_text(rec, "GameId"),
                 league=league,
@@ -107,7 +124,7 @@ def scoreboard_to_rows(raw: list[dict], league: str, year: int) -> tuple[list[Ga
                 playerid=link,
                 playername=display_handle(link),
                 teamid=team,
-                teamname=team,
+                teamname=team_name(team),
                 role=_ROLES[_text(rec, "Role")],
                 champion=_text(rec, "Champion"),
                 result=_RESULTS[_text(rec, "PlayerWin")],

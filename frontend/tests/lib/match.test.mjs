@@ -15,7 +15,7 @@ const game = (game_number, winner_name, loser_name) => ({
 });
 const asB = {
   ...won("SF1", "SEMIS", 1, 0, 0),
-  games_narrative: [game(1, "Seu Time", "T1"), game(2, "T1", "Seu Time"), game(3, "Seu Time", "T1")],
+  games_narrative: [game(1, "Seu time", "T1"), game(2, "T1", "Seu time"), game(3, "Seu time", "T1")],
 };
 
 test("seu time fica sempre à esquerda", () => {

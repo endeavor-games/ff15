@@ -70,6 +70,7 @@ def _logo(color: tuple[int, int, int]) -> bytes:
 
 def test_mostly_dark_flags_black_logos_and_ignores_the_transparent_background():
     assert mostly_dark(_logo((10, 10, 10)))
+    assert mostly_dark(_logo((0, 0, 170)))  # azul-escuro da DRX some no fundo
     assert not mostly_dark(_logo((230, 0, 30)))  # vermelho do T1 aparece no fundo escuro
     ts = render_data([Saved("g2", "g2", 2.6, {"team": "G2"}, dark=True)],
                      kind="logos", folder="logos", extra={})
@@ -98,6 +99,7 @@ def test_pick_headshot_needs_a_photo_from_one_of_his_teams():
     assert pick_headshot(rows, {"fnatic"})["FileName"] == "G2 Caps 2026.png"
     assert pick_headshot(rows, {"T1"}) is None  # homônimo: não é o nosso jogador
     assert pick_headshot([], {"T1"}) is None
+    assert pick_headshot([{"Team": "Evil Geniuses.NA"}], {"Evil Geniuses"})
 
 
 def _fake_client(texts: dict[str, str]) -> CargoClient:

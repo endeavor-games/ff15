@@ -77,7 +77,7 @@ def test_roster_returns_five_dicts_with_four_keys(league_ctx):
     assert isinstance(SqlAlchemyChemistryRosterSource(ctx["db"]), ChemistryRosterSource)
 
 
-def test_splits_together_new_player_is_zero(league_ctx):
+def test_splits_together_counts_the_current_season(league_ctx):
     ctx = league_ctx
     _, ts = _season(ctx, 2024)
     players = {r: Player(handle=f"n-{r.value}", country="KR", home_region_id=ctx["region"].id) for r in _ROLES}
@@ -85,7 +85,7 @@ def test_splits_together_new_player_is_zero(league_ctx):
     ctx["db"].flush()
     _fill_roster(ctx, ts, players)
     roster = SqlAlchemyChemistryRosterSource(ctx["db"]).roster(ts.id)
-    assert all(d["splits_together"] == 0 for d in roster)
+    assert all(d["splits_together"] == 1 for d in roster)
 
 
 def test_splits_together_counts_contiguous_prior_seasons(league_ctx):
@@ -110,12 +110,11 @@ def test_splits_together_counts_contiguous_prior_seasons(league_ctx):
 
     roster_2024 = SqlAlchemyChemistryRosterSource(ctx["db"]).roster(ts_by_year[2024].id)
     mid_splits = [d["splits_together"] for d in roster_2024]
-    # o MID tem 3 anteriores contíguas -> cap 3; os outros -> 0
-    assert 3 in mid_splits
-    assert mid_splits.count(0) == 4
+    # o MID tem 4 contíguas -> cap 3; os outros, só a atual
+    assert sorted(mid_splits) == [1, 1, 1, 1, 3]
 
-    roster_2023 = SqlAlchemyChemistryRosterSource(ctx["db"]).roster(ts_by_year[2023].id)
-    assert 2 in [d["splits_together"] for d in roster_2023]  # 2021,2022 anteriores
+    roster_2022 = SqlAlchemyChemistryRosterSource(ctx["db"]).roster(ts_by_year[2022].id)
+    assert sorted(d["splits_together"] for d in roster_2022) == [1, 1, 1, 1, 2]
 
 
 def test_splits_together_gap_breaks_the_run(league_ctx):
@@ -141,5 +140,5 @@ def test_splits_together_gap_breaks_the_run(league_ctx):
         ctx["db"].flush()
 
     roster_2024 = SqlAlchemyChemistryRosterSource(ctx["db"]).roster(ts_by_year[2024].id)
-    # 2024 (atual) + 2023 contíguo -> run 2 -> splits 1; 2022 quebra a sequência
-    assert sorted(d["splits_together"] for d in roster_2024) == [0, 0, 0, 0, 1]
+    # 2024 (atual) + 2023 contíguo -> run 2; 2022 quebra a sequência
+    assert sorted(d["splits_together"] for d in roster_2024) == [1, 1, 1, 1, 2]

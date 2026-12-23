@@ -166,7 +166,7 @@ class TournamentService:
 
         user_team = TournamentTeam(
             id=0,
-            name="Seu Time",
+            name="Seu time",
             is_user=True,
             overall=user.overall,
             chemistry=user.chemistry,

@@ -41,14 +41,14 @@ class SqlAlchemyTeamStrengthSource:
         return {role: o.value for role, o in rated.overall.role_overalls.items()}
 
     def label(self, team_season_id: int) -> str:
-        short_code = self._session.scalar(
-            select(Team.short_code)
+        name = self._session.scalar(
+            select(Team.name)
             .join(TeamSeason, TeamSeason.team_id == Team.id)
             .where(TeamSeason.id == team_season_id)
         )
-        if short_code is None:
+        if name is None:
             raise TeamSeasonNotFound(team_season_id)
-        return short_code
+        return name
 
     def season_id(self, team_season_id: int) -> int | None:
         return self._session.scalar(

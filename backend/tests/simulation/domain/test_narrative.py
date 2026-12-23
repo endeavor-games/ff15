@@ -54,7 +54,7 @@ def test_acts_tell_only_what_happened():
 
 def test_early_lead_and_stolen_baron():
     early, mid, _ = _acts(_with(1, gold=-900))
-    assert early == "GEN saiu na frente nas rotas, com 0 abates a 1."
+    assert early == "GEN saiu na frente no ouro nas rotas, e os abates ficaram em 0 a 1."
     assert _acts(_with(3, stolen=True))[1].endswith("GEN roubou o Barão aos 22 min.")
 
 
@@ -62,6 +62,20 @@ def test_no_comeback_when_the_winner_was_never_far_behind():
     assert _acts(_with(3, gold=-1000))[2] == (
         "T1 venceu a última luta por 4 a 1 e derrubou o Nexus aos 30 min."
     )
+
+
+def test_early_lead_with_more_kills():
+    assert _acts(_with(1, gold=900))[0] == "T1 saiu na frente nas rotas, com 1 abate a 0."
+
+
+def test_the_winner_is_not_said_to_win_a_fight_it_lost_or_tied():
+    lost = _acts(_with(4, kills=_kills("b", "a", "b")))[2]
+    assert lost == (
+        "T1 estava atrás no ouro e virou: perdeu a última luta por 1 a 2, "
+        "mas derrubou o Nexus aos 30 min."
+    )
+    tied = _acts(_with(4, kills=_kills("a", "b")))[2]
+    assert "empatou a última luta em 1 a 1 e derrubou o Nexus aos 30 min." in tied
 
 
 def test_dragons_on_both_sides():

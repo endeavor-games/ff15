@@ -210,7 +210,7 @@ def test_start_tournament_success(service_setup):
     # User team is team 0
     user_t = next(t for t in state_data["teams"] if t["id"] == 0)
     assert user_t["is_user"] is True
-    assert user_t["name"] == "Seu Time"
+    assert user_t["name"] == "Seu time"
     assert user_t["overall"] == 80.0
     assert 25.0 <= user_t["chemistry"] <= 100.0
 

@@ -6,7 +6,7 @@ export const seasons = [
 const ids = [0, 1, 2, 3, 4, 5, 6, 7];
 export const teams = ids.map((id) => ({
   id,
-  name: id === 0 ? "Seu Time" : id === 1 ? "T1" : `S${id}`,
+  name: id === 0 ? "Seu time" : id === 1 ? "T1" : `S${id}`,
   is_user: id === 0,
   overall: id === 0 ? 82 : 101.7,
   chemistry: id === 0 ? 54 : 88,

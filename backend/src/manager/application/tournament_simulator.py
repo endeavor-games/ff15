@@ -26,7 +26,7 @@ class ManagerTeamStrengthAdapter:
     def __init__(
         self,
         user_overalls: dict[Role, float],
-        user_label: str = "Seu Time",
+        user_label: str = "Seu time",
         base_strength: TeamStrengthSource | None = None,
         opponent_boost: float = 1.0,
     ) -> None:
@@ -93,7 +93,7 @@ class TournamentSimulator:
         self,
         user_overalls: dict[Role, float],
         user_roster: list[dict],
-        user_label: str = "Seu Time",
+        user_label: str = "Seu time",
         base_strength: TeamStrengthSource | None = None,
         base_chemistry: ChemistryRosterSource | None = None,
         match_simulator: MatchSimulator | None = None,

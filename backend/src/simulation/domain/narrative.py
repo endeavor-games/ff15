@@ -39,6 +39,8 @@ def _early(events: list[TimelineEvent], names: dict[str, str]) -> str:
         )
     lead = "a" if gold > 0 else "b"
     mine, theirs = (ka, kb) if lead == "a" else (kb, ka)
+    if mine <= theirs:  # a frente é no ouro, não nos abates
+        return f"{names[lead]} saiu na frente no ouro nas rotas, e os abates ficaram em {mine} a {theirs}."
     return f"{names[lead]} saiu na frente nas rotas, com {_count(mine, 'abate', 'abates')} a {theirs}."
 
 
@@ -64,10 +66,14 @@ def _ending(events: list[TimelineEvent], names: dict[str, str], winner: str) -> 
     fight = next(e for e in reversed(events) if e.kind == "fight")
     loser = "b" if winner == "a" else "a"
     sign = 1 if winner == "a" else -1
-    text = (
-        f"venceu a última luta por {_kills([fight], winner)} a {_kills([fight], loser)} "
-        f"e derrubou o Nexus aos {round(events[-1].minute)} min."
-    )
+    mine, theirs = _kills([fight], winner), _kills([fight], loser)
+    nexus = f"derrubou o Nexus aos {round(events[-1].minute)} min."
+    if mine > theirs:
+        text = f"venceu a última luta por {mine} a {theirs} e {nexus}"
+    elif mine < theirs:
+        text = f"perdeu a última luta por {mine} a {theirs}, mas {nexus}"
+    else:
+        text = f"empatou a última luta em {mine} a {theirs} e {nexus}"
     if min(sign * e.gold for e in events) <= -COMEBACK:
         return f"{names[winner]} estava atrás no ouro e virou: {text}"
     return f"{names[winner]} {text}"

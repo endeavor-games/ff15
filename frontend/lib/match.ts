@@ -62,7 +62,7 @@ export function worldMatch(m: TournamentMatch, state: TournamentStateData, names
     title: !played ? `${names[m.winner_id!]} venceu` : m.winner_id === user ? "Vitória" : "Derrota",
     a,
     b,
-    // A API diz o vencedor pela sigla, que não se repete num Mundial.
+    // A API diz o vencedor pelo nome, que não se repete num Mundial.
     games: (m.games_narrative ?? []).map((g) => gameView(g, g.winner_name === team(sides[0][0])?.name, a, b)),
     log: (m.narrative_log ?? []).map((line) => line.replace(/^[^\p{L}\p{N}]+/u, "")),
     // Seu time é sempre o lado azul, mesmo quando o servidor o pôs como B.
@@ -91,7 +91,7 @@ export function quickMatch(m: SimulatedMatch, teamA: Team, teamB: Team): MatchVi
     title: `${m.winner_team_season_id === teamA.id ? a.name : b.name} venceu`,
     a,
     b,
-    // Pelo id, e não pela sigla: o mesmo time pode jogar contra si em outro ano.
+    // Pelo id, e não pelo nome: o mesmo time pode jogar contra si em outro ano.
     games: m.games_narrative.map((g, i) => gameView(g, m.games[i].winner_team_season_id === teamA.id, a, b)),
     log: m.narrative_log,
     live: liveView({ a: a.name, b: b.name }, m.rosters, m.games_narrative, false, false),

@@ -17,6 +17,8 @@ from typing import Protocol
 import httpx
 from PIL import Image, ImageChops
 
+from src.performance.infrastructure.etl.leaguepedia.stats import team_name
+
 _CHUNK = 50
 _FILE_PAGE = "https://lol.fandom.com/wiki/File:"
 
@@ -78,7 +80,7 @@ def pictured(text: str) -> str | None:
 def pick_headshot(rows: list[dict], team_names: set[str]) -> dict | None:
     """`rows`: as fotos da página, da mais recente para a mais antiga."""
     teams = {t.casefold() for t in team_names}
-    if not any((r.get("Team") or "").casefold() in teams for r in rows):
+    if not any(team_name(r.get("Team") or "").casefold() in teams for r in rows):
         return None
     return rows[0] if rows else None
 
@@ -126,12 +128,19 @@ def file_key(name: str) -> str:
 
 
 def mostly_dark(data: bytes) -> bool:
-    """Logo em que mais de um quarto do desenho é quase preto: some no fundo escuro do site."""
-    r, g, b, a = Image.open(io.BytesIO(data)).convert("RGBA").split()
+    """Logo que some no fundo escuro do site: mais de um quarto quase preto, ou
+    quase metade de uma cor escura, como o azul da DRX."""
+    img = Image.open(io.BytesIO(data)).convert("RGBA")
+    r, g, b, a = img.split()
     drawn = a.point(lambda v: 255 if v > 128 else 0)
     black = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v < 70 else 0)
+    dim = img.convert("RGB").convert("L").point(lambda v: 255 if v < 50 else 0)
     n_drawn = drawn.histogram()[255]
-    return n_drawn > 0 and ImageChops.multiply(black, drawn).histogram()[255] / n_drawn > 0.25
+
+    def share(mask: Image.Image) -> float:
+        return ImageChops.multiply(mask, drawn).histogram()[255] / n_drawn
+
+    return n_drawn > 0 and (share(black) > 0.25 or share(dim) > 0.45)
 
 
 def pages_by_id(client: _Client, handles: list[str]) -> dict[str, list[str]]:

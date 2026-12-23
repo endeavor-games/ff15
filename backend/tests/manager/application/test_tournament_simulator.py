@@ -38,7 +38,7 @@ def test_manager_team_strength_adapter():
 
     adapter = ManagerTeamStrengthAdapter(
         user_overalls=user_overalls,
-        user_label="Seu Time",
+        user_label="Seu time",
         base_strength=mock_base,
     )
 
@@ -46,7 +46,7 @@ def test_manager_team_strength_adapter():
 
     # For team_season_id == 0
     assert adapter.role_overalls(0) == user_overalls
-    assert adapter.label(0) == "Seu Time"
+    assert adapter.label(0) == "Seu time"
     assert adapter.season_id(0) is None
     mock_base.role_overalls.assert_not_called()
     mock_base.label.assert_not_called()
@@ -65,7 +65,7 @@ def test_manager_team_strength_adapter():
     # If base_strength is None and called with team_season_id > 0, raises ValueError
     adapter_no_base = ManagerTeamStrengthAdapter(
         user_overalls=user_overalls,
-        user_label="Seu Time",
+        user_label="Seu time",
         base_strength=None,
     )
     with pytest.raises(ValueError):
@@ -127,7 +127,7 @@ def test_manager_chemistry_adapter():
 def test_tournament_simulator_bo1_simulation():
     mock_strength = MagicMock(spec=TeamStrengthSource)
     mock_strength.role_overalls.side_effect = lambda tid: user_overalls if tid == 0 else opponent_overalls
-    mock_strength.label.side_effect = lambda tid: "Seu Time" if tid == 0 else "Opponent"
+    mock_strength.label.side_effect = lambda tid: "Seu time" if tid == 0 else "Opponent"
     mock_strength.season_id.return_value = None
 
     mock_chemistry = MagicMock(spec=ChemistryRosterSource)
@@ -136,7 +136,7 @@ def test_tournament_simulator_bo1_simulation():
     simulator = TournamentSimulator(
         user_overalls=user_overalls,
         user_roster=user_roster,
-        user_label="Seu Time",
+        user_label="Seu time",
         base_strength=mock_strength,
         base_chemistry=mock_chemistry,
     )
