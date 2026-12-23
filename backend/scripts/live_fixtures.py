@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from src.shared_kernel.value_objects import Role
+from src.simulation.domain.services import CarryOverEngine
 from src.simulation.domain.timeline import build_timeline
 
 OUT = Path("../frontend/tests/lib/live-games.mjs")
@@ -16,7 +17,8 @@ OUT = Path("../frontend/tests/lib/live-games.mjs")
 
 def main() -> None:
     a, b = 75.0, 70.0
-    probs = [1 / (1 + 10 ** (-x / 12)) for x in (a - b, (a - b) * 1.5, (a - b) * 1.8)]
+    k = CarryOverEngine().k
+    probs = [1 / (1 + 10 ** (-x / k)) for x in (a - b, (a - b) * 1.5, (a - b) * 1.8)]
     games = []
     for seed in range(400):
         winner_is_a = bool(np.random.default_rng(seed).random() < probs[2])

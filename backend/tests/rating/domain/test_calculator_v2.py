@@ -6,6 +6,7 @@ import pytest
 from src.rating.domain.calculator_v2 import (
     ANCHOR_OVR,
     MAX_ACCOLADE_BONUS,
+    REGION_OFFSETS,
     OverallCalculatorV2,
 )
 from src.rating.domain.services import METRICS, ROLE_BASELINE
@@ -233,4 +234,15 @@ def test_few_games_pull_the_score_toward_the_anchor():
         ).overall
         for n in (5, 100)
     )
-    assert ANCHOR_OVR < few < many
+    assert ANCHOR_OVR + REGION_OFFSETS["EU"] < few < many
+
+
+def test_average_player_is_worth_less_in_a_weaker_league():
+    average = {m: mean for m, (mean, _) in ROLE_BASELINE[Role.MID].items()}
+    cohort = {m: [v] * 12 for m, v in average.items()}
+    calc = OverallCalculatorV2()
+    got = [
+        calc.compute(Role.MID, average, cohort, region_code=r).overall
+        for r in ("KR", "CN", "EU", "NA", "SA", "VN")
+    ]
+    assert got == [70.0, 67.0, 64.0, 64.0, 58.0, 58.0]

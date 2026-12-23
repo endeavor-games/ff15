@@ -4,7 +4,8 @@ Pilares:
 1. Performance base (z-score com shrinkage bayesiano e descompressão por sigma_eff=0.65).
 2. Escala probabilística ancorada em 70.0 com amplitude 54.0; poucos jogos puxam
    a nota para a âncora.
-3. Fator de força de liga (League Tier Factor ancorado em 70.0):
+3. Força de liga: ponto de partida próprio (REGION_OFFSETS) e fator que encurta
+   a distância até a média:
    - KR (LCK): 1.05 (Teto 99.0) — Acesso pleno a Desafiante (91+)
    - CN (LPL): 0.98 (Teto 98.0) — Acesso pleno a Desafiante (91+)
    - EU (LEC): 0.76 (Teto 89.0) — Grão-Mestre e Mestre (Blindagem estrita < 90)
@@ -72,6 +73,19 @@ def _league_factors(config: RatingV2Config) -> dict[str, float]:
 # reflete o DEFAULT_RATING_V2_CONFIG. O cálculo em compute() usa
 # _league_factors(self.config), não este dict.
 LEAGUE_FACTORS: dict[str, float] = _league_factors(DEFAULT_RATING_V2_CONFIG)
+
+# Pontos que o jogador médio da liga perde em relação ao da LCK. Medido em jogos
+# internacionais reais (2023 a 2025) na escala do motor de partida (CarryOverEngine.k):
+# o fator acima só aproxima as notas da média, não baixa a média da liga.
+REGION_OFFSETS: dict[str, float] = {
+    "KR": 0.0,
+    "CN": -3.0,
+    "EU": -6.0,
+    "NA": -6.0,
+    "SA": -12.0,
+}
+
+DEFAULT_REGION_OFFSET: float = -12.0
 
 REGIONAL_OVR_CEILINGS: dict[str, float] = {
     "KR": 99.0,
@@ -142,7 +156,8 @@ class OverallCalculatorV2:
         reg = region_code.upper()
         factor = _league_factors(self.config).get(reg, self.default_league_factor)
         ceiling = REGIONAL_OVR_CEILINGS.get(reg, self.default_ovr_ceiling)
-        regional_ovr = anchor_ovr + (base_ovr - anchor_ovr) * factor
+        offset = REGION_OFFSETS.get(reg, DEFAULT_REGION_OFFSET)
+        regional_ovr = anchor_ovr + offset + (base_ovr - anchor_ovr) * factor
 
         # 4. Bônus de honrarias com trava anti-inflação
         raw_bonus = sum(ACCOLADE_BONUSES.get(acc, 0.0) for acc in (accolades or []))

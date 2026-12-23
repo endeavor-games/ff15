@@ -195,6 +195,7 @@ de fila.
 - **Retirar jogadores aleatórios da base** — limpar o dataset sintético / o que não é dado real. ✅ (Concluído: 100% de pro-players, campeões e elencos reais).
 - **Estatísticas reais** ✅ (Entregue em dezembro de 2026: súmulas do Leaguepedia nas cinco ligas, `scripts/build_real_db`.)
 - **Calibragem das notas com dados reais** ✅ (Entregue em dezembro de 2026: referência por posição, pesos novos e 99 para umas 3 cartas.)
+- **Força das ligas e zebra com dados reais** ✅ (Entregue em dezembro de 2026: ponto de partida por liga e motor menos previsível, medidos em 342 jogos internacionais e 6.036 regionais.)
 - **Mundial e MSI na nota** — a nota só vê os campeonatos regionais; dar bônus por título e MVP internacional (é o que falta para o Faker de 2023 a 2025).
 - **Peso da Selva na partida** — `PHASE_WEIGHTS` dá só 10% à Selva na luta final, a fase que decide o jogo; rever com dados reais.
 - **Adicionar mais ligas e mais jogadores** (depende de E1 expandido / E3).

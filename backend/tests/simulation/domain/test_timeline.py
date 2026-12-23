@@ -5,6 +5,7 @@ from functools import cache
 import numpy as np
 
 from src.shared_kernel.value_objects import Role
+from src.simulation.domain.services import CarryOverEngine
 from src.simulation.domain.timeline import _build, build_timeline
 
 _TEAMS = ((70, 70), (95, 60), (60, 95), (80, 78), (99, 40))
@@ -17,7 +18,8 @@ LANES = ("top", "mid", "bot")
 
 def _args(seed: int, a: float, b: float):
     d = a - b
-    probs = [1 / (1 + 10 ** (-x / 12)) for x in (d, d * 1.5, d * 1.8)]
+    k = CarryOverEngine().k
+    probs = [1 / (1 + 10 ** (-x / k)) for x in (d, d * 1.5, d * 1.8)]
     winner_is_a = bool(np.random.default_rng(seed).random() < probs[2])
     return (probs, winner_is_a, dict.fromkeys(Role, float(a)), dict.fromkeys(Role, float(b)),
             np.random.default_rng([seed, 1, 1]))

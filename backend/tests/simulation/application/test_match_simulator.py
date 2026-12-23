@@ -105,8 +105,8 @@ def test_winners_for_known_seeds_never_change():
     got = ["".join("A" if g.winner_is_a else "B"
                    for g in sim.simulate(1, 2, MatchFormat.BO5, seed=s).games)
            for s in range(12)]
-    assert got == ["AAA", "ABABA", "AABA", "AABA", "BABAA", "BBAAA",
-                   "AAA", "ABBAA", "ABABB", "BAABB", "BABAA", "AAA"]
+    assert got == ["BAAA", "ABABA", "AABA", "AABBA", "BABAB", "BBAAA",
+                   "AAA", "BBB", "ABABB", "BABB", "BABAA", "AABA"]
 
 
 def test_every_game_has_its_own_repeatable_events():
