@@ -6,40 +6,23 @@ import pytest
 from src.rating.domain.calculator_v2 import (
     ANCHOR_OVR,
     MAX_ACCOLADE_BONUS,
+    REGION_OFFSETS,
     OverallCalculatorV2,
 )
+from src.rating.domain.services import METRICS, ROLE_BASELINE
 from src.rating.domain.value_objects import AccoladeType, OverallV2
 from src.shared_kernel.value_objects import Role
 
-METRICS = [
-    "kda",
-    "cs_per_min",
-    "gold_share",
-    "kill_participation",
-    "damage_share",
-    "vision_score_per_min",
-    "consistency_score",
-]
-BASELINE = {
-    "kda": (3.2, 1.0),
-    "cs_per_min": (7.8, 0.8),
-    "gold_share": (0.21, 0.02),
-    "kill_participation": (0.62, 0.10),
-    "damage_share": (0.22, 0.04),
-    "vision_score_per_min": (1.1, 0.3),
-    "consistency_score": (70.0, 12.0),
-}
-
 
 def _make_high_performance_cohort(
-    seed: int = 42,
+    seed: int = 42, role: Role = Role.MID
 ) -> tuple[dict[str, float], dict[str, list[float]]]:
     """Cria um jogador superstar dentro de um cohort de 20 jogadores."""
     rng = np.random.default_rng(seed)
     player_metrics: dict[str, float] = {}
     cohort_metrics: dict[str, list[float]] = {m: [] for m in METRICS}
     for m in METRICS:
-        mean, std = BASELINE[m]
+        mean, std = ROLE_BASELINE[role][m]
         cohort_vals = list(rng.normal(mean, std * 0.5, 20))
         top_val = float(mean + 2.2 * std)
         cohort_vals[0] = top_val
@@ -49,14 +32,14 @@ def _make_high_performance_cohort(
 
 
 def _make_medium_performance_cohort(
-    seed: int = 123,
+    seed: int = 123, role: Role = Role.MID
 ) -> tuple[dict[str, float], dict[str, list[float]]]:
     """Cria um jogador titular sólido dentro de um cohort."""
     rng = np.random.default_rng(seed)
     player_metrics: dict[str, float] = {}
     cohort_metrics: dict[str, list[float]] = {m: [] for m in METRICS}
     for m in METRICS:
-        mean, std = BASELINE[m]
+        mean, std = ROLE_BASELINE[role][m]
         cohort_vals = list(rng.normal(mean, std * 0.5, 20))
         val = float(mean + 0.1 * std)
         cohort_vals[0] = val
@@ -106,7 +89,7 @@ def test_average_player_anchored_around_70():
 def test_elite_asian_pro_reaches_challenger():
     """Atuação dominante na LCK ou LPL com premiações entra com autoridade em Desafiante (>= 91.0)."""
     calc = OverallCalculatorV2()
-    player_metrics, cohort_metrics = _make_high_performance_cohort()
+    player_metrics, cohort_metrics = _make_high_performance_cohort(role=Role.ADC)
 
     res_lck = calc.compute(
         Role.ADC,
@@ -229,3 +212,37 @@ def test_clamping_at_boundaries():
     low_cohort = {m: [100.0] * 10 for m in METRICS}
     res_low = calc.compute(Role.MID, low_metrics, low_cohort, region_code="KR")
     assert res_low.overall >= 0.0
+
+
+@pytest.mark.parametrize("role", list(Role))
+def test_average_player_of_any_role_gets_the_anchor(role):
+    """Sem isto a posição decidia a nota: com uma referência só para todas, o
+    suporte médio ganhava pela visão e o topo médio perdia."""
+    average = {m: mean for m, (mean, _) in ROLE_BASELINE[role].items()}
+    res = OverallCalculatorV2().compute(
+        role, average, {m: [v] * 12 for m, v in average.items()}, region_code="KR"
+    )
+    assert res.overall == ANCHOR_OVR
+
+
+def test_few_games_pull_the_score_toward_the_anchor():
+    calc = OverallCalculatorV2()
+    player_metrics, cohort_metrics = _make_high_performance_cohort()
+    few, many = (
+        calc.compute(
+            Role.MID, player_metrics, cohort_metrics, region_code="EU", games_played=n
+        ).overall
+        for n in (5, 100)
+    )
+    assert ANCHOR_OVR + REGION_OFFSETS["EU"] < few < many
+
+
+def test_average_player_is_worth_less_in_a_weaker_league():
+    average = {m: mean for m, (mean, _) in ROLE_BASELINE[Role.MID].items()}
+    cohort = {m: [v] * 12 for m, v in average.items()}
+    calc = OverallCalculatorV2()
+    got = [
+        calc.compute(Role.MID, average, cohort, region_code=r).overall
+        for r in ("KR", "CN", "EU", "NA", "SA", "VN")
+    ]
+    assert got == [70.0, 67.0, 64.0, 64.0, 58.0, 58.0]

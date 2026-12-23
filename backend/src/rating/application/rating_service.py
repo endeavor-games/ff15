@@ -47,7 +47,7 @@ class EmptyCohort(Exception):
     é sempre membro do próprio cohort (`list_for_cohort` filtra pelos mesmos três
     predicados que ele satisfaz por construção). Mantido para proteger contra
     regressão futura na definição de cohort; se disparar, o shrinkage cairia 100%
-    na GLOBAL_BASELINE e o overall não teria base local nenhuma."""
+    na ROLE_BASELINE e o overall não teria base local nenhuma."""
 
     def __init__(self, role: Role, team_season_id: int) -> None:
         self.role = role
@@ -124,6 +124,7 @@ class RatingService:
                     starter.as_metrics_dict(),
                     cohort_metrics,
                     region_code=region_code,
+                    games_played=starter.games_played,
                 )
                 role_overalls[role] = Overall(v2_res.overall)
             else:

@@ -118,6 +118,7 @@ class CardRatingService:
                         cohort_metrics,
                         region_code=region_code,
                         accolades=accs,
+                        games_played=ps.games_played,
                     ).overall
                 else:
                     overall = _CALCULATOR.compute(

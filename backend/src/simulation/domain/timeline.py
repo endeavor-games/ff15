@@ -14,6 +14,7 @@ import numpy as np
 from src.shared_kernel.value_objects import Role
 from src.simulation.domain.entities import Kill, TimelineEvent
 from src.simulation.domain.game_shapes import GameShape, pick_shape
+from src.simulation.domain.services import CarryOverEngine
 
 LANES = ("top", "mid", "bot")
 KILL_WEIGHT = {Role.TOP: 1.0, Role.JUNGLE: 1.0, Role.MID: 1.3, Role.ADC: 1.4, Role.SUPPORT: 0.4}
@@ -29,9 +30,10 @@ KILL_GOLD = 300
 COMEBACK = 0.12
 #: Vantagem mínima de quem derruba o Nexus.
 FINAL_LEAD = 1000
-#: Limites entre as quatro faixas de desequilíbrio, em log10 da razão de chances nas rotas.
+#: Limites entre as quatro faixas de desequilíbrio, em pontos de nota de diferença nas rotas,
+#: levados para a escala do motor (log10 da razão de chances).
 #: Com eles, os confrontos de uma temporada caem nas faixas na proporção dos jogos reais.
-BAND_LIMITS = (0.55, 1.67, 2.84)
+BAND_LIMITS = tuple(points / CarryOverEngine.k for points in (6.6, 20, 34))
 #: Minutos entre dois lances: cada lance ocupa uma casa desta largura.
 SLOT = 0.3
 #: Horário em que cada objetivo nasce e o tempo até nascer de novo.

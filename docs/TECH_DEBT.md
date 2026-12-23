@@ -77,12 +77,8 @@ que resolveu. Ao abrir um sub-projeto novo, varra este arquivo pelos itens
 - **Fix:** trigger de validação por `entity_type`, ou trocar por tabelas de mapeamento por tipo (`player_external_id` etc.) com FK real e `ON DELETE CASCADE`.
 - **Origem:** sub-projeto E1.
 
-### TD-29 — `GLOBAL_BASELINE` real: destravou mas exige ≥3 regiões
-- **Onde:** `rating/domain/services.py` — `GLOBAL_BASELINE` é placeholder `TODO(etl)`.
-- **Impacto:** com dado OE de uma liga só, um recompute enviesaria a baseline pra aquela região. Enquanto E1 não expandir, o placeholder é mais seguro.
-- **Fix:** `scripts/recompute_baseline` (mean/std de cada métrica sobre `player_seasons` com `source != MANUAL`) → tabela `metric_baseline` (uma linha por métrica), lida pelo `OverallCalculator` com o dict atual como fallback. Rodar só depois de ingerir ≥3 regiões.
-- **Destrava em:** E1 expandido (≥3 ligas ingeridas).
-- **Origem:** sub-projeto E1.
+### TD-29 — Baseline real — RESOLVIDO
+`GLOBAL_BASELINE` (uma referência para todas as posições) virou `ROLE_BASELINE`, com média e desvio reais de cada posição nas cinco ligas. A referência única dava nota alta a quase todo suporte e atirador e baixa ao topo. Os valores são constantes no código: ao ingerir um ano novo, conferir se ainda valem.
 
 ### TD-30 — `LEAGUE_ALIASES` funde ligas pré-fusão distintas numa só season
 - **Onde:** `performance/infrastructure/etl/oracles_elixir/league_map.py` — `LEAGUE_ALIASES` colapsa `CBLOL` + `LLA` → `"LTA S"` e `PCS` + `LJL` → `"LCP"`.

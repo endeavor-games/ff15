@@ -36,7 +36,9 @@ class CarryOverEngine:
     gold/xp) que decai entre fases — em vez de tratar cada fase como evento
     independente."""
 
-    k: float = 12.0       # constante da fórmula logística (Elo-like). TODO: calibrar com dado real.
+    # Escala da fórmula logística: quanto maior, mais zebra. Nos jogos reais o time de nota
+    # maior vence 67%; com 12 vencia 87%, com 55 daria 65%. 30 (74%) ainda premia montar bem o time.
+    k: float = 30.0
     decay: float = 0.6    # quanto do estado sobrevive pra próxima fase
     gain: float = 0.5     # quanto da margem desta fase vira estado acumulado
 

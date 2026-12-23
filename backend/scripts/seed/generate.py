@@ -19,7 +19,7 @@ from scripts.seed.real_data import (
     REAL_ROSTERS_BY_YEAR,
     REAL_TEAMS,
 )
-from src.rating.domain.services import GLOBAL_BASELINE, METRICS
+from src.rating.domain.services import METRICS, ROLE_BASELINE
 from src.shared_kernel.value_objects import DataSource, Role
 
 ROLES: tuple[Role, ...] = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
@@ -135,11 +135,11 @@ def _make_player(
     return player, archetype
 
 
-def _metrics_row(rng, offset) -> dict[str, float]:
+def _metrics_row(rng, offset, role: Role) -> dict[str, float]:
     row = {}
     for metric in METRICS:
-        mean, std = GLOBAL_BASELINE[metric]
-        row[metric] = round(float(rng.normal(mean + offset * std * 0.3, std * 0.3)), 4)
+        mean, std = ROLE_BASELINE[role][metric]
+        row[metric] = max(0.0, round(float(rng.normal(mean + offset * std * 0.3, std * 0.3)), 4))
     return row
 
 
@@ -377,7 +377,7 @@ def generate(config: SeedConfig = DEFAULT_CONFIG) -> SeedData:
                         "id": ps_id, "player_id": player_id, "team_season_id": ts_id,
                         "role": role, "games_played": games_played,
                         "source": DataSource.LEAGUEPEDIA,
-                        **_metrics_row(rng, offset),
+                        **_metrics_row(rng, offset, role),
                     })
 
                     pool = rng.choice(champ_ids, size=config.pro_pool_size, replace=False)
