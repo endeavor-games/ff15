@@ -79,3 +79,32 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  containers:
+    runs-on: ubuntu-latest
+    env:
+      FF15_ADMIN_TOKEN: token-do-ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start
+        run: docker compose -f docker-compose.app.yml up --build --wait --wait-timeout 180
+
+      - name: Site, API and database answer on one address
+        run: |
+          expect() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${@:2}")
+            echo "$code (expected $1) ${*: -1}"
+            [ "$code" = "$1" ]
+          }
+          url=http://localhost:8080
+          expect 200 "$url/"
+          expect 200 "$url/manager"
+          expect 200 "$url/api/health"
+          expect 200 "$url/api/roster/team-seasons"
+          expect 401 -H 'X-Admin-Token: errado' "$url/api/admin/config/rating"
+          expect 200 -H "X-Admin-Token: $FF15_ADMIN_TOKEN" "$url/api/admin/config/rating"
+
+      - name: Logs
+        if: failure()
+        run: docker compose -f docker-compose.app.yml logs --no-color

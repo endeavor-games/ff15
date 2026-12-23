@@ -1,11 +1,20 @@
 """Configuração da aplicação — lê do ambiente / .env."""
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Secrets do Docker: um arquivo por campo (ex.: /run/secrets/admin_token).
+# Variável de ambiente e .env têm prioridade sobre eles.
+_SECRETS_DIR = Path("/run/secrets")
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        secrets_dir=_SECRETS_DIR if _SECRETS_DIR.is_dir() else None,
+    )
 
     database_url: str = "postgresql://ff15:ff15@localhost:5432/ff15"
     riot_api_key: str | None = None

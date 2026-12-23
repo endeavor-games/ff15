@@ -61,6 +61,18 @@ pytest -m "not db"                 # só os testes que não tocam banco
 python -m uvicorn interfaces.api.main:app --reload
 ```
 
+## Rodando tudo em containers
+
+Site, API e banco juntos, no mesmo endereço (`/` é o site, `/api` é a API):
+
+```bash
+docker compose -f docker-compose.app.yml up --build --wait    # http://localhost:8080
+docker compose -f docker-compose.app.yml down -v              # para e apaga o banco daqui
+```
+
+O banco é separado do de desenvolvimento e nasce migrado, mas vazio. Para o
+painel `/admin`, defina `FF15_ADMIN_TOKEN` antes de subir.
+
 ## Fontes de dados e atribuição
 
 Este projeto consome (ou pretende consumir, conforme o ETL for implementado)
