@@ -69,8 +69,8 @@ class SqlAlchemyChemistryRosterSource:
         self, player_id: int, team_id: int, cur_season_id: int, calendar: list[int]
     ) -> int:
         """Comprimento do sufixo contíguo (no calendário do time, terminando na
-        season atual) em que o jogador esteve no time — menos 1 (a season atual
-        em si não é 'continuidade'), piso 0, cap 3."""
+        season atual) em que o jogador esteve no time, contando a atual: cada
+        season é um ano inteiro juntos. Cap 3."""
         player_season_ids = set(
             self._session.scalars(
                 select(TeamSeason.season_id)
@@ -92,4 +92,4 @@ class SqlAlchemyChemistryRosterSource:
         while idx >= 0 and calendar[idx] in player_season_ids:
             run += 1
             idx -= 1
-        return min(max(run - 1, 0), 3)
+        return min(run, 3)

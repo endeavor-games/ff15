@@ -9,7 +9,7 @@ import numpy as np
 
 from src.manager.application.ports import CardPoolRepo, RunRepo, TournamentRepo
 from src.manager.application.tournament_simulator import (
-    CHALLENGER_OPPONENT_BOOST,
+    NORMAL_OPPONENT_BOOST,
     TournamentSimulator,
 )
 from src.manager.domain.entities import ManagerRunTournament
@@ -102,7 +102,7 @@ def _calculate_team_overall(role_overalls: dict[Role, float]) -> float:
 
 
 def _opponent_boost_for(difficulty: str) -> float:
-    return CHALLENGER_OPPONENT_BOOST if difficulty == "challenger" else 1.0
+    return 1.0 if difficulty == "challenger" else NORMAL_OPPONENT_BOOST
 
 
 def _boosted(role_overalls: dict[Role, float], boost: float) -> dict[Role, float]:
@@ -166,7 +166,7 @@ class TournamentService:
 
         user_team = TournamentTeam(
             id=0,
-            name="Seu Time",
+            name="Seu time",
             is_user=True,
             overall=user.overall,
             chemistry=user.chemistry,

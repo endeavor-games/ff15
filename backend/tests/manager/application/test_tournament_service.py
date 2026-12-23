@@ -210,7 +210,7 @@ def test_start_tournament_success(service_setup):
     # User team is team 0
     user_t = next(t for t in state_data["teams"] if t["id"] == 0)
     assert user_t["is_user"] is True
-    assert user_t["name"] == "Seu Time"
+    assert user_t["name"] == "Seu time"
     assert user_t["overall"] == 80.0
     assert 25.0 <= user_t["chemistry"] <= 100.0
 
@@ -227,28 +227,29 @@ def test_start_tournament_success(service_setup):
     assert len(state_data["standings"]["B"]) == 4
 
 
-def test_start_tournament_challenger_boosts_opponent_overalls(service_setup):
-    """Dificuldade Desafiante reforça os oponentes de fato, não só o draft
-    (E3a/M-review: 'Dificuldade & Torneio' era mentira até este fix)."""
+@pytest.mark.parametrize("difficulty, expected", [("normal", 69.8), ("challenger", 72.0)])
+def test_opponents_are_eased_only_in_normal(service_setup, difficulty, expected):
+    """No Desafiante os adversários jogam mais forte que no Normal, não só o draft é mais raro."""
     service = service_setup["service"]
     run = service_setup["run"]
-    run.difficulty = "challenger"
+    run.difficulty = difficulty
 
     record = service.start_tournament(run.id)
 
     opponents = [t for t in record.state_data["teams"] if t["id"] != 0]
     assert len(opponents) == 7
-    # role_overalls mockado em 72.0 parelho; boost de 1.02 -> 73.4
-    assert all(t["overall"] == pytest.approx(73.4, abs=0.05) for t in opponents)
+    # role_overalls mockado em 72.0 parelho
+    assert all(t["overall"] == pytest.approx(expected, abs=0.05) for t in opponents)
 
     user_t = next(t for t in record.state_data["teams"] if t["id"] == 0)
-    assert user_t["overall"] == 80.0  # time do usuário nunca é reforçado
+    assert user_t["overall"] == 80.0  # time do usuário nunca muda
 
 
-def test_play_next_round_challenger_passes_opponent_boost_to_simulator(service_setup):
+@pytest.mark.parametrize("difficulty, expected", [("normal", 0.97), ("challenger", 1.0)])
+def test_play_next_round_passes_opponent_boost_to_simulator(service_setup, difficulty, expected):
     service = service_setup["service"]
     run = service_setup["run"]
-    run.difficulty = "challenger"
+    run.difficulty = difficulty
     service.start_tournament(run.id)
 
     captured: dict = {}
@@ -260,7 +261,7 @@ def test_play_next_round_challenger_passes_opponent_boost_to_simulator(service_s
     service._simulator_factory = _factory
     service.play_next_round(run.id)
 
-    assert captured["opponent_boost"] == pytest.approx(1.02)
+    assert captured["opponent_boost"] == pytest.approx(expected)
 
 
 def test_play_next_round_refreshes_stale_opponent_overalls(service_setup):
@@ -277,7 +278,7 @@ def test_play_next_round_refreshes_stale_opponent_overalls(service_setup):
 
     overalls = {t.id: t.overall for t in result.state.teams}
     assert overalls.pop(0) == 80.0
-    assert list(overalls.values()) == pytest.approx([73.4] * 7, abs=0.05)
+    assert list(overalls.values()) == pytest.approx([72.0] * 7, abs=0.05)
 
 
 def test_start_tournament_invalid_status(service_setup):

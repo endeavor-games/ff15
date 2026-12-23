@@ -18,7 +18,7 @@ class ManagerTeamStrengthAdapter:
     """TeamStrengthSource adapter routing team_season_id=0 to user team and others to base_strength.
 
     `opponent_boost` escala os overalls dos adversários (nunca o do usuário) —
-    é o que faz a dificuldade Desafiante render oponentes de fato mais fortes,
+    é o que faz o Desafiante render oponentes de fato mais fortes que o Normal,
     não só um draft mais raro. Mesmo padrão de escala do ChemistryCalculator
     (`adj = overall * (1 + modifier)`), sem clamp adicional — o teto por
     região do rating v2 já limita o quão alto um overall real pode chegar."""
@@ -26,7 +26,7 @@ class ManagerTeamStrengthAdapter:
     def __init__(
         self,
         user_overalls: dict[Role, float],
-        user_label: str = "Seu Time",
+        user_label: str = "Seu time",
         base_strength: TeamStrengthSource | None = None,
         opponent_boost: float = 1.0,
     ) -> None:
@@ -79,11 +79,10 @@ class ManagerChemistryAdapter:
         return self._base_chemistry.roster(team_season_id)
 
 
-#: Dificuldade Desafiante reforça os adversários do torneio — não só o draft
-#: fica mais raro (rarity config), a IA em si joga "mais forte". Em drafts
-#: simulados, quem conhece os jogadores leva o título 1 vez em 90; com 1.08 era
-#: 1 em 1.000.
-CHALLENGER_OPPONENT_BOOST: float = 1.02
+#: No Normal os adversários jogam com 97% da força; no Desafiante, com a força
+#: toda. Em drafts simulados, o título sai 1 vez em 8 no Normal (maior nota e
+#: trocas) e 1 em 90 no Desafiante (quem conhece os jogadores).
+NORMAL_OPPONENT_BOOST: float = 0.97
 
 
 class TournamentSimulator:
@@ -93,7 +92,7 @@ class TournamentSimulator:
         self,
         user_overalls: dict[Role, float],
         user_roster: list[dict],
-        user_label: str = "Seu Time",
+        user_label: str = "Seu time",
         base_strength: TeamStrengthSource | None = None,
         base_chemistry: ChemistryRosterSource | None = None,
         match_simulator: MatchSimulator | None = None,

@@ -35,7 +35,7 @@ def full_team(db_session):
     db_session.flush()
     season = Season(league_id=league.id, year=2024, split_name="Spring",
                     patch_start="14.1", patch_end="14.8", start_date=dt.date(2024, 1, 15))
-    team = Team(name="T1", short_code="T1", region_id=kr.id)
+    team = Team(name="JD Gaming", short_code="JG", region_id=kr.id)
     db_session.add_all([season, team])
     db_session.flush()
     ts = TeamSeason(team_id=team.id, season_id=season.id)
@@ -64,7 +64,7 @@ def test_role_overalls_five_float_roles(db_session, full_team):
 
 def test_label_and_season_id(db_session, full_team):
     src = SqlAlchemyTeamStrengthSource(db_session)
-    assert src.label(full_team["ts_id"]) == "T1"
+    assert src.label(full_team["ts_id"]) == "JD Gaming"
     assert src.season_id(full_team["ts_id"]) == full_team["season_id"]
 
 

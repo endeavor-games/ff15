@@ -15,7 +15,7 @@ const game = (game_number, winner_name, loser_name) => ({
 });
 const asB = {
   ...won("SF1", "SEMIS", 1, 0, 0),
-  games_narrative: [game(1, "Seu Time", "T1"), game(2, "T1", "Seu Time"), game(3, "Seu Time", "T1")],
+  games_narrative: [game(1, "Seu time", "T1"), game(2, "T1", "Seu time"), game(3, "Seu time", "T1")],
 };
 
 test("seu time fica sempre à esquerda", () => {
@@ -32,6 +32,13 @@ test("cada jogo diz o vencedor e os abates na ordem dos lados", () => {
   assert.equal(g2.winner, "T1, 2023");
   assert.deepEqual(g2.kills, [14, 22]);
   assert.deepEqual(g1.acts.map((a) => a.title), ["Rotas", "Objetivos", "Luta final"]);
+});
+
+test("o vencedor não depende do nome gravado no Mundial", () => {
+  const old = { ...asB, games_narrative: [game(1, "Seu Time", "TONE"), game(2, "TONE", "Seu Time"), game(3, "Seu Time", "TONE")] };
+  assert.deepEqual(worldMatch(old, state("SEMIS"), names).games.map((g) => g.winner), ["Seu time", "T1, 2023", "Seu time"]);
+  const lost = { ...asB, winner_id: 1, games_narrative: [game(1, "TONE", "Seu Time")] };
+  assert.deepEqual(worldMatch(lost, state("SEMIS"), names).games.map((g) => g.winner), ["T1, 2023"]);
 });
 
 test("derrota e jogo dos outros têm título próprio", () => {

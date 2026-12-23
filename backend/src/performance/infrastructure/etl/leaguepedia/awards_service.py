@@ -14,6 +14,7 @@ from src.performance.infrastructure.etl.leaguepedia.stats import (
     LEAGUES,
     _number,
     page_title,
+    team_name,
 )
 
 
@@ -167,8 +168,9 @@ class LeaguepediaAwardsService:
             if not season_id:
                 continue
 
-            raw_team = res.get("Team") or ""
-            team_id = teams_by_name.get(raw_team.strip())
+            raw_team = (res.get("Team") or "").strip()
+            # o nome da wiki vem antes: um banco montado antes da junção ainda tem os dois times
+            team_id = teams_by_name.get(raw_team) or teams_by_name.get(team_name(raw_team))
             if not team_id:
                 unmatched_teams.append((raw_team, event))
                 continue

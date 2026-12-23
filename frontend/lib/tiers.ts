@@ -122,7 +122,7 @@ export function getRankedTier(
   return RANKED_TIERS.CHALLENGER;
 }
 
-/** Nota para mostrar: rivais do modo Desafiante têm bônus e podem passar de 100. */
+/** Nota para mostrar: limitada a 0 e 100. */
 export function displayRating(overall: number | null | undefined): string {
   if (overall === null || overall === undefined || Number.isNaN(overall)) return "?";
   return String(Math.min(100, Math.max(0, Math.round(overall))));
