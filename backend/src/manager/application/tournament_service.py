@@ -143,6 +143,11 @@ class TournamentService:
         chemistry = round(ChemistryCalculator().calculate_synergy_score(roster), 1)
         return TeamSummary(overall=overall, chemistry=chemistry)
 
+    def _opponent_overall(self, team_season_id: int, boost: float) -> float:
+        return _calculate_team_overall(
+            _boosted(self._strength_source.role_overalls(team_season_id), boost)
+        )
+
     def start_tournament(self, run_id: int, seed: int | None = None) -> ManagerRunTournament:
         run = self._runs.get(run_id, for_update=True)
         if run is None:
@@ -175,8 +180,6 @@ class TournamentService:
         opponents: list[TournamentTeam] = []
         for opp_id in opp_ids:
             label = self._strength_source.label(opp_id)
-            roles_ov = _boosted(self._strength_source.role_overalls(opp_id), opponent_boost)
-            avg_ov = _calculate_team_overall(roles_ov)
             roster = self._chemistry_source.roster(opp_id)
             chem = round(ChemistryCalculator().calculate_synergy_score(roster), 1)
             opponents.append(
@@ -184,7 +187,7 @@ class TournamentService:
                     id=opp_id,
                     name=label,
                     is_user=False,
-                    overall=avg_ov,
+                    overall=self._opponent_overall(opp_id, opponent_boost),
                     chemistry=chem,
                     team_season_id=opp_id,
                 )
@@ -265,6 +268,12 @@ class TournamentService:
                 base_chemistry=self._chemistry_source,
                 opponent_boost=opponent_boost,
             )
+
+        # A nota gravada desempata o grupo; se o reforço ou as cartas mudaram desde
+        # a última rodada, ela tem que acompanhar a força usada na simulação.
+        for team in state.teams:
+            if not team.is_user:
+                team.overall = self._opponent_overall(team.id, opponent_boost)
 
         last_user_match: TournamentMatch | None = None
         # Raiz da rodada: se o caller não passou um seed, sorteia uma raiz nova
