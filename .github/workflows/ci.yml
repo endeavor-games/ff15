@@ -110,3 +110,38 @@ jobs:
       - name: Logs
         if: failure()
         run: docker compose -f docker-compose.app.yml logs --no-color
+
+  # Imagens que o ambiente de QA baixa, marcadas com o commit. PR de fork não
+  # publica: o código dele não pode chegar ao servidor de QA.
+  images:
+    needs: [backend, frontend, containers]
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(fromJSON('["main", "development"]'), github.base_ref))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # No PR, github.sha é um merge temporário; aqui vale o commit do branch.
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Build
+        run: |
+          for part in api:backend web:frontend; do
+            docker build "${part#*:}" -t "$IMAGE-${part%%:*}:$SHA" \
+              --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+              --label "org.opencontainers.image.revision=$SHA"
+          done
+
+      - name: Push
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE-api:$SHA"
+          docker push "$IMAGE-web:$SHA"
