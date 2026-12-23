@@ -6,9 +6,9 @@ const season = { season_year: 2024, season_split: "Ano" };
 
 // Cópia das cartas da API, para a página abrir sem depender do servidor.
 const CARDS: Card[] = [
-  { ...season, player_season_id: 98, handle: "Faker", role: "MID", overall: 87.5, cohort_size: 17, team_name: "T1", region_code: "KR", country: "KR", league: "LCK" },
+  { ...season, player_season_id: 98, handle: "Faker", role: "MID", overall: 78.5, cohort_size: 17, team_name: "T1", region_code: "KR", country: "KR", league: "LCK" },
   { ...season, player_season_id: 79, handle: "Chovy", role: "MID", overall: 99.0, cohort_size: 17, team_name: "Gen.G", region_code: "KR", country: "KR", league: "LCK" },
-  { ...season, player_season_id: 640, handle: "Caps", role: "MID", overall: 89.0, cohort_size: 12, team_name: "G2 Esports", region_code: "EU", country: "DK", league: "LEC" },
+  { ...season, player_season_id: 640, handle: "Caps", role: "MID", overall: 88.2, cohort_size: 12, team_name: "G2 Esports", region_code: "EU", country: "DK", league: "LEC" },
 ];
 
 export default function HomePage() {

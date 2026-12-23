@@ -3,7 +3,7 @@ Ver histórico completo de validação na página do FF15 no Notion."""
 import numpy as np
 import pytest
 
-from src.rating.domain.services import GLOBAL_BASELINE, METRICS, OverallCalculator
+from src.rating.domain.services import METRICS, ROLE_BASELINE, ROLE_WEIGHTS, OverallCalculator
 from src.shared_kernel.value_objects import Role
 
 
@@ -14,7 +14,7 @@ def _make_cohort(n: int, archetype_offset: float, seed: int) -> tuple[dict, dict
     player_metrics = {}
     cohort_metrics = {m: [] for m in METRICS}
     for metric in METRICS:
-        mean, std = GLOBAL_BASELINE[metric]
+        mean, std = ROLE_BASELINE[Role.MID][metric]
         values = rng.normal(mean + archetype_offset * std, std * 0.3, n)
         cohort_metrics[metric] = list(values)
         player_metrics[metric] = values[0]
@@ -49,16 +49,22 @@ def test_one_stat_wonder_is_ignored_when_weight_is_zero():
     assert baseline.value == pytest.approx(wonder.value, abs=0.5)
 
 
-def test_shrinkage_pulls_small_cohort_toward_global_baseline():
-    """Cohort mínimo (n=1) deve ficar quase todo apoiado na baseline global;
+def test_shrinkage_pulls_small_cohort_toward_role_baseline():
+    """Cohort mínimo (n=1) deve ficar quase todo apoiado na baseline da posição;
     cohort grande (n=50) deve confiar majoritariamente no dado local."""
     calc = OverallCalculator(shrinkage_k=15)
 
-    small_cohort_values = [4.5]  # 1 jogador só, bem acima da baseline global de KDA (3.2)
+    small_cohort_values = [4.5]  # 1 jogador só, bem acima da baseline de KDA do meio (3.5)
     large_cohort_values = list(np.random.default_rng(5).normal(4.5, 0.6, 50))
 
-    small_stats = calc._shrunk_cohort_stats("kda", small_cohort_values)
-    large_stats = calc._shrunk_cohort_stats("kda", large_cohort_values)
+    small_stats = calc._shrunk_cohort_stats(Role.MID, "kda", small_cohort_values)
+    large_stats = calc._shrunk_cohort_stats(Role.MID, "kda", large_cohort_values)
 
     assert small_stats.local_weight < 0.10
     assert large_stats.local_weight > 0.70
+
+
+def test_role_weights_sum_to_one():
+    for role, weights in ROLE_WEIGHTS.items():
+        assert set(weights) == set(METRICS)
+        assert sum(weights.values()) == pytest.approx(1.0), role

@@ -51,7 +51,7 @@ class RatingV2ConfigModel(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     anchor_ovr: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False), default=70.0)
-    spread_scale: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False), default=60.0)
+    spread_scale: Mapped[float] = mapped_column(Numeric(5, 2, asdecimal=False), default=54.0)
     lck_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=1.05)
     lpl_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=0.98)
     lec_multiplier: Mapped[float] = mapped_column(Numeric(4, 2, asdecimal=False), default=1.00)

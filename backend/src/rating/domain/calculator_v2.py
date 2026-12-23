@@ -2,7 +2,8 @@
 
 Pilares:
 1. Performance base (z-score com shrinkage bayesiano e descompressão por sigma_eff=0.65).
-2. Escala probabilística ancorada em 70.0 com amplitude 60.0.
+2. Escala probabilística ancorada em 70.0 com amplitude 54.0; poucos jogos puxam
+   a nota para a âncora.
 3. Fator de força de liga (League Tier Factor ancorado em 70.0):
    - KR (LCK): 1.05 (Teto 99.0) — Acesso pleno a Desafiante (91+)
    - CN (LPL): 0.98 (Teto 98.0) — Acesso pleno a Desafiante (91+)
@@ -37,7 +38,7 @@ from src.shared_kernel.value_objects import Role
 @dataclass(frozen=True)
 class RatingV2Config:
     anchor_ovr: float = 70.0
-    spread_scale: float = 60.0
+    spread_scale: float = 54.0
     lck_multiplier: float = 1.05
     lpl_multiplier: float = 0.98
     lec_multiplier: float = 0.76
@@ -50,7 +51,7 @@ DEFAULT_RATING_V2_CONFIG = RatingV2Config()
 
 ANCHOR_OVR: float = 70.0
 Z_SCALE_STD: float = 0.65
-SPREAD_SCALE: float = 60.0
+GAMES_K = 10  # com 10 jogos, metade do desvio em relação à média conta
 
 DEFAULT_LEAGUE_FACTOR: float = 0.48
 
@@ -112,6 +113,7 @@ class OverallCalculatorV2:
         cohort_metrics: dict[str, list[float]],
         region_code: str = "DEFAULT",
         accolades: list[AccoladeType] | None = None,
+        games_played: int | None = None,
     ) -> OverallV2:
         """Calcula o Overall v2 descomprimindo z-scores, ancorando em self.config.anchor_ovr
         e modulando pelos fatores de liga de self.config."""
@@ -119,11 +121,13 @@ class OverallCalculatorV2:
         weighted_z = 0.0
         for metric in METRICS:
             stats = self.base_calculator._shrunk_cohort_stats(
-                metric, cohort_metrics.get(metric, [])
+                role, metric, cohort_metrics.get(metric, [])
             )
             std = stats.std if stats.std > 0 else 1e-6
             z = (player_metrics[metric] - stats.mean) / std
             weighted_z += z * weights[metric]
+        if games_played is not None:
+            weighted_z *= games_played / (games_played + GAMES_K)
 
         anchor_ovr = self.config.anchor_ovr
 

@@ -10,7 +10,7 @@ from src.rating.application.rating_service import (
     SeasonHasNoData,
     TeamSeasonNotFound,
 )
-from src.rating.domain.services import GLOBAL_BASELINE, METRICS
+from src.rating.domain.services import METRICS, ROLE_BASELINE
 from src.shared_kernel.value_objects import Role
 
 _ROLES = (Role.TOP, Role.JUNGLE, Role.MID, Role.ADC, Role.SUPPORT)
@@ -19,7 +19,7 @@ _T0 = datetime(2024, 1, 1, tzinfo=UTC)
 
 def _profile(pid, role, games_played=18, offset=0.0):
     """PlayerSeasonProfile-like: só precisa de .id, .role, .games_played, .as_metrics_dict()."""
-    metrics = {m: GLOBAL_BASELINE[m][0] + offset * GLOBAL_BASELINE[m][1] for m in METRICS}
+    metrics = {m: ROLE_BASELINE[role][m][0] + offset * ROLE_BASELINE[role][m][1] for m in METRICS}
     return SimpleNamespace(
         id=pid, role=role, games_played=games_played,
         as_metrics_dict=lambda metrics=metrics: dict(metrics),
