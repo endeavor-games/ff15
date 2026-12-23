@@ -102,6 +102,8 @@ jobs:
           expect 200 "$url/manager"
           expect 200 "$url/api/health"
           expect 200 "$url/api/roster/team-seasons"
+          curl -s "$url/api/docs" | grep -q "url: '/api/openapi.json'"
+          expect 200 "$url/api/openapi.json"
           expect 401 -H 'X-Admin-Token: errado' "$url/api/admin/config/rating"
           expect 200 -H "X-Admin-Token: $FF15_ADMIN_TOKEN" "$url/api/admin/config/rating"
 

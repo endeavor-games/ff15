@@ -16,7 +16,8 @@ COPY src ./src
 COPY interfaces ./interfaces
 COPY scripts ./scripts
 
-RUN useradd --system --uid 10001 ff15
+# data/ é onde os scripts de ingestão guardam downloads e cache.
+RUN useradd --system --uid 10001 ff15 && install -d -o ff15 /app/data
 USER ff15
 
 EXPOSE 8000

@@ -26,10 +26,12 @@ services:
       retries: 10
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks: [db]
 
   migrate:
     <<: *api
     command: ["python", "-m", "alembic", "upgrade", "head"]
+    networks: [db]
     healthcheck:
       disable: true
     depends_on:
@@ -38,7 +40,13 @@ services:
 
   api:
     <<: *api
-    secrets: [admin_token]
+    environment:
+      DATABASE_URL: postgresql://ff15:ff15@db:5432/ff15
+      # O proxy tira o /api; sem isto, /api/docs procura o schema no site.
+      UVICORN_ROOT_PATH: /api
+      # Vazio, o /admin fica desligado.
+      ADMIN_TOKEN: ${FF15_ADMIN_TOKEN:-}
+    networks: [default, db]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -94,9 +102,10 @@ configs:
             loadBalancer:
               servers: [{ url: "http://web:3000" }]
 
-secrets:
-  admin_token:
-    environment: FF15_ADMIN_TOKEN
+# O site e o proxy não alcançam o banco.
+networks:
+  db:
+    internal: true
 
 volumes:
   pgdata:
