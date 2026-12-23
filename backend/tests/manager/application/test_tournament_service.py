@@ -263,6 +263,23 @@ def test_play_next_round_challenger_passes_opponent_boost_to_simulator(service_s
     assert captured["opponent_boost"] == pytest.approx(1.02)
 
 
+def test_play_next_round_refreshes_stale_opponent_overalls(service_setup):
+    """A nota gravada desempata o grupo: tem que ser a mesma força da simulação."""
+    service = service_setup["service"]
+    run = service_setup["run"]
+    run.difficulty = "challenger"
+    record = service.start_tournament(run.id)
+    for t in record.state_data["teams"]:
+        if t["id"] != 0:
+            t["overall"] = 77.8  # gravada quando o reforço era 1.08
+
+    result = service.play_next_round(run.id)
+
+    overalls = {t.id: t.overall for t in result.state.teams}
+    assert overalls.pop(0) == 80.0
+    assert list(overalls.values()) == pytest.approx([73.4] * 7, abs=0.05)
+
+
 def test_start_tournament_invalid_status(service_setup):
     service = service_setup["service"]
     run = service_setup["run"]
