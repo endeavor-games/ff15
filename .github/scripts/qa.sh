@@ -30,11 +30,12 @@ gh api -X POST "$QA/workflows/ff15.yml/dispatches" -f ref=main \
 id="" estado="" resultado="" inicio=$SECONDS
 while :; do
   sleep "$ESPERA"
-  # Uma consulta que falha (rede, GitHub fora) não derruba a espera.
-  IFS=$'\t' read -r id estado resultado < <(
+  # Uma consulta que falha (rede, GitHub fora) mantém o último estado visto.
+  linha=$(
     gh api "$QA/workflows/ff15.yml/runs?event=workflow_dispatch&per_page=50" --jq \
       ".workflow_runs[] | select(.display_title | endswith(\" $PEDIDO\")) | [.id, .status, .conclusion // \"-\"] | @tsv"
-  ) || true
+  ) || linha=""
+  [ -z "$linha" ] || IFS=$'\t' read -r id estado resultado <<<"$linha"
   tempo=$((SECONDS - inicio))
   case "$estado" in
     completed) break ;;
