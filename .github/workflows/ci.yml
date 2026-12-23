@@ -181,8 +181,8 @@ jobs:
             texto="**O QA não subiu a versão \`${SHA:0:7}\`.** ${MOTIVO:-Veja o log do job deploy.}"
           fi
           api="repos/$GITHUB_REPOSITORY/issues"
-          id=$(gh api "$api/$PR/comments?per_page=100" \
-            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marca\")))][0].id // empty")
+          id=$(gh api --paginate "$api/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marca\"))) | .id" | sed -n 1p)
           if [ -n "$id" ]; then
             gh api -X PATCH "$api/comments/$id" -f body="$marca"$'\n'"$texto" --silent
           else

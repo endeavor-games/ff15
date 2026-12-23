@@ -27,14 +27,18 @@ gh api -X POST "$QA/workflows/ff15.yml/dispatches" -f ref=main \
 # Apagar fica na fila até o servidor ligar; não há o que esperar.
 [ "$ACAO" = subir ] || exit 0
 
+CAMPOS='[.id, .status, .conclusion // "-"] | @tsv'
 id="" estado="" resultado="" inicio=$SECONDS
 while :; do
   sleep "$ESPERA"
   # Uma consulta que falha (rede, GitHub fora) mantém o último estado visto.
-  linha=$(
-    gh api "$QA/workflows/ff15.yml/runs?event=workflow_dispatch&per_page=50" --jq \
-      ".workflow_runs[] | select(.display_title | endswith(\" $PEDIDO\")) | [.id, .status, .conclusion // \"-\"] | @tsv"
-  ) || linha=""
+  # Achada a execução, consulta direto por ela.
+  if [ -n "$id" ]; then
+    linha=$(gh api "$QA/runs/$id" --jq "$CAMPOS") || linha=""
+  else
+    linha=$(gh api "$QA/workflows/ff15.yml/runs?event=workflow_dispatch&per_page=100" \
+      --jq ".workflow_runs[] | select(.display_title | endswith(\" $PEDIDO\")) | $CAMPOS") || linha=""
+  fi
   [ -z "$linha" ] || IFS=$'\t' read -r id estado resultado <<<"$linha"
   tempo=$((SECONDS - inicio))
   case "$estado" in
@@ -44,7 +48,7 @@ while :; do
   esac
   if [ "$tempo" -ge "$limite" ]; then
     [ -z "$id" ] || gh api -X POST "$QA/runs/$id/cancel" >/dev/null || true
-    [ "$estado" = in_progress ] && falha "O deploy passou de 30 minutos e foi cancelado."
+    [ "$estado" = in_progress ] && falha "O deploy passou de 30 minutos. Pedi o cancelamento ao QA."
     falha "O servidor de QA não respondeu em 10 minutos. Ele deve estar desligado."
   fi
 done
