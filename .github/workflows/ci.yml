@@ -145,3 +145,46 @@ jobs:
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "$IMAGE-api:$SHA"
           docker push "$IMAGE-web:$SHA"
+
+  # Sobe a versão no QA: um ambiente por PR, e o fixo para a main. Roda no
+  # GitHub; o servidor só recebe o pedido, com número do PR e commit.
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy
+        id: deploy
+        env:
+          GH_TOKEN: ${{ secrets.QA_DEPLOY_TOKEN }}
+          PEDIDO: ff15-${{ github.run_id }}-${{ github.run_attempt }}
+        run: .github/scripts/qa.sh subir "${PR:+pr-}${PR:-qa}" "$SHA"
+
+      - name: Comment on the PR
+        if: ${{ !cancelled() && env.PR != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OK: ${{ steps.deploy.outcome == 'success' }}
+          MOTIVO: ${{ steps.deploy.outputs.motivo }}
+        run: |
+          marca='<!-- qa-deploy -->'
+          if [ "$OK" = true ]; then
+            texto="**QA no ar:** https://ff15-pr-$PR.ranierdc.duckdns.org"$'\n\n'"Versão \`${SHA:0:7}\`. Abre só na rede de casa ou pelo Tailscale."
+          else
+            texto="**O QA não subiu a versão \`${SHA:0:7}\`.** ${MOTIVO:-Veja o log do job deploy.}"
+          fi
+          api="repos/$GITHUB_REPOSITORY/issues"
+          id=$(gh api "$api/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marca\")))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "$api/comments/$id" -f body="$marca"$'\n'"$texto" --silent
+          else
+            gh api "$api/$PR/comments" -f body="$marca"$'\n'"$texto" --silent
+          fi

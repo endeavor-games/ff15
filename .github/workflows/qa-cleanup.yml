@@ -1,0 +1,22 @@
+name: QA cleanup
+
+# PR fechado, com ou sem merge: apaga o ambiente e o banco dele no QA.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+jobs:
+  remove:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.QA_DEPLOY_TOKEN }}
+          PEDIDO: ff15-${{ github.run_id }}-${{ github.run_attempt }}
+          PR: ${{ github.event.pull_request.number }}
+        run: .github/scripts/qa.sh apagar "pr-$PR"
