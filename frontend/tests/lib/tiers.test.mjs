@@ -72,7 +72,7 @@ test("cada elo tem a própria borda, e às cegas usa a neutra", () => {
 
 test("displayRating arredonda, limita a 100 e esconde a nota às cegas", () => {
   assert.equal(displayRating(89.6), "90");
-  assert.equal(displayRating(102.6), "100"); // rival com bônus no Desafiante
+  assert.equal(displayRating(102.6), "100");
   assert.equal(displayRating(-3), "0");
   assert.equal(displayRating(null), "?");
 });
