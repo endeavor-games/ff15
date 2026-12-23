@@ -41,7 +41,9 @@ Testes marcados `@pytest.mark.db` usam a fixture `db_session` (transação rever
 
 `pyproject.toml` fixa `pythonpath = ["."]` — imports são absolutos a partir de `src.` e `interfaces.` sempre rodando de `backend/`. Lint via `ruff` (`[tool.ruff]` no `pyproject.toml`, escopo enxuto: F/E4/E7/E9/I/UP); não há formatter configurado (`ruff format` não adotado).
 
-CI em `.github/workflows/ci.yml` (dispara em push pra `main` e em todo PR): job **backend** (Postgres 16 de serviço → `pip install -e ".[dev]"` → `ruff check` → `alembic upgrade head` + `alembic check` → `pytest -q` com os `@pytest.mark.db`) e job **frontend** (`npm ci` → `npm run lint` → `npm run build`).
+CI em `.github/workflows/ci.yml` (dispara em push pra `main` e em todo PR): job **backend** (Postgres 16 de serviço → `pip install -e ".[dev]"` → `ruff check` → `alembic upgrade head` + `alembic check` → `pytest -q` com os `@pytest.mark.db`) job **frontend** (`npm ci` → `npm run lint` → `npm run build`) e job **containers** (sobe o `docker-compose.app.yml` e confere site, API, banco e token de admin pelo mesmo endereço).
+
+Containers: `backend/Dockerfile` e `frontend/Dockerfile`; `docker compose -f docker-compose.app.yml up --build --wait` sobe tudo em `http://localhost:8080`, com banco próprio. O site chama a API em `/api` (`NEXT_PUBLIC_API_URL`, gravado no build), e o proxy tira esse prefixo. A API também lê segredos de `/run/secrets/<campo>`; variável de ambiente tem prioridade.
 
 Frontend (rodar de dentro de `frontend/`):
 
