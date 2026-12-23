@@ -79,7 +79,7 @@ def pictured(text: str) -> str | None:
 
 def pick_headshot(rows: list[dict], team_names: set[str]) -> dict | None:
     """`rows`: as fotos da página, da mais recente para a mais antiga."""
-    teams = {t.casefold() for t in team_names}
+    teams = {team_name(t).casefold() for t in team_names}
     if not any(team_name(r.get("Team") or "").casefold() in teams for r in rows):
         return None
     return rows[0] if rows else None

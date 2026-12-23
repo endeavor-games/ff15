@@ -62,6 +62,16 @@ def test_service_syncs_awards_and_standings():
     assert report.unmatched_players[0][0] == "Unknown"
 
 
+def test_standings_prefer_the_old_name_when_the_database_still_has_it():
+    client = _FakeCargoClient([], [
+        {"Event": "LCK 2024 Spring Playoffs", "Team": "FearX", "Place Number": "6"}])
+    loader = MagicMock()
+    LeaguepediaAwardsService(client=client, loader=loader, overrides={}).sync(
+        seasons_lookup={("LCK", 2024, "Spring"): 1}, page_to_player_id={},
+        players_by_handle={}, teams_by_name={"FearX": 9, "BNK FEARX": 10})
+    loader.update_team_standing.assert_called_once_with(9, 1, 6)
+
+
 def test_standings_find_the_team_by_its_site_name():
     client = _FakeCargoClient([], [
         {"Event": "LCK 2024 Spring Playoffs", "Team": "FearX", "Place Number": "6"}])

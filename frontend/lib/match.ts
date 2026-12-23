@@ -57,16 +57,19 @@ export function worldMatch(m: TournamentMatch, state: TournamentStateData, names
     }),
   );
   const played = sides.some(([id]) => id === user);
+  const games = m.games_narrative ?? [];
+  // Quem ganha o último jogo ganhou a série: o nome gravado pode ser de uma versão antiga.
+  const seriesWinner = games.at(-1)?.winner_name;
+  const aWonSeries = m.winner_id === sides[0][0];
 
   return {
     title: !played ? `${names[m.winner_id!]} venceu` : m.winner_id === user ? "Vitória" : "Derrota",
     a,
     b,
-    // A API diz o vencedor pelo nome, que não se repete num Mundial.
-    games: (m.games_narrative ?? []).map((g) => gameView(g, g.winner_name === team(sides[0][0])?.name, a, b)),
+    games: games.map((g) => gameView(g, (g.winner_name === seriesWinner) === aWonSeries, a, b)),
     log: (m.narrative_log ?? []).map((line) => line.replace(/^[^\p{L}\p{N}]+/u, "")),
     // Seu time é sempre o lado azul, mesmo quando o servidor o pôs como B.
-    live: played ? liveView({ a: a.name, b: b.name }, m.rosters, m.games_narrative ?? [], m.team_b_id === user, true) : null,
+    live: played ? liveView({ a: a.name, b: b.name }, m.rosters, games, m.team_b_id === user, true) : null,
   };
 }
 

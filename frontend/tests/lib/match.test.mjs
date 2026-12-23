@@ -34,6 +34,13 @@ test("cada jogo diz o vencedor e os abates na ordem dos lados", () => {
   assert.deepEqual(g1.acts.map((a) => a.title), ["Rotas", "Objetivos", "Luta final"]);
 });
 
+test("o vencedor não depende do nome gravado no Mundial", () => {
+  const old = { ...asB, games_narrative: [game(1, "Seu Time", "TONE"), game(2, "TONE", "Seu Time"), game(3, "Seu Time", "TONE")] };
+  assert.deepEqual(worldMatch(old, state("SEMIS"), names).games.map((g) => g.winner), ["Seu time", "T1, 2023", "Seu time"]);
+  const lost = { ...asB, winner_id: 1, games_narrative: [game(1, "TONE", "Seu Time")] };
+  assert.deepEqual(worldMatch(lost, state("SEMIS"), names).games.map((g) => g.winner), ["T1, 2023"]);
+});
+
 test("derrota e jogo dos outros têm título próprio", () => {
   assert.equal(worldMatch(won("QF1", "QUARTERS", 0, 1, 1), state("SEMIS"), names).title, "Derrota");
   assert.equal(worldMatch(won("QF2", "QUARTERS", 1, 2, 1), state("SEMIS"), names).title, "T1, 2023 venceu");

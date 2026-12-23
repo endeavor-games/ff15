@@ -100,6 +100,7 @@ def test_pick_headshot_needs_a_photo_from_one_of_his_teams():
     assert pick_headshot(rows, {"T1"}) is None  # homônimo: não é o nosso jogador
     assert pick_headshot([], {"T1"}) is None
     assert pick_headshot([{"Team": "Evil Geniuses.NA"}], {"Evil Geniuses"})
+    assert pick_headshot([{"Team": "FearX"}], {"FearX"})  # banco com o nome antigo
 
 
 def _fake_client(texts: dict[str, str]) -> CargoClient:
