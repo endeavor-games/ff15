@@ -18,6 +18,7 @@ export const en: Dict = {
     description: "Build a team of professional League of Legends players and play Worlds.",
     notFoundTitle: "Page not found",
     notFoundText: "This address does not exist on the site.",
+    updated: (date) => `Last updated: ${date}`,
   },
   nav: {
     main: "Main",
@@ -79,6 +80,7 @@ export const en: Dict = {
   },
   card: {
     hiddenRating: "hidden rating",
+    ratingRange: (min, max) => `${min} to ${max}`,
     rating: (rating, tier) => `rating ${rating}, ${tier}`,
   },
   draft: {
@@ -268,5 +270,18 @@ export const en: Dict = {
     baronSlainText: (team) => `${team} pushes with the buff`,
     ace: "Ace",
     aceText: (team) => `${team} took down all five`,
+  },
+  credits: {
+    players: "Players",
+    teams: "Teams",
+    noPhoto: "Player without a photo",
+    original: "View original",
+    terms: {
+      "autor não informado": "author not stated",
+      "direitos reservados, uso justo": "rights reserved, fair use",
+      "direitos da Riot Games": "rights held by Riot Games",
+      "marca do time, a página não informa licença": "team trademark, the page states no license",
+      "domínio público": "public domain",
+    },
   },
 };

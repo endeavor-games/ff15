@@ -29,6 +29,7 @@ export const pt = {
     description: "Monte um time de jogadores profissionais de League of Legends e jogue o Mundial.",
     notFoundTitle: "Página não encontrada",
     notFoundText: "Este endereço não existe no site.",
+    updated: (date: string) => `Última atualização: ${date}`,
   },
   nav: {
     main: "Principal",
@@ -90,6 +91,7 @@ export const pt = {
   },
   card: {
     hiddenRating: "nota oculta",
+    ratingRange: (min: number, max: number) => `${min} a ${max}`,
     rating: (rating: string, tier: string) => `nota ${rating}, ${tier}`,
   },
   draft: {
@@ -280,6 +282,20 @@ export const pt = {
     baronSlainText: (team: string) => `${team} avança com o bônus`,
     ace: "Equipe eliminada",
     aceText: (team: string) => `${team} derrubou os cinco`,
+  },
+  credits: {
+    players: "Jogadores",
+    teams: "Times",
+    noPhoto: "Jogador sem foto",
+    original: "Ver original",
+    // Textos fixos do gerador de fotos e logos; o que não estiver aqui aparece como veio.
+    terms: {
+      "autor não informado": "autor não informado",
+      "direitos reservados, uso justo": "direitos reservados, uso justo",
+      "direitos da Riot Games": "direitos da Riot Games",
+      "marca do time, a página não informa licença": "marca do time, a página não informa licença",
+      "domínio público": "domínio público",
+    } as Record<string, string>,
   },
 };
 

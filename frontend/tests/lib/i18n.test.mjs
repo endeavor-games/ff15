@@ -4,6 +4,8 @@ import fs from "node:fs";
 import { en } from "../../lib/i18n/en.ts";
 import { pt } from "../../lib/i18n/pt.ts";
 import { dict } from "../../lib/i18n/index.ts";
+import { LOGOS } from "../../lib/logos.ts";
+import { ANONYMOUS, PHOTOS } from "../../lib/photos.ts";
 
 // Folhas do dicionário como [caminho, texto]; função recebe 2 em cada parâmetro.
 const leaves = (d, path = "") =>
@@ -47,6 +49,16 @@ test("frases em inglês do Mundial e do fim de jogo", () => {
     ["You are the world champion", "Play the quarterfinals", "Play the semifinal", "Play the final",
       "T1 won in 30 min, kills 12\u00a0to\u00a08"],
   );
+});
+
+test("os textos fixos de autor e licença têm tradução", () => {
+  const fixed = [...Object.values(PHOTOS), ...Object.values(LOGOS), ANONYMOUS]
+    .flatMap(({ credit }) => [credit.author, credit.license])
+    .filter((s) => /[à-ÿ]|direitos/i.test(s));
+  assert.ok(fixed.length > 0);
+  for (const s of new Set(fixed)) assert.ok(Object.hasOwn(en.credits.terms, s), s);
+  // A chave é o próprio texto do arquivo gerado.
+  for (const [k, v] of Object.entries(pt.credits.terms)) assert.equal(v, k);
 });
 
 test("o placar da série sai do dicionário em todas as telas", () => {
