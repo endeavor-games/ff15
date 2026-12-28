@@ -75,8 +75,11 @@ test("o seletor recarrega a página, salva a escolha e mantém a query", () => {
   const src = fs.readFileSync("components/LanguageLink.tsx", "utf-8");
   assert.match(src, /<a\b/);
   assert.doesNotMatch(src, /next\/link|LocalLink/);
-  assert.match(src, /max-age=31536000/i);
-  assert.match(src, /location\.search/);
+  assert.ok(src.includes("`${LANG_COOKIE}=${other}; Max-Age=31536000; Path=/; SameSite=Lax`"));
+  assert.match(src, /location\.search \+ location\.hash/);
+  // O clique do meio abre em outra aba e não dispara onClick.
+  assert.match(src, /onAuxClick/);
+  assert.match(fs.readFileSync("components/Footer.tsx", "utf-8"), /<LanguageLink\b/);
 });
 
 test("ninguém usa next/link direto", () => {

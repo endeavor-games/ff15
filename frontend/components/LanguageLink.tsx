@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { usePathname } from "next/navigation";
 import { useLang } from "./I18n";
 import { dict } from "@/lib/i18n";
@@ -14,6 +15,11 @@ export function LanguageLink({ className }: { className: string }) {
   const { locale } = dict(other);
   const href = localPath(path, other);
 
+  function save(e: MouseEvent<HTMLAnchorElement>) {
+    document.cookie = `${LANG_COOKIE}=${other}; Max-Age=31536000; Path=/; SameSite=Lax`;
+    e.currentTarget.href = href + location.search + location.hash;
+  }
+
   // <a> com carga completa: um link pré-carregado poderia guardar o redirecionamento de volta.
   return (
     <a
@@ -21,10 +27,8 @@ export function LanguageLink({ className }: { className: string }) {
       lang={locale}
       hrefLang={locale}
       className={className}
-      onClick={(e) => {
-        document.cookie = `${LANG_COOKIE}=${other}; Max-Age=31536000; Path=/; SameSite=Lax`;
-        e.currentTarget.href = href + location.search;
-      }}
+      onClick={save}
+      onAuxClick={(e) => e.button === 1 && save(e)}
     >
       {dict(lang).footer.otherLanguage}
     </a>

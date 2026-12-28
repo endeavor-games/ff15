@@ -8,7 +8,7 @@ function country(code: string): string {
   try {
     name = regions.of(code) ?? code;
   } catch {}
-  return ["US", "NL", "Philippines"].includes(code) ? `the ${name}` : name;
+  return ["US", "NL", "Philippines", "United Kingdom"].includes(code) ? `the ${name}` : name;
 }
 
 export const en: Dict = {
