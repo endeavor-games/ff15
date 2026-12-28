@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { LocalLink } from "@/components/I18n";
 import { TextPage } from "@/components/TextPage";
+import { dict } from "@/lib/i18n";
 import { RANKED_TIERS } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Como jogar | FF15" };
@@ -54,7 +55,7 @@ export default function ComoJogarPage() {
             <li key={tier.id} className="text-center leading-snug">
               {/* eslint-disable-next-line @next/next/no-img-element -- já em WebP no tamanho de uso */}
               <img src={`/img/frames/${tier.frame}.webp`} alt="" loading="lazy" className="mx-auto w-full max-w-[110px]" />
-              <span className="mt-2 block text-lol-gold-100">{tier.label}</span>
+              <span className="mt-2 block text-lol-gold-100">{dict("pt").tiers[tier.id]}</span>
               {tier.minOverall} a {tier.maxOverall}
             </li>
           ))}

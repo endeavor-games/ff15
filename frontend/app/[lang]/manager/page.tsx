@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import type { RoundPlayResult, Run, RunDifficulty, RunSummary, Tournament } from "@/lib/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useT } from "@/components/I18n";
 import { Notice } from "@/components/Notice";
 import { DraftScreen } from "@/components/manager/DraftScreen";
 import { RunLobby } from "@/components/manager/RunLobby";
@@ -15,6 +16,7 @@ const WITH_TOURNAMENT = ["TOURNAMENT_GROUPS", "TOURNAMENT_PLAYOFFS", "COMPLETED"
 const statusOf = (err: unknown) => (err instanceof ApiError ? err.status : null);
 
 export default function ManagerPage() {
+  const t = useT();
   const [load, setLoad] = useState<"loading" | "failed" | "ready">("loading");
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [run, setRun] = useState<Run | null>(null);
@@ -71,12 +73,12 @@ export default function ManagerPage() {
       if (status === 404) {
         setRun(null);
         setTournament(null);
-        setError("Este draft não existe mais. Comece outro ou abra um da lista.");
+        setError(t.manager.gone);
         refreshRuns();
       } else if (run && (status === 409 || status === 422)) {
         // O servidor já está em outro ponto, por exemplo por uma segunda aba.
         const synced = await open(run.id).then(() => true, () => false);
-        setError(synced ? "Isso já tinha mudado em outra aba. A tela foi atualizada." : failure);
+        setError(synced ? t.manager.synced : failure);
       } else {
         setError(failure);
       }
@@ -87,7 +89,7 @@ export default function ManagerPage() {
   }
 
   const start = (difficulty: RunDifficulty) =>
-    act("start", "Não foi possível começar o draft. Tente de novo.", async () => {
+    act("start", t.manager.startFailed, async () => {
       setRun(await api.startRun({ difficulty }));
       setTournament(null);
       refreshRuns();
@@ -100,19 +102,19 @@ export default function ManagerPage() {
   }
 
   const pick = (cardId: number) =>
-    act("pick", "Não foi possível escolher a carta. Tente de novo.", async () => {
+    act("pick", t.manager.pickFailed, async () => {
       const next = await api.pickCard(run!.id, cardId);
       setRun(next);
       if (next.status !== "DRAFTING") refreshRuns();
     });
 
   const reroll = () =>
-    act("reroll", "Não foi possível trocar as cartas. Tente de novo.", async () => {
+    act("reroll", t.manager.rerollFailed, async () => {
       setRun(await api.rerollHand(run!.id));
     });
 
   const startTournament = () =>
-    act("tournament", "Não foi possível começar o Mundial. Tente de novo.", async () => {
+    act("tournament", t.manager.worldsFailed, async () => {
       setTournament(await api.startTournament(run!.id));
       setRun({ ...run!, status: "TOURNAMENT_GROUPS" });
       refreshRuns();
@@ -121,7 +123,7 @@ export default function ManagerPage() {
   // A tela mostra a rodada nova só depois da partida, para não revelar o resultado.
   async function playRound() {
     let played: RoundPlayResult | null = null;
-    await act("round", "Não foi possível jogar a rodada. Tente de novo.", async () => {
+    await act("round", t.manager.roundFailed, async () => {
       played = await api.playTournamentRound(run!.id);
     });
     return played;
@@ -135,15 +137,15 @@ export default function ManagerPage() {
           <ManagerSkeleton />
         ) : load === "failed" ? (
           <>
-            <h1 className="mb-5 text-4xl font-bold text-lol-gold-100">Manager</h1>
-            <Notice message="Não foi possível carregar seus drafts. Confira sua conexão." onRetry={loadAll} />
+            <h1 className="mb-5 text-4xl font-bold text-lol-gold-100">{t.nav.manager}</h1>
+            <Notice message={t.manager.loadFailed} onRetry={loadAll} />
           </>
         ) : !run ? (
           <RunLobby
             runs={runs}
             busy={busy}
             onStart={askToStart}
-            onOpen={(id) => act(id, "Não foi possível abrir o draft. Tente de novo.", () => open(id))}
+            onOpen={(id) => act(id, t.manager.openFailed, () => open(id))}
           />
         ) : tournament ? (
           <TournamentScreen
@@ -170,9 +172,9 @@ export default function ManagerPage() {
       </div>
       <ConfirmDialog
         open={confirming !== null}
-        title="Começar outro draft"
-        text="Isso encerra o draft em andamento."
-        confirmLabel="Começar outro"
+        title={t.manager.replaceTitle}
+        text={t.manager.replaceText}
+        confirmLabel={t.manager.replaceConfirm}
         onCancel={() => setConfirming(null)}
         onConfirm={() => {
           setConfirming(null);
@@ -184,10 +186,11 @@ export default function ManagerPage() {
 }
 
 function ManagerSkeleton() {
+  const t = useT();
   return (
     <div aria-busy="true">
       <p role="status" className="sr-only">
-        Carregando
+        {t.common.loading}
       </p>
       <div className="h-10 w-56 bg-[#0e1a2d]" />
       <div className="mt-6 h-40 max-w-[760px] bg-[#0e1a2d]" />

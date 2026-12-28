@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/Button";
+import { useT } from "@/components/I18n";
 import { PlayerPhoto } from "@/components/manager/PlayerPhoto";
 import { MAP_SRC } from "@/lib/arena";
 import EffectsToggle from "@/components/EffectsToggle";
 import { useEffectsOn } from "@/components/useEffectsOn";
 import { ROLES, buildScript, other, scoreAt, type LiveView, type Score, type SideId } from "@/lib/live";
-import { ROLE_INFO } from "@/lib/roles";
 import { createScene, stepScene, type Announcement, type Scene } from "@/lib/scene";
 import { drawGold, drawMap } from "./draw";
 import styles from "./LiveMatch.module.css";
@@ -48,6 +48,7 @@ function bannerText(a: Announcement, live: LiveView): [string, string] {
 }
 
 export function LiveMatch({ live, onFinish }: LiveMatchProps) {
+  const { roles } = useT();
   const root = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
   const [ended, setEnded] = useState(false);
@@ -224,7 +225,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
           <PlayerPhoto handle={p.handle} glow={LOG_TONE[side]} shape="round" className={styles.photo} />
           <span>
             <b>{p.handle}</b>
-            <small>{ROLE_INFO[p.role].label}</small>
+            <small>{roles[p.role]}</small>
           </span>
           <span className={styles.kda}>
             {s.k}/{s.d}/{s.a}

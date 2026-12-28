@@ -31,6 +31,15 @@ test("o dicionário inglês não tem português", () => {
   for (const [k, v] of leaves(en)) if (!ALLOWED.has(k)) assert.doesNotMatch(v, PT, k);
 });
 
+// Iguais nos dois idiomas de propósito: nomes e palavras que o português também usa.
+const SAME = new Set(["site.title", "nav.menu", "nav.manager", "footer.admin", "tiers.BRONZE", "lobby.normal"]);
+
+test("nenhum texto inglês ficou igual ao português", () => {
+  const original = new Map(leaves(pt));
+  const same = leaves(en).filter(([k, v]) => v === original.get(k) && !SAME.has(k));
+  assert.deepEqual(same.map(([k]) => k), []);
+});
+
 test("o seletor recarrega a página, salva a escolha e mantém a query", () => {
   const src = fs.readFileSync("components/LanguageLink.tsx", "utf-8");
   assert.match(src, /<a\b/);

@@ -60,7 +60,7 @@ test("desligar os efeitos para o voo", () => {
   assert.match(draft, /if \(on\) return;[^}]*flying\.current\?\.anim\?\.cancel\(\)/);
 });
 test("os links da rodada não grudam", () => {
-  assert.match(draft, /flex flex-wrap gap-x-6">\s*<button[^>]*onClick=\{onLeave\}>\s*Sair do draft\s*<\/button>\s*<EffectsToggle/);
+  assert.match(draft, /flex flex-wrap gap-x-6">\s*<button[^>]*onClick=\{onLeave\}>\s*\{t\.draft\.leave\}\s*<\/button>\s*<EffectsToggle/);
 });
 test("o verso da carta é span, que pode ficar dentro do botão", () => {
   assert.match(card, /<span data-back/);

@@ -1,6 +1,7 @@
 import type { Card } from "@/lib/types";
 import { cardLabel } from "@/lib/roster";
 import { displayRating, getRankedTier } from "@/lib/tiers";
+import { useT } from "@/components/I18n";
 import { TeamLogo } from "@/components/TeamLogo";
 import { Flag } from "./Flag";
 import { PlayerPhoto } from "./PlayerPhoto";
@@ -28,7 +29,7 @@ const fit = (text: string, size: number, width: number) => ({
 
 export function PlayerCard({ card, onPick, onAim, disabled, dealt }: PlayerCardProps) {
   const tier = getRankedTier(card.overall);
-  const label = cardLabel(card, tier.label);
+  const label = cardLabel(card, useT());
   const face = (
     <>
       <PlayerPhoto handle={card.handle} glow={tier.glow} shape="card" className={styles.photo} />
