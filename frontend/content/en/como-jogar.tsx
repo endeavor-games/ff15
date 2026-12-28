@@ -28,7 +28,7 @@ export default function HowToPlay() {
         <h2>Chemistry</h2>
         <p>
           Players from the same country or the same home region, or who have already played together on the same team,
-          understand each other better. Chemistry raises or lowers your team&apos;s strength a little in every match.
+          understand each other better. Chemistry raises or lowers the team&apos;s strength a little in every match.
         </p>
       </section>
       <section id="mundial">

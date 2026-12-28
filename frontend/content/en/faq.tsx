@@ -7,7 +7,7 @@ const QUESTIONS = [
   },
   {
     q: "What does chemistry change?",
-    a: "It raises or lowers your team's strength by up to 5%. It counts players from the same country, from the same home region or who have already played together on the same team.",
+    a: "It raises or lowers a team's strength by up to 5%. Players count if they are from the same country or home region, or have already played together on the same team.",
   },
   {
     q: "Can a team with a lower rating win?",

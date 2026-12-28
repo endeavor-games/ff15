@@ -72,6 +72,7 @@ test("o país do entrosamento vira frase nos dois idiomas", () => {
   assert.equal(en.draft.fromCountry(3, "KR"), "3 players from South Korea");
   assert.equal(en.draft.fromCountry(2, "US"), "2 players from the United States");
   assert.equal(en.draft.fromCountry(2, "NL"), "2 players from the Netherlands");
+  assert.equal(en.draft.fromCountry(2, "Philippines"), "2 players from the Philippines");
   assert.equal(en.draft.fromCountry(2, "Terra Desconhecida"), "2 players from Terra Desconhecida");
   assert.match(en.draft.fromCountry(2, "XX"), /^2 players from \S/);
   assert.equal(pt.draft.fromCountry(2, "XX"), "2 jogadores de XX");
