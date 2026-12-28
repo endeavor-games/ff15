@@ -47,7 +47,7 @@ export function MatchResult({ match, headingLevel: Heading, headingId, onReplay 
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-start gap-4 sm:gap-8">
         <Side side={a} other={b} />
         <p className="whitespace-nowrap font-cinzel text-2xl font-bold text-lol-gold-100 sm:text-3xl">
-          {a.score} x {b.score}
+          {t.match.score(a.score, b.score)}
         </p>
         <div className="text-right">
           <Side side={b} other={a} />

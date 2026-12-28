@@ -49,6 +49,16 @@ test("frases em inglês do Mundial e do fim de jogo", () => {
   );
 });
 
+test("o placar da série sai do dicionário em todas as telas", () => {
+  assert.deepEqual([pt.match.score(2, 1), en.match.score(2, 1)], ["2 x 1", "2-1"]);
+  assert.deepEqual([pt.match.versus, en.match.versus], ["x", "vs"]);
+  for (const f of ["components/MatchResult.tsx", "components/manager/TournamentScreen.tsx", "components/live/LiveMatch.tsx"]) {
+    const src = fs.readFileSync(f, "utf-8");
+    assert.match(src, /\.match\.score\(/, f);
+    assert.doesNotMatch(src, /\} x [${]|: "x"/, f);
+  }
+});
+
 test("o seletor recarrega a página, salva a escolha e mantém a query", () => {
   const src = fs.readFileSync("components/LanguageLink.tsx", "utf-8");
   assert.match(src, /<a\b/);

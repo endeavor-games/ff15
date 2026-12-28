@@ -165,6 +165,8 @@ export const en: Dict = {
   match: {
     open: "View match",
     openLabel: (a, b) => `View match, ${a} vs ${b}`,
+    score: (a, b) => `${a}-${b}`,
+    versus: "vs",
     wonNote: ", won",
     won: (name) => `${name} won`,
     victory: "Victory",
@@ -235,7 +237,6 @@ export const en: Dict = {
     towers: "Turrets",
     dragons: "dragons",
     game: (n) => `Game ${n}`,
-    score: (a, b) => `${a}-${b}`,
     goldLead: "Gold lead",
     even: "Even",
     goldAhead: (team, thousands) => `${team}, ${thousands}k`,

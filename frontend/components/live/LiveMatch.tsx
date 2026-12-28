@@ -262,7 +262,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
                 00:00
               </div>
               <div className={styles.series}>
-                {words.live.game(game.number)}, {words.live.score(series.a, series.b)}
+                {words.live.game(game.number)}, {words.match.score(series.a, series.b)}
               </div>
             </div>
             <span key={`b${score?.kills.b}`} className={`${styles.kills} ${styles.red} ${effects && score?.kills.b ? styles.bump : ""}`}>
@@ -336,7 +336,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
                       : words.match.won(live.names[winner])}
                   </h2>
                   <p>
-                    {live.names.a} {words.live.score(series.a, series.b)} {live.names.b}
+                    {live.names.a} {words.match.score(series.a, series.b)} {live.names.b}
                   </p>
                   <div>
                     <Button ref={next} onClick={nextGame}>

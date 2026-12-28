@@ -176,6 +176,8 @@ export const pt = {
   match: {
     open: "Ver partida",
     openLabel: (a: string, b: string) => `Ver partida, ${a} contra ${b}`,
+    score: (a: number, b: number) => `${a} x ${b}`,
+    versus: "x",
     wonNote: ", venceu",
     won: (name: string) => `${name} venceu`,
     victory: "Vitória",
@@ -247,7 +249,6 @@ export const pt = {
     towers: "Torres",
     dragons: "dragões",
     game: (n: number) => `Jogo ${n}`,
-    score: (a: number, b: number) => `${a} x ${b}`,
     goldLead: "Vantagem de ouro",
     even: "Empate",
     goldAhead: (team: string, thousands: string) => `${team}, ${thousands} mil`,

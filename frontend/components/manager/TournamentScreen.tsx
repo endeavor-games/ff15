@@ -295,7 +295,7 @@ function Fixture({ match: m, names, userId, onOpen }: FixtureProps) {
     >
       {name(m.team_a_id)}
       <span className="whitespace-nowrap tabular-nums text-lol-gold-100">
-        {m.played ? `${m.score_a} x ${m.score_b}` : "x"}
+        {m.played ? t.match.score(m.score_a, m.score_b) : t.match.versus}
       </span>
       {name(m.team_b_id)}
       {m.played && (
