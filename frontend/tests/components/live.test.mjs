@@ -27,7 +27,7 @@ test("a tela não conta quantos jogos a série terá nem sorteia nada", () => {
 });
 
 test("o Mundial só mostra a rodada nova depois que a partida termina", () => {
-  const page = fs.readFileSync("app/manager/page.tsx", "utf-8");
+  const page = fs.readFileSync("app/[lang]/manager/page.tsx", "utf-8");
   const playRound = page.slice(page.indexOf("async function playRound"), page.indexOf("return (", page.indexOf("async function playRound")));
   assert.doesNotMatch(playRound, /setTournament\(/);
   const screen = fs.readFileSync("components/manager/TournamentScreen.tsx", "utf-8");
@@ -53,6 +53,6 @@ test("Mundial e Partida rápida mostram a partida abaixo do título da página",
   // Durante a partida, ela toma o lugar das abas (escondidas, não desmontadas); o botão de jogar some.
   assert.match(screen, /\{watching && \(\s*<LiveMatch[\s\S]*?<div hidden=\{!!watching\}>/);
   assert.match(screen, /\{!watching && \(\s*<div className=\{styles\.action\}>/);
-  const quick = fs.readFileSync("app/simulation/page.tsx", "utf-8");
+  const quick = fs.readFileSync("app/[lang]/simulation/page.tsx", "utf-8");
   assert.match(quick, /<Title \/>\s*<LiveMatch/);
 });

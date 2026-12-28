@@ -5,7 +5,7 @@ import fs from "node:fs";
 const read = (p) => fs.readFileSync(p, "utf-8");
 const table = read("components/GroupTable.tsx");
 const bracketCss = read("components/Bracket.module.css");
-const leagues = read("app/leagues/page.tsx");
+const leagues = read("app/[lang]/leagues/page.tsx");
 const world = read("components/manager/TournamentScreen.tsx");
 
 test("seu time é azul na tabela e na chave", () => {

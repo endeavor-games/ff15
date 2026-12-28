@@ -46,7 +46,7 @@ test("a contagem fica fora do leitor de tela", () => {
 
 test("o início entrega as três cartas com o atraso de entrada", () => {
   assert.match(read("components/HomeCards.tsx"), /dealt=\{on \? dealDelay\(i\) : undefined\}/);
-  assert.match(read("app/page.tsx"), /HomeCards/);
+  assert.match(read("app/[lang]/page.tsx"), /HomeCards/);
 });
 
 test("a cópia que voa mostra a frente parada, sem virar de novo", () => {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Brand } from "./Brand";
+import { barePath } from "@/lib/i18n/lang";
 
 const LINKS = [
   { href: "/manager", label: "Manager" },
@@ -12,7 +13,8 @@ const LINKS = [
 ];
 
 export function NavBar() {
-  const pathname = usePathname();
+  // No servidor o caminho vem com o idioma ("/pt/manager"); no navegador, sem.
+  const pathname = barePath(usePathname());
   const [open, setOpen] = useState(false);
   const current = (href: string) => (pathname.startsWith(href) ? "page" : undefined);
 
