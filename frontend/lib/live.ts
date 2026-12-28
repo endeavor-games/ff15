@@ -3,6 +3,7 @@
  * em segundos de tela, e o placar de qualquer instante sai só desse roteiro.
  * Por isso pular para o fim e assistir até o fim dão sempre o mesmo placar.
  */
+import type { Dict } from "./i18n/pt.ts";
 import type { GameNarrative, LineupPlayer, Lineups, Role, TimelineEvent } from "@/lib/types";
 
 export type SideId = "a" | "b";
@@ -239,35 +240,36 @@ export function minuteAt(script: Script, t: number): number {
 const handle = (live: LiveView, side: SideId, role: Role) =>
   live.lineups[side].find((p) => p.role === role)?.handle ?? role;
 
-export function eventLines(beat: Beat, live: LiveView): LogLine[] {
+export function eventLines(beat: Beat, live: LiveView, t: Dict): LogLine[] {
   const { event: e } = beat;
   const name = live.names[e.side];
   const line = (time: number, side: SideId, text: string): LogLine => ({ time, minute: e.minute, side, text });
   const kills = e.kills.map((k, j) =>
-    line(beat.killTimes[j], k.side, `${handle(live, k.side, k.killer)} eliminou ${handle(live, other(k.side), k.victim)}`),
+    line(beat.killTimes[j], k.side, t.live.kill(handle(live, k.side, k.killer), handle(live, other(k.side), k.victim))),
   );
-  const lane = { top: "do topo", mid: "do meio", bot: "de baixo" }[e.place as "top" | "mid" | "bot"];
+  const lane = { top: t.live.topInhibitor, mid: t.live.midInhibitor, bot: t.live.botInhibitor };
   const objective = {
     fight: null,
-    dragon: `${name} abateu o dragão`,
-    herald: `${name} abateu o Arauto`,
-    elder: `${name} abateu o Dragão Ancião`,
-    baron: `${name} ${e.stolen ? "roubou" : "levou"} o Barão`,
-    tower: e.place === "base" ? `${name} derrubou uma torre do Nexus` : `${name} derrubou uma torre`,
-    inhibitor: `${name} derrubou o inibidor ${lane}`,
-    nexus: `${name} destruiu o Nexus`,
+    dragon: t.live.dragon,
+    herald: t.live.herald,
+    elder: t.live.elder,
+    baron: e.stolen ? t.live.steal : t.live.baron,
+    tower: e.place === "base" ? t.live.nexusTower : t.live.tower,
+    inhibitor: lane[e.place as keyof typeof lane],
+    nexus: t.live.nexus,
   }[e.kind];
-  return objective ? [...kills, line(beat.at, e.side, objective)] : kills;
+  return objective ? [...kills, line(beat.at, e.side, objective(name))] : kills;
 }
 
 const zero = () => ({ a: 0, b: 0 });
 const stats = () =>
   Object.fromEntries(ROLES.map((r) => [r, { k: 0, d: 0, a: 0 }])) as Score["players"]["a"];
 
-/** Placar em `t` segundos, calculado do zero a cada chamada. */
-export function scoreAt(script: Script, t: number, live?: LiveView): Score {
+/** Placar em `time` segundos, calculado do zero a cada chamada. */
+export function scoreAt(script: Script, time: number, ...words: [live: LiveView, t: Dict] | []): Score {
+  const [live, t] = words;
   const score: Score = {
-    minute: minuteAt(script, t),
+    minute: minuteAt(script, time),
     gold: 0,
     kills: zero(),
     towers: zero(),
@@ -276,21 +278,21 @@ export function scoreAt(script: Script, t: number, live?: LiveView): Score {
     log: [],
   };
   for (const beat of script.beats) {
-    if (beat.start > t) break;
+    if (beat.start > time) break;
     const e = beat.event;
     e.kills.forEach((k, j) => {
-      if (beat.killTimes[j] > t) return;
+      if (beat.killTimes[j] > time) return;
       score.kills[k.side]++;
       score.players[k.side][k.killer].k++;
       score.players[other(k.side)][k.victim].d++;
       k.assists.forEach((r) => score.players[k.side][r].a++);
     });
-    if (beat.at <= t) {
+    if (beat.at <= time) {
       if (e.kind === "tower") score.towers[e.side]++;
       if (e.kind === "dragon") score.dragons[e.side]++;
       score.gold = e.gold;
     }
-    score.log.push(...(live ? eventLines(beat, live) : placeholderLines(beat)).filter((l) => l.time <= t));
+    score.log.push(...(live && t ? eventLines(beat, live, t) : placeholderLines(beat)).filter((l) => l.time <= time));
   }
   return score;
 }

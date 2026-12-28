@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildScript, eventLines, liveView, scoreAt } from "../../lib/live.ts";
+import { en } from "../../lib/i18n/en.ts";
+import { pt } from "../../lib/i18n/pt.ts";
 import { common, largest, smallest } from "./live-games.mjs";
 import { legacy } from "./live-legacy.mjs";
 
@@ -95,14 +97,14 @@ test("os lances viram frases", () => {
   ];
   const live = view([events]);
   const s = buildScript(live.games[0]);
-  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live)).map((l) => l.text), [
+  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live, pt)).map((l) => l.text), [
     "Razork eliminou Canyon",
     "Seu time abateu o dragão",
     "Gen.G roubou o Barão",
     "Gen.G derrubou uma torre",
     "Gen.G destruiu o Nexus",
   ]);
-  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live)).map((l) => l.side), ["a", "a", "b", "b", "b"]);
+  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live, pt)).map((l) => l.side), ["a", "a", "b", "b", "b"]);
 });
 
 /** Tamanho de cada lance antes desta mudança, em segundos, sem escala. */
@@ -137,7 +139,7 @@ test("as estruturas e os objetivos novos viram frases", () => {
   ];
   const live = view([events]);
   const s = buildScript(live.games[0]);
-  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live)).map((l) => l.text), [
+  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live, pt)).map((l) => l.text), [
     "Seu time abateu o Arauto",
     "Seu time derrubou o inibidor do topo",
     "Seu time derrubou o inibidor do meio",
@@ -146,6 +148,34 @@ test("as estruturas e os objetivos novos viram frases", () => {
     "Seu time derrubou uma torre do Nexus",
     "Seu time destruiu o Nexus",
   ]);
+});
+
+test("os lances em inglês, também no registro do placar", () => {
+  const ev = (kind, place, stolen = false, kills = []) => ({ minute: 20, kind, side: "a", place, kills, stolen, gold: 0 });
+  const events = [
+    ev("fight", "top", false, [{ side: "a", killer: "JUNGLE", victim: "JUNGLE", assists: [] }]),
+    ev("dragon", "river"), ev("herald", "river"), ev("elder", "river"), ev("baron", "river"), ev("baron", "river", true),
+    ev("tower", "mid"), ev("tower", "base"),
+    ev("inhibitor", "top"), ev("inhibitor", "mid"), ev("inhibitor", "bot"), ev("nexus", "base"),
+  ];
+  const live = liveView({ a: "T1", b: "Gen.G" }, rosters, [narrative(events)], false, false);
+  const s = buildScript(live.games[0]);
+  const expected = [
+    "Razork killed Canyon",
+    "T1 took the dragon",
+    "T1 took the Herald",
+    "T1 took the Elder Dragon",
+    "T1 took Baron",
+    "T1 stole Baron",
+    "T1 destroyed a turret",
+    "T1 destroyed a Nexus turret",
+    "T1 destroyed the top inhibitor",
+    "T1 destroyed the mid inhibitor",
+    "T1 destroyed the bot inhibitor",
+    "T1 destroyed the Nexus",
+  ];
+  assert.deepEqual(s.beats.flatMap((b) => eventLines(b, live, en)).map((l) => l.text), expected);
+  assert.deepEqual(scoreAt(s, s.duration, live, en).log.map((l) => l.text), expected);
 });
 
 test("a torre do Nexus conta no placar e o Ancião não conta como dragão", () => {

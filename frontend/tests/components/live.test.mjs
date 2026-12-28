@@ -14,6 +14,11 @@ test("a partida fica dentro da página e para sozinha quando a aba some", () => 
   assert.match(code, /cancelAnimationFrame\(/);
 });
 
+test("o dicionário não entra nas dependências: a partida não recomeça", () => {
+  assert.match(code, /useMemo\(\(\) => buildScript\(game\), \[game\]\)/);
+  assert.match(code, /\}, \[script, live\]\);/);
+});
+
 test("os lances chegam ao leitor de tela e os efeitos seguem a escolha salva", () => {
   assert.match(code, /aria-live="polite"/);
   const hook = fs.readFileSync("components/useEffectsOn.ts", "utf-8");
