@@ -32,7 +32,7 @@ test("o dicionário inglês não tem português", () => {
 });
 
 // Iguais nos dois idiomas de propósito: nomes e palavras que o português também usa.
-const SAME = new Set(["site.title", "nav.menu", "nav.manager", "footer.admin", "tiers.BRONZE", "lobby.normal"]);
+const SAME = new Set(["site.title", "nav.menu", "nav.manager", "footer.admin", "tiers.BRONZE", "lobby.normal", "bracket.final"]);
 
 test("nenhum texto inglês ficou igual ao português", () => {
   const original = new Map(leaves(pt));

@@ -1,15 +1,14 @@
 import type { GameView, MatchView, SideView } from "@/lib/match";
+import { useT } from "./I18n";
 import { TeamLogo } from "./TeamLogo";
 
 interface MatchResultProps {
   match: MatchView;
   headingLevel: "h1" | "h2";
   headingId?: string;
-  /** Mostra "Assistir de novo" abaixo do placar. */
+  /** Mostra o botão de rever a partida abaixo do placar. */
   onReplay?: () => void;
 }
-
-const summary = (g: GameView) => `${g.winner} venceu em ${g.minutes} min, abates ${g.kills[0]}\u00a0x\u00a0${g.kills[1]}`;
 
 function Acts({ game }: { game: GameView }) {
   return (
@@ -37,7 +36,9 @@ function Side({ side, other }: { side: SideView; other: SideView }) {
 }
 
 export function MatchResult({ match, headingLevel: Heading, headingId, onReplay }: MatchResultProps) {
+  const t = useT();
   const { title, a, b, games, log } = match;
+  const summary = (g: GameView) => t.match.summary(g.winner, g.minutes, ...g.kills);
   return (
     <div className="text-[17px]">
       <Heading id={headingId} className="text-3xl font-bold text-lol-gold-100">
@@ -54,7 +55,7 @@ export function MatchResult({ match, headingLevel: Heading, headingId, onReplay 
       </div>
       {onReplay && (
         <button type="button" className="text-link mt-3" onClick={onReplay}>
-          Assistir de novo
+          {t.match.replay}
         </button>
       )}
 
@@ -68,7 +69,7 @@ export function MatchResult({ match, headingLevel: Heading, headingId, onReplay 
           games.map((g, i) => (
             <details key={g.number} open={i === 0} className="border-b border-lol-gold-500/40">
               <summary className="cursor-pointer py-3 text-lol-gold-100 marker:text-lol-gold-300">
-                <span className="ml-1 font-semibold">Jogo {g.number}:</span> {summary(g)}
+                <span className="ml-1 font-semibold">{t.match.game(g.number)}</span> {summary(g)}
               </summary>
               <Acts game={g} />
             </details>

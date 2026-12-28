@@ -1,4 +1,5 @@
 import type { GameNarrative, SimulatedMatch, TournamentMatch, TournamentStateData } from "@/lib/types";
+import type { Dict } from "./i18n/pt.ts";
 import { liveView, type LiveView } from "./live.ts";
 import { displayRating } from "./tiers.ts";
 
@@ -29,21 +30,24 @@ export interface MatchView {
   live: LiveView | null;
 }
 
-const ACTS = { early: "Rotas", mid: "Objetivos", late: "Luta final" };
-
-function gameView(g: GameNarrative, aWon: boolean, a: SideView, b: SideView): GameView {
+function gameView(g: GameNarrative, aWon: boolean, a: SideView, b: SideView, t: Dict): GameView {
   return {
     number: g.game_number,
     winner: aWon ? a.name : b.name,
     minutes: g.duration_min,
     kills: aWon ? [g.kills_winner, g.kills_loser] : [g.kills_loser, g.kills_winner],
-    acts: g.acts.map((act) => ({ title: ACTS[act.phase], text: act.description })),
+    acts: g.acts.map((act) => ({ title: t.match[act.phase], text: act.description })),
   };
 }
 
-export function worldMatch(m: TournamentMatch, state: TournamentStateData, names: Record<number, string>): MatchView {
-  const team = (id: number) => state.teams.find((t) => t.id === id);
-  const user = state.teams.find((t) => t.is_user)?.id;
+export function worldMatch(
+  m: TournamentMatch,
+  state: TournamentStateData,
+  names: Record<number, string>,
+  t: Dict,
+): MatchView {
+  const team = (id: number) => state.teams.find((x) => x.id === id);
+  const user = state.teams.find((x) => x.is_user)?.id;
   const sides: [number, number][] = [
     [m.team_a_id, m.score_a],
     [m.team_b_id, m.score_b],
@@ -53,7 +57,7 @@ export function worldMatch(m: TournamentMatch, state: TournamentStateData, names
     ([id, score]): SideView => ({
       name: names[id],
       score,
-      details: `nota ${displayRating(team(id)?.overall)}, entrosamento ${displayRating(team(id)?.chemistry)}`,
+      details: t.match.teamDetails(displayRating(team(id)?.overall), displayRating(team(id)?.chemistry)),
     }),
   );
   const played = sides.some(([id]) => id === user);
@@ -63,10 +67,10 @@ export function worldMatch(m: TournamentMatch, state: TournamentStateData, names
   const aWonSeries = m.winner_id === sides[0][0];
 
   return {
-    title: !played ? `${names[m.winner_id!]} venceu` : m.winner_id === user ? "Vitória" : "Derrota",
+    title: !played ? t.match.won(names[m.winner_id!]) : m.winner_id === user ? t.match.victory : t.match.defeat,
     a,
     b,
-    games: games.map((g) => gameView(g, (g.winner_name === seriesWinner) === aWonSeries, a, b)),
+    games: games.map((g) => gameView(g, (g.winner_name === seriesWinner) === aWonSeries, a, b, t)),
     log: (m.narrative_log ?? []).map((line) => line.replace(/^[^\p{L}\p{N}]+/u, "")),
     // Seu time é sempre o lado azul, mesmo quando o servidor o pôs como B.
     live: played ? liveView({ a: a.name, b: b.name }, m.rosters, games, m.team_b_id === user, true) : null,
@@ -78,24 +82,22 @@ interface Team {
   name: string;
 }
 
-export function quickMatch(m: SimulatedMatch, teamA: Team, teamB: Team): MatchView {
+export function quickMatch(m: SimulatedMatch, teamA: Team, teamB: Team, t: Dict): MatchView {
   const side = (name: string, score: number, chemistry: number): SideView => ({
     name,
     score,
-    details: `entrosamento: ${chemistry.toLocaleString("pt-BR", {
-      style: "percent",
-      maximumFractionDigits: 1,
-      signDisplay: "exceptZero",
-    })} na força`,
+    details: t.match.chemistryEffect(
+      chemistry.toLocaleString(t.locale, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }),
+    ),
   });
   const a = side(teamA.name, m.wins_a, m.chemistry_modifier_a);
   const b = side(teamB.name, m.wins_b, m.chemistry_modifier_b);
   return {
-    title: `${m.winner_team_season_id === teamA.id ? a.name : b.name} venceu`,
+    title: t.match.won(m.winner_team_season_id === teamA.id ? a.name : b.name),
     a,
     b,
     // Pelo id, e não pelo nome: o mesmo time pode jogar contra si em outro ano.
-    games: m.games_narrative.map((g, i) => gameView(g, m.games[i].winner_team_season_id === teamA.id, a, b)),
+    games: m.games_narrative.map((g, i) => gameView(g, m.games[i].winner_team_season_id === teamA.id, a, b, t)),
     log: m.narrative_log,
     live: liveView({ a: a.name, b: b.name }, m.rosters, m.games_narrative, false, false),
   };

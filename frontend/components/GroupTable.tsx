@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { play, shifts } from "@/lib/motion";
 import { displayRating } from "@/lib/tiers";
+import { useT } from "./I18n";
 import { TeamLogo } from "./TeamLogo";
 
 export interface GroupRow {
@@ -19,6 +20,7 @@ const cell = "w-px py-2.5 pl-4 text-right tabular-nums sm:pl-6";
 
 /** As linhas já vêm na ordem da classificação. */
 export function GroupTable({ title, rows, animate = false }: { title: string; rows: GroupRow[]; animate?: boolean }) {
+  const t = useT();
   const rated = rows.some((r) => r.rating !== undefined);
   const body = useRef<HTMLTableSectionElement>(null);
   // Ordem e textos da montagem anterior, por nome do time.
@@ -48,25 +50,25 @@ export function GroupTable({ title, rows, animate = false }: { title: string; ro
       <thead className="text-sm">
         <tr>
           <th scope="col" className="py-1.5 pl-3 font-normal">
-            Time
+            {t.table.team}
           </th>
           {rated && (
             <th scope="col" className={`${cell} font-normal`}>
-              Nota
+              {t.table.rating}
             </th>
           )}
           <th scope="col" className={`${cell} font-normal`}>
-            <abbr title="Vitórias" className="no-underline">
-              V
+            <abbr title={t.table.winsTitle} className="no-underline">
+              {t.table.wins}
             </abbr>
           </th>
           <th scope="col" className={`${cell} font-normal`}>
-            <abbr title="Derrotas" className="no-underline">
-              D
+            <abbr title={t.table.lossesTitle} className="no-underline">
+              {t.table.losses}
             </abbr>
           </th>
           <th scope="col" className={`${cell} font-normal`}>
-            Saldo
+            {t.table.diff}
           </th>
         </tr>
       </thead>

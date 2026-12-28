@@ -8,6 +8,7 @@ import { Bracket } from "@/components/Bracket";
 import { Button } from "@/components/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { GroupTable } from "@/components/GroupTable";
+import { useT } from "@/components/I18n";
 import { Notice } from "@/components/Notice";
 import { Tabs } from "@/components/Tabs";
 
@@ -30,6 +31,7 @@ async function getLeague(seasonId: number): Promise<League | null> {
 }
 
 export default function LeaguesPage() {
+  const t = useT();
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [names, setNames] = useState<Record<number, string>>({});
   const [seasonId, setSeasonId] = useState<number | null>(null);
@@ -94,28 +96,28 @@ export default function LeaguesPage() {
     } catch (err) {
       const status = err instanceof ApiError ? err.status : null;
       if (status === 409) setAttempt((n) => n + 1); // Alguém simulou antes: mostra o resultado que já existe.
-      else if (status === 401) setError("Sua chave de administrador não vale mais. Entre de novo em Admin.");
-      else if (status === 422) setError("Faltam jogadores com nota para simular esta temporada.");
-      else setError("Não foi possível simular a temporada. Tente de novo.");
+      else if (status === 401) setError(t.leagues.tokenExpired);
+      else if (status === 422) setError(t.leagues.missingRatings);
+      else setError(t.leagues.simulateFailed);
     } finally {
       simulating.current = false;
       setBusy(false);
     }
   }
 
-  const rounds = useMemo(() => (league ? leagueRounds(league.bracket.ties, names) : []), [league, names]);
+  const rounds = useMemo(() => (league ? leagueRounds(league.bracket.ties, names, t) : []), [league, names, t]);
   const allNames = seasons.map(seasonName);
 
   return (
     <div className="landscape flex-1">
       <div className="mx-auto w-full max-w-[1280px] px-[18px] pb-10 pt-[22px] md:px-12">
         {error && <Notice message={error} onClose={() => setError(null)} />}
-        <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">Ligas</h1>
+        <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">{t.nav.leagues}</h1>
 
         {seasons.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-2">
             <label className="flex items-center gap-3 text-[17px]">
-              Temporada
+              {t.leagues.season}
               <select
                 value={seasonId ?? ""}
                 onChange={(e) => setSeasonId(Number(e.target.value))}
@@ -137,7 +139,7 @@ export default function LeaguesPage() {
                 aria-disabled={busy || undefined}
                 onClick={() => !busy && setConfirming(true)}
               >
-                {busy ? "Simulando…" : "Simular de novo"}
+                {busy ? t.leagues.simulating : t.leagues.simulateAgain}
               </button>
             )}
           </div>
@@ -146,27 +148,27 @@ export default function LeaguesPage() {
         <div className="mt-8">
           {failed ? (
             <Notice
-              message="Não foi possível carregar as ligas. Confira sua conexão."
+              message={t.leagues.loadFailed}
               onRetry={seasonId === null ? loadSeasons : () => setAttempt((n) => n + 1)}
             />
           ) : league === undefined ? (
             <Skeleton />
           ) : league === null ? (
             <>
-              <h2 className="text-xl font-bold text-lol-gold-100">Esta temporada ainda não foi simulada</h2>
+              <h2 className="text-xl font-bold text-lol-gold-100">{t.leagues.notSimulated}</h2>
               <p className="mb-6 mt-2 text-[17px]">
-                São dois grupos, com séries MD3. Os três primeiros de cada um vão para o mata-mata.
+                {t.leagues.notSimulatedText}
               </p>
-              <Button onClick={() => simulate()} busy={busy} busyLabel="Simulando…">
-                Simular temporada
+              <Button onClick={() => simulate()} busy={busy} busyLabel={t.leagues.simulating}>
+                {t.leagues.simulate}
               </Button>
             </>
           ) : (
             <Tabs
-              label="Fases da liga"
+              label={t.leagues.stages}
               tabs={[
-                { id: "standings", label: "Classificação" },
-                { id: "playoffs", label: "Mata-mata" },
+                { id: "standings", label: t.leagues.standings },
+                { id: "playoffs", label: t.bracket.playoffs },
               ]}
               value={tab}
               onChange={setTab}
@@ -184,9 +186,9 @@ export default function LeaguesPage() {
       </div>
       <ConfirmDialog
         open={confirming}
-        title="Simular de novo"
-        text="Isso apaga o resultado atual desta temporada."
-        confirmLabel="Simular de novo"
+        title={t.leagues.simulateAgain}
+        text={t.leagues.replaceText}
+        confirmLabel={t.leagues.simulateAgain}
         onCancel={() => setConfirming(false)}
         onConfirm={() => {
           setConfirming(false);
@@ -198,13 +200,14 @@ export default function LeaguesPage() {
 }
 
 function Standings({ standings, names }: { standings: LeagueStandingsResponse; names: Record<number, string> }) {
+  const t = useT();
   return (
     <>
       <div className="grid gap-x-14 gap-y-8 lg:grid-cols-2">
         {Object.entries(standings.groups).map(([group, rows]) => (
           <GroupTable
             key={group}
-            title={`Grupo ${group}`}
+            title={t.table.group(group)}
             rows={rows.map((r) => ({
               id: r.team_season_id,
               name: names[r.team_season_id],
@@ -216,10 +219,10 @@ function Standings({ standings, names }: { standings: LeagueStandingsResponse; n
         ))}
       </div>
       <p className="mt-4">
-        O primeiro de cada grupo vai direto para a semifinal. O segundo e o terceiro jogam as quartas.
+        {t.leagues.advance}
       </p>
 
-      <h2 className="mt-12 text-xl font-bold text-lol-gold-100">Colocação final</h2>
+      <h2 className="mt-12 text-xl font-bold text-lol-gold-100">{t.leagues.finalStandings}</h2>
       <ol className="mt-2 max-w-[560px] text-[17px]">
         {standings.final_standings.map(({ team_season_id, standing }) => (
           <li
@@ -231,7 +234,7 @@ function Standings({ standings, names }: { standings: LeagueStandingsResponse; n
             <span className="w-7 tabular-nums">{standing}</span>
             <span>
               {names[team_season_id]}
-              {standing === 1 && ", campeão"}
+              {standing === 1 && t.leagues.championNote}
             </span>
           </li>
         ))}
@@ -241,10 +244,11 @@ function Standings({ standings, names }: { standings: LeagueStandingsResponse; n
 }
 
 function Skeleton() {
+  const t = useT();
   return (
     <div aria-busy="true">
       <p role="status" className="sr-only">
-        Carregando
+        {t.common.loading}
       </p>
       <div className="h-11 max-w-[320px] bg-[#0e1a2d]" />
       <div className="mt-8 grid gap-x-14 gap-y-8 lg:grid-cols-2">

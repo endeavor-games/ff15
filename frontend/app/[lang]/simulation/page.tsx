@@ -7,15 +7,12 @@ import { teamLabel } from "@/lib/bracket";
 import { quickMatch, type MatchView } from "@/lib/match";
 import type { MatchFormat, TeamSeason } from "@/lib/types";
 import { Button } from "@/components/Button";
+import { useT } from "@/components/I18n";
 import { MatchResult } from "@/components/MatchResult";
 import { LiveMatch } from "@/components/live/LiveMatch";
 import { Notice } from "@/components/Notice";
 
-const FORMATS: { id: MatchFormat; label: string }[] = [
-  { id: "BO1", label: "MD1" },
-  { id: "BO3", label: "MD3" },
-  { id: "BO5", label: "MD5" },
-];
+const FORMATS: MatchFormat[] = ["BO1", "BO3", "BO5"];
 
 export default function SimulationPage() {
   return (
@@ -33,6 +30,7 @@ export default function SimulationPage() {
 }
 
 function QuickMatch() {
+  const t = useT();
   const params = useSearchParams();
   const [teams, setTeams] = useState<Map<string, number> | null>(null);
   const [nameA, setNameA] = useState("");
@@ -58,9 +56,9 @@ function QuickMatch() {
       setNameA(labels.get(Number(params.get("teamA"))) ?? "");
       setNameB(labels.get(Number(params.get("teamB"))) ?? "");
     } catch {
-      setError("Não foi possível carregar os times. Confira sua conexão.");
+      setError(t.quick.loadFailed);
     }
-  }, [params]);
+  }, [params, t]);
 
   useEffect(() => {
     load();
@@ -73,7 +71,7 @@ function QuickMatch() {
   const a = teams?.get(nameA);
   const b = teams?.get(nameB);
   const missing =
-    a === undefined || b === undefined ? "Escolha os dois times." : a === b ? "Escolha times diferentes." : null;
+    a === undefined || b === undefined ? t.quick.pickBoth : a === b ? t.quick.pickDifferent : null;
 
   async function play() {
     if (a === undefined || b === undefined || missing || playing.current) return;
@@ -82,14 +80,14 @@ function QuickMatch() {
     setError(null);
     try {
       const match = await api.simulateMatch({ team_season_a_id: a, team_season_b_id: b, match_format: format });
-      const view = quickMatch(match, { id: a, name: nameA }, { id: b, name: nameB });
+      const view = quickMatch(match, { id: a, name: nameA }, { id: b, name: nameB }, t);
       setResult({ id: match.match_id, view });
       setWatching(view.live !== null);
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 422
-          ? "Um destes times não tem os cinco titulares. Escolha outro."
-          : "Não foi possível jogar a partida. Tente de novo.",
+          ? t.quick.noStarters
+          : t.quick.playFailed,
       );
     } finally {
       playing.current = false;
@@ -140,11 +138,11 @@ function QuickMatch() {
           />
         </div>
         <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3">
-          <Button onClick={play} busy={busy} busyLabel="Jogando…">
-            Jogar de novo
+          <Button onClick={play} busy={busy} busyLabel={t.common.playing}>
+            {t.quick.playAgain}
           </Button>
           <button type="button" className="text-link" onClick={changeTeams} disabled={busy}>
-            Trocar times
+            {t.quick.changeTeams}
           </button>
         </div>
       </>
@@ -160,10 +158,10 @@ function QuickMatch() {
     >
       {error && <Notice message={error} onClose={() => setError(null)} />}
       <Title />
-      <p className="mt-3 text-[17px]">Escolha dois times, de qualquer liga e ano, e veja quem ganha.</p>
+      <p className="mt-3 text-[17px]">{t.quick.intro}</p>
       <div className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-        <TeamField ref={firstField} label="Primeiro time" value={nameA} onChange={setNameA} />
-        <TeamField label="Segundo time" value={nameB} onChange={setNameB} />
+        <TeamField ref={firstField} label={t.quick.firstTeam} value={nameA} onChange={setNameA} />
+        <TeamField label={t.quick.secondTeam} value={nameB} onChange={setNameB} />
       </div>
       <datalist id="teams">
         {[...teams.keys()].map((label) => (
@@ -171,9 +169,9 @@ function QuickMatch() {
         ))}
       </datalist>
       <fieldset className="mt-6">
-        <legend className="font-semibold text-lol-gold-100">Formato</legend>
+        <legend className="font-semibold text-lol-gold-100">{t.quick.format}</legend>
         <div className="mt-1 flex gap-8">
-          {FORMATS.map(({ id, label }) => (
+          {FORMATS.map((id) => (
             <label key={id} className="flex cursor-pointer items-center gap-2.5 py-2.5 text-[17px]">
               <input
                 type="radio"
@@ -182,14 +180,14 @@ function QuickMatch() {
                 onChange={() => setFormat(id)}
                 className="h-[18px] w-[18px] accent-lol-gold-300 [color-scheme:dark]"
               />
-              {label}
+              {t.formats[id]}
             </label>
           ))}
         </div>
       </fieldset>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Button type="submit" disabled={missing !== null} aria-describedby="missing" busy={busy} busyLabel="Jogando…">
-          Jogar partida
+        <Button type="submit" disabled={missing !== null} aria-describedby="missing" busy={busy} busyLabel={t.common.playing}>
+          {t.quick.play}
         </Button>
         <p id="missing">{missing}</p>
       </div>
@@ -197,9 +195,10 @@ function QuickMatch() {
   );
 }
 
-const Title = () => (
-  <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">Partida rápida</h1>
-);
+function Title() {
+  const t = useT();
+  return <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">{t.nav.quick}</h1>;
+}
 
 interface TeamFieldProps {
   label: string;
@@ -227,10 +226,11 @@ function TeamField({ label, value, onChange, ref }: TeamFieldProps) {
 }
 
 function Skeleton() {
+  const t = useT();
   return (
     <div aria-busy="true">
       <p role="status" className="sr-only">
-        Carregando
+        {t.common.loading}
       </p>
       <div className="h-10 w-64 bg-[#0e1a2d]" />
       <div className="mt-6 h-20 bg-[#0e1a2d]" />

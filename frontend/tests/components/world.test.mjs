@@ -18,7 +18,7 @@ test("as ligas não animam e o Mundial anima", () => {
   assert.match(world, /<EffectsToggle/);
 });
 test("a cena de campeão sai com clique ou Esc e não passa de 2,5 s", () => {
-  assert.match(world, /Campeão do Mundial/);
+  assert.match(world, /t\.worlds\.champion\b/);
   assert.match(world, /"Escape"/);
   assert.match(world, /2500/);
 });
@@ -47,5 +47,5 @@ test("a cena de campeão fecha quando os efeitos desligam", () => {
   assert.match(world, /if \(!on\) onClose\(\);/);
 });
 test("os links do Mundial não grudam", () => {
-  assert.match(world, /flex flex-wrap gap-x-6">\s*<button[^>]*onClick=\{onLeave\}>\s*Ver seus drafts\s*<\/button>\s*\{!watching && <EffectsToggle/);
+  assert.match(world, /flex flex-wrap gap-x-6">\s*<button[^>]*onClick=\{onLeave\}>\s*\{t\.draft\.seeDrafts\}\s*<\/button>\s*\{!watching && <EffectsToggle/);
 });
