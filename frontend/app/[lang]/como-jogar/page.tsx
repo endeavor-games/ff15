@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocalLink } from "@/components/I18n";
 import { TextPage } from "@/components/TextPage";
 import { RANKED_TIERS } from "@/lib/tiers";
 
@@ -61,9 +61,9 @@ export default function ComoJogarPage() {
         </ul>
       </section>
       <p className="!mt-12">
-        <Link href="/manager" className="btn inline-block">
+        <LocalLink href="/manager" className="btn inline-block">
           Começar draft
-        </Link>
+        </LocalLink>
       </p>
     </TextPage>
   );

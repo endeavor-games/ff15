@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Button } from "./Button";
+import { useT } from "./I18n";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -11,6 +12,7 @@ interface ConfirmDialogProps {
 }
 
 export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open) ref.current?.showModal();
@@ -31,7 +33,7 @@ export function ConfirmDialog({ open, title, text, confirmLabel, onConfirm, onCa
       <div className="mt-6 flex flex-wrap items-center gap-6">
         <Button onClick={onConfirm}>{confirmLabel}</Button>
         <button type="button" className="text-link" onClick={onCancel}>
-          Cancelar
+          {t.common.cancel}
         </button>
       </div>
     </dialog>

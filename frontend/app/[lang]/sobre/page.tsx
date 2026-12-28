@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocalLink } from "@/components/I18n";
 import { TextPage } from "@/components/TextPage";
 
 export const metadata: Metadata = { title: "Sobre | FF15" };
@@ -35,9 +35,9 @@ export default function SobrePage() {
       </section>
       <p className="!mt-9">
         As regras completas estão em{" "}
-        <Link href="/como-jogar" className="text-link">
+        <LocalLink href="/como-jogar" className="text-link">
           Como jogar
-        </Link>
+        </LocalLink>
         .
       </p>
     </TextPage>

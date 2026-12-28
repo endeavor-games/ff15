@@ -1,3 +1,5 @@
+import { useT } from "./I18n";
+
 interface NoticeProps {
   message: string;
   onRetry?: () => void;
@@ -5,6 +7,7 @@ interface NoticeProps {
 }
 
 export function Notice({ message, onRetry, onClose }: NoticeProps) {
+  const t = useT();
   return (
     <div
       role="alert"
@@ -13,12 +16,12 @@ export function Notice({ message, onRetry, onClose }: NoticeProps) {
       <p className="flex-1 basis-60">{message}</p>
       {onRetry && (
         <button type="button" className="text-link" onClick={onRetry}>
-          Tentar de novo
+          {t.common.retry}
         </button>
       )}
       {onClose && (
         <button type="button" className="text-link" onClick={onClose}>
-          Fechar
+          {t.common.close}
         </button>
       )}
     </div>

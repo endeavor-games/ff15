@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { en } from "../../lib/i18n/en.ts";
+import { pt } from "../../lib/i18n/pt.ts";
+import { dict } from "../../lib/i18n/index.ts";
+
+// Folhas do dicionário como [caminho, texto]; função recebe 2 em cada parâmetro.
+const leaves = (d, path = "") =>
+  Object.entries(d).flatMap(([key, v]) => {
+    const k = path ? `${path}.${key}` : key;
+    if (typeof v === "function") return [[k, v(...Array(v.length).fill(2))]];
+    return typeof v === "object" ? leaves(v, k) : [[k, v]];
+  });
+
+const ALLOWED = new Set(["footer.otherLanguage"]);
+
+test("cada idioma tem o seu dicionário", () => {
+  assert.equal(dict("pt"), pt);
+  assert.equal(dict("en"), en);
+  assert.deepEqual([pt.locale, en.locale], ["pt-BR", "en-US"]);
+});
+
+test("o inglês tem as mesmas chaves e nenhuma vazia", () => {
+  assert.deepEqual(leaves(en).map(([k]) => k), leaves(pt).map(([k]) => k));
+  for (const [k, v] of leaves(en)) assert.notEqual(v, "", k);
+});
+
+test("o dicionário inglês não tem português", () => {
+  const PT = /[ãõçáéíóúâêô]|\b(não|você|seu|sua|time|jogar|partida|rodada|com|para|uma|dos|das)\b/i;
+  for (const [k, v] of leaves(en)) if (!ALLOWED.has(k)) assert.doesNotMatch(v, PT, k);
+});
+
+test("o seletor recarrega a página, salva a escolha e mantém a query", () => {
+  const src = fs.readFileSync("components/LanguageLink.tsx", "utf-8");
+  assert.match(src, /<a\b/);
+  assert.doesNotMatch(src, /next\/link|LocalLink/);
+  assert.match(src, /max-age=31536000/i);
+  assert.match(src, /location\.search/);
+});
+
+test("ninguém usa next/link direto", () => {
+  const found = ["app", "components", "content"]
+    .filter((dir) => fs.existsSync(dir))
+    .flatMap((dir) => fs.readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll("\\", "/")))
+    .filter((f) => f.endsWith(".tsx") && f !== "components/I18n.tsx")
+    .filter((f) => /["']next\/link["']/.test(fs.readFileSync(f, "utf-8")));
+  assert.deepEqual(found, []);
+});
