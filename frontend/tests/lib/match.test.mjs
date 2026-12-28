@@ -123,5 +123,5 @@ test("em inglês: título, detalhes dos lados e atos", () => {
   assert.deepEqual(v.games[0].acts.map((a) => a.title), ["Laning", "Objectives", "Final fight"]);
   const q = quickMatch({ ...quick, chemistry_modifier_a: 0.015 }, { id: 1, name: "T1" }, { id: 2, name: "Gen.G" }, en);
   assert.equal(q.title, "Gen.G won");
-  assert.equal(q.a.details, "chemistry: +1.5% strength");
+  assert.equal(q.a.details, "chemistry: +1.5% to strength");
 });

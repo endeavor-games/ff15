@@ -40,6 +40,15 @@ test("nenhum texto inglês ficou igual ao português", () => {
   assert.deepEqual(same.map(([k]) => k), []);
 });
 
+test("frases em inglês do Mundial e do fim de jogo", () => {
+  const w = en.worlds;
+  assert.deepEqual(
+    [w.youAreChampion, w.playQuarters, w.playSemis, w.playFinal, en.match.summary("T1", 30, 12, 8)],
+    ["You are the world champion", "Play the quarterfinals", "Play the semifinal", "Play the final",
+      "T1 won in 30 min, kills 12\u00a0to\u00a08"],
+  );
+});
+
 test("o seletor recarrega a página, salva a escolha e mantém a query", () => {
   const src = fs.readFileSync("components/LanguageLink.tsx", "utf-8");
   assert.match(src, /<a\b/);

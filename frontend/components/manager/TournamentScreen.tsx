@@ -61,8 +61,8 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   const names = worldTeamNames(state.teams, teamSeasons, t);
   const outcome = worldOutcome(state, names, t);
   const label = playLabel(state, t);
-  const userId = state.teams.find((t) => t.is_user)?.id;
-  const ratings = Object.fromEntries(state.teams.map((t) => [t.id, t.overall]));
+  const userId = state.teams.find((team) => team.is_user)?.id;
+  const ratings = Object.fromEntries(state.teams.map((team) => [team.id, team.overall]));
 
   async function play() {
     if (state.phase === "GROUPS") setRound(state.current_round);
@@ -84,7 +84,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   function show(next: Tournament | undefined, match: TournamentMatch | null) {
     if (next) onUpdate(next);
     const s = next?.state_data;
-    const won = s?.phase === "COMPLETED" && state.phase !== "COMPLETED" && s.champion_id === s.teams.find((t) => t.is_user)?.id;
+    const won = s?.phase === "COMPLETED" && state.phase !== "COMPLETED" && s.champion_id === s.teams.find((team) => team.is_user)?.id;
     if (on && won) setChampion(match);
     else if (on && next) opening.current = setTimeout(() => setOpened(match), 700);
     else setOpened(match);
