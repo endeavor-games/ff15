@@ -155,8 +155,7 @@ def _build(
     winner = "a" if winner_is_a else "b"
     side = {"w": winner, "l": _other(winner)}
     power = {"a": overalls_a, "b": overalls_b}
-    _, objectives = ("a" if rng.random() < p else "b" for p in probs[:2])
-    shape = pick_shape(rng, _band(probs), objectives == winner)
+    shape = pick_shape(rng, _band(probs))
     # Só para cima: nenhum abate do jogo copiado fica depois do fim.
     end = float(min(max(shape.minutes, 20.0) + rng.uniform(0, 0.6), 49.8))
 

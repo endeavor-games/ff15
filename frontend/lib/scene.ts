@@ -274,6 +274,8 @@ function target(scene: Internal, p: ScenePlayer, t: number): { x: number; y: num
       y = ry + s * 2.5 + o * 0.2;
       speed = 7;
     }
+    // Jogo com muitos lances encurta a viagem: quem vai ao objetivo se apressa na mesma medida.
+    if (PIT[e!.kind] && t <= beat.at) speed *= Math.max(1, 1.5 / beat.travel);
     return { x, y, speed };
   }
 

@@ -51,7 +51,8 @@ test("os dois times chegam ao dragão antes de ele cair", () => {
 
 test("quem vai ao objetivo passa pelo rio", () => {
   const s = script(common);
-  const beat = s.beats.find((b) => b.event.kind === "dragon");
+  // No primeiro dragão, o caçador pode já estar ao lado dele.
+  const beat = s.beats.filter((b) => b.event.kind === "dragon")[1];
   const scene = createScene(s, true);
   const crossed = { a: false, b: false };
   for (let t = 0; t <= beat.at; t += 1 / 60) {

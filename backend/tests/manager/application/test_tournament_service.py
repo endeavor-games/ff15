@@ -227,7 +227,7 @@ def test_start_tournament_success(service_setup):
     assert len(state_data["standings"]["B"]) == 4
 
 
-@pytest.mark.parametrize("difficulty, expected", [("normal", 69.8), ("challenger", 72.0)])
+@pytest.mark.parametrize("difficulty, expected", [("normal", 70.9), ("challenger", 72.0)])
 def test_opponents_are_eased_only_in_normal(service_setup, difficulty, expected):
     """No Desafiante os adversários jogam mais forte que no Normal, não só o draft é mais raro."""
     service = service_setup["service"]
@@ -245,7 +245,7 @@ def test_opponents_are_eased_only_in_normal(service_setup, difficulty, expected)
     assert user_t["overall"] == 80.0  # time do usuário nunca muda
 
 
-@pytest.mark.parametrize("difficulty, expected", [("normal", 0.97), ("challenger", 1.0)])
+@pytest.mark.parametrize("difficulty, expected", [("normal", 0.985), ("challenger", 1.0)])
 def test_play_next_round_passes_opponent_boost_to_simulator(service_setup, difficulty, expected):
     service = service_setup["service"]
     run = service_setup["run"]

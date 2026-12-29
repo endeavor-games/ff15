@@ -79,10 +79,11 @@ class ManagerChemistryAdapter:
         return self._base_chemistry.roster(team_season_id)
 
 
-#: No Normal os adversários jogam com 97% da força; no Desafiante, com a força
-#: toda. Em drafts simulados, o título sai 1 vez em 8 no Normal (maior nota e
-#: trocas) e 1 em 90 no Desafiante (quem conhece os jogadores).
-NORMAL_OPPONENT_BOOST: float = 0.97
+#: No Normal os adversários jogam com 98,5% da força; no Desafiante, com a força
+#: toda. Em drafts simulados que pegam sempre a maior nota e usam as trocas, o título
+#: sai 1 vez em 8 no Normal e 1 em 21 no Desafiante (onde a nota fica escondida, então
+#: na prática sai menos). Depende de CarryOverEngine.k: mudou lá, meça de novo.
+NORMAL_OPPONENT_BOOST: float = 0.985
 
 
 class TournamentSimulator:
