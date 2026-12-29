@@ -50,8 +50,7 @@ def band_of(gd15: int) -> int:
     return sum(abs(gd15) > b for b in BANDS)
 
 
-def pick_shape(rng: np.random.Generator, band: int, winner_ahead_at_15: bool) -> GameShape:
-    same_band = [s for s in SHAPES if band_of(s.gd15) == band]
-    both = [s for s in same_band if (s.gd15 > 0) == winner_ahead_at_15]
-    pool = both or same_band or list(SHAPES)
+def pick_shape(rng: np.random.Generator, band: int) -> GameShape:
+    """Um jogo real da faixa; as viradas saem na proporção em que acontecem nela."""
+    pool = [s for s in SHAPES if band_of(s.gd15) == band]
     return pool[int(rng.integers(0, len(pool)))]

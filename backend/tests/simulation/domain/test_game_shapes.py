@@ -2,7 +2,6 @@
 import numpy as np
 import pytest
 
-from src.simulation.domain import game_shapes
 from src.simulation.domain.game_shapes import BANDS, SHAPES, pick_shape
 
 
@@ -11,20 +10,12 @@ def _band(gd: int) -> int:
 
 
 @pytest.mark.parametrize("band", range(4))
-@pytest.mark.parametrize("ahead", [True, False])
-def test_pick_shape_matches_band_and_who_led(band, ahead):
+def test_pick_shape_matches_band_and_keeps_the_real_share_of_leads(band):
     rng = np.random.default_rng(band)
-    for _ in range(30):
-        s = pick_shape(rng, band, ahead)
-        assert _band(s.gd15) == band
-        assert (s.gd15 > 0) == ahead
-
-
-def test_without_a_match_only_the_band_counts(monkeypatch):
-    only = [s for s in SHAPES if _band(s.gd15) == 3 and s.gd15 > 0][:5]
-    monkeypatch.setattr(game_shapes, "SHAPES", tuple(only))
-    s = pick_shape(np.random.default_rng(0), 3, False)
-    assert s in only
+    picked = [pick_shape(rng, band) for _ in range(400)]
+    assert all(_band(s.gd15) == band for s in picked)
+    real = np.mean([s.gd15 > 0 for s in SHAPES if _band(s.gd15) == band])
+    assert abs(np.mean([s.gd15 > 0 for s in picked]) - real) < 0.07
 
 
 def test_table_has_real_games():

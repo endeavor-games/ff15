@@ -46,8 +46,8 @@ def test_carryover_flips_teamfight_favorite_from_lead_built_earlier():
 
 
 def test_favorite_wins_about_as_often_as_in_real_games():
-    """Times 7,5 pontos melhores vencem 67% dos jogos reais; o motor dá um pouco
-    mais, mas não os 93% de quando a constante era 12."""
+    """Times 7,5 pontos melhores vencem uns 2 em cada 3 jogos reais; com a
+    constante em 30 o motor dava 74%, e com 12, 93%."""
     better = {role: v + 7.5 for role, v in TEAM_IDENTICAL.items()}
     final = CarryOverEngine().simulate_phases(better, TEAM_IDENTICAL)[-1]
-    assert 0.67 < final.win_probability_a < 0.77
+    assert 0.62 < final.win_probability_a < 0.70
