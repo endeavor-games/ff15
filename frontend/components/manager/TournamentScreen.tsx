@@ -7,6 +7,7 @@ import type { RoundPlayResult, Run, TeamSeason, Tournament, TournamentMatch } fr
 import { Bracket } from "@/components/Bracket";
 import { Button } from "@/components/Button";
 import EffectsToggle from "@/components/EffectsToggle";
+import { useT } from "@/components/I18n";
 import { useEffectsOn } from "@/components/useEffectsOn";
 import { GroupTable } from "@/components/GroupTable";
 import { LiveMatch } from "@/components/live/LiveMatch";
@@ -30,6 +31,7 @@ interface TournamentScreenProps {
 }
 
 export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNewDraft, onLeave }: TournamentScreenProps) {
+  const t = useT();
   const state = tournament.state_data;
   const [on] = useEffectsOn();
   const [teamSeasons, setTeamSeasons] = useState<TeamSeason[]>([]);
@@ -56,18 +58,18 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
     setChampion(null);
   }, [champion]);
 
-  const names = worldTeamNames(state.teams, teamSeasons);
-  const outcome = worldOutcome(state, names);
-  const label = playLabel(state);
-  const userId = state.teams.find((t) => t.is_user)?.id;
-  const ratings = Object.fromEntries(state.teams.map((t) => [t.id, t.overall]));
+  const names = worldTeamNames(state.teams, teamSeasons, t);
+  const outcome = worldOutcome(state, names, t);
+  const label = playLabel(state, t);
+  const userId = state.teams.find((team) => team.is_user)?.id;
+  const ratings = Object.fromEntries(state.teams.map((team) => [team.id, team.overall]));
 
   async function play() {
     if (state.phase === "GROUPS") setRound(state.current_round);
     const result = await onPlay();
     if (!result) return;
     const mine = result.last_user_match;
-    const live = mine && worldMatch(mine, result.tournament.state_data, names).live;
+    const live = mine && worldMatch(mine, result.tournament.state_data, names, t).live;
     if (live) {
       setWatching({ match: mine, live, next: result.tournament });
       return;
@@ -82,35 +84,35 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
   function show(next: Tournament | undefined, match: TournamentMatch | null) {
     if (next) onUpdate(next);
     const s = next?.state_data;
-    const won = s?.phase === "COMPLETED" && state.phase !== "COMPLETED" && s.champion_id === s.teams.find((t) => t.is_user)?.id;
+    const won = s?.phase === "COMPLETED" && state.phase !== "COMPLETED" && s.champion_id === s.teams.find((team) => team.is_user)?.id;
     if (on && won) setChampion(match);
     else if (on && next) opening.current = setTimeout(() => setOpened(match), 700);
     else setOpened(match);
   }
 
-  const openedView = opened && worldMatch(opened, state, names);
+  const openedView = opened && worldMatch(opened, state, names, t);
 
   return (
     <div className={styles.screen}>
       <header className={styles.header}>
         <div className={styles.title}>
           <div role="status">
-            <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">Mundial</h1>
+            <h1 className="text-[28px] font-bold leading-tight text-lol-gold-100 md:text-4xl">{t.worlds.title}</h1>
             <p className={`mt-1.5 ${outcome ? "text-xl text-lol-gold-100" : "text-[17px]"}`}>
-              {outcome ?? worldStatus(state)}
+              {outcome ?? worldStatus(state, t)}
             </p>
           </div>
           <div className="flex flex-wrap gap-x-6">
             <button type="button" className="text-link mt-1" onClick={onLeave}>
-              Ver seus drafts
+              {t.draft.seeDrafts}
             </button>
             {!watching && <EffectsToggle />}
           </div>
         </div>
         {!watching && (
           <div className={styles.action}>
-            <Button onClick={label ? play : onNewDraft} busy={busy !== null} busyLabel={label ? "Jogando…" : "Começando…"}>
-              {label ?? "Fazer outro draft"}
+            <Button onClick={label ? play : onNewDraft} busy={busy !== null} busyLabel={label ? t.common.playing : t.draft.starting}>
+              {label ?? t.draft.draftAgain}
             </Button>
           </div>
         )}
@@ -129,7 +131,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
       )}
       <div hidden={!!watching}>
         {outcome && (
-          <ul className={styles.cards} aria-label="Seus jogadores">
+          <ul className={styles.cards} aria-label={t.draft.yourPlayers}>
             {run.slots.map(
               ({ role, picked }) =>
                 picked && (
@@ -144,10 +146,10 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
         <div className="relative">
           {champion && <ChampionScene slots={run.slots} on={on} onClose={closeChampion} />}
           <Tabs
-            label="Fases do Mundial"
+            label={t.worlds.stages}
             tabs={[
-              { id: "groups", label: "Grupos" },
-              { id: "playoffs", label: "Mata-mata" },
+              { id: "groups", label: t.worlds.groups },
+              { id: "playoffs", label: t.bracket.playoffs },
             ]}
             value={tab}
             onChange={setTab}
@@ -156,7 +158,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
               {tab === "playoffs" ? (
                 <Bracket
                   animate={on}
-                  rounds={worldRounds(state, names)}
+                  rounds={worldRounds(state, names, t)}
                   onOpen={(id) => setOpened(state.matches.find((m) => m.id === id) ?? null)}
                 />
               ) : (
@@ -165,7 +167,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
                     {Object.entries(state.standings).map(([group, rows]) => (
                       <GroupTable
                         key={group}
-                        title={`Grupo ${group}`}
+                        title={t.table.group(group)}
                         animate={on}
                         rows={rows.map((r) => ({
                           id: r.team_id,
@@ -180,8 +182,8 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
                     ))}
                   </div>
                   <Tabs
-                    label="Rodadas"
-                    tabs={[1, 2, 3].map((n) => ({ id: String(n), label: `Rodada ${n}` }))}
+                    label={t.worlds.rounds}
+                    tabs={[1, 2, 3].map((n) => ({ id: String(n), label: t.worlds.round(n) }))}
                     value={String(round)}
                     onChange={(id) => setRound(Number(id))}
                   >
@@ -218,6 +220,7 @@ export function TournamentScreen({ run, tournament, busy, onPlay, onUpdate, onNe
 }
 
 function ChampionScene({ slots, on, onClose }: { slots: Run["slots"]; on: boolean; onClose: () => void }) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLParagraphElement>(null);
 
@@ -259,7 +262,7 @@ function ChampionScene({ slots, on, onClose }: { slots: Run["slots"]; on: boolea
       className="absolute inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-6 bg-lol-bg/95"
     >
       <p ref={title} className="font-cinzel text-3xl font-bold text-lol-gold-100 md:text-4xl">
-        Campeão do Mundial
+        {t.worlds.champion}
       </p>
       <div className="w-[min(360px,80%)]">
         <RiftBoard slots={slots} />
@@ -276,11 +279,12 @@ interface FixtureProps {
 }
 
 function Fixture({ match: m, names, userId, onOpen }: FixtureProps) {
+  const t = useT();
   const mine = m.team_a_id === userId || m.team_b_id === userId;
   const name = (id: number) => (
     <span className={m.winner_id === id ? "font-semibold text-lol-gold-100" : ""}>
       {names[id]}
-      {m.winner_id === id && <span className="sr-only">, venceu</span>}
+      {m.winner_id === id && <span className="sr-only">{t.match.wonNote}</span>}
     </span>
   );
   return (
@@ -291,17 +295,17 @@ function Fixture({ match: m, names, userId, onOpen }: FixtureProps) {
     >
       {name(m.team_a_id)}
       <span className="whitespace-nowrap tabular-nums text-lol-gold-100">
-        {m.played ? `${m.score_a} x ${m.score_b}` : "x"}
+        {m.played ? t.match.score(m.score_a, m.score_b) : t.match.versus}
       </span>
       {name(m.team_b_id)}
       {m.played && (
         <button
           type="button"
           className="text-link col-span-3 justify-self-start text-base sm:col-span-1 sm:justify-self-end"
-          aria-label={`Ver partida, ${names[m.team_a_id]} contra ${names[m.team_b_id]}`}
+          aria-label={t.match.openLabel(names[m.team_a_id], names[m.team_b_id])}
           onClick={() => onOpen(m)}
         >
-          Ver partida
+          {t.match.open}
         </button>
       )}
     </li>
@@ -309,6 +313,7 @@ function Fixture({ match: m, names, userId, onOpen }: FixtureProps) {
 }
 
 function MatchDialog({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!open) return ref.current?.close();
@@ -329,7 +334,7 @@ function MatchDialog({ open, onClose, children }: { open: boolean; onClose: () =
     >
       {children}
       <div className="mt-6">
-        <Button onClick={onClose}>Continuar</Button>
+        <Button onClick={onClose}>{t.worlds.continue}</Button>
       </div>
     </dialog>
   );

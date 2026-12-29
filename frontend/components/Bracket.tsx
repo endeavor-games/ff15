@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { Round, TieSide } from "@/lib/bracket";
 import { play } from "@/lib/motion";
 import styles from "./Bracket.module.css";
+import { useT } from "./I18n";
 import { TeamLogo } from "./TeamLogo";
 
 interface BracketProps {
@@ -15,13 +16,14 @@ interface BracketProps {
 }
 
 function Side({ side }: { side: TieSide | null }) {
-  if (!side) return <div className={styles.side}>A definir</div>;
+  const t = useT();
+  if (!side) return <div className={styles.side}>{t.bracket.tbd}</div>;
   return (
     <div data-team={side.name} className={`${styles.side} ${side.won ? styles.won : ""} ${side.isUser ? styles.user : ""}`}>
       <span>
         <TeamLogo name={side.name} />
         {side.name}
-        {side.won && <span className="sr-only">, venceu</span>}
+        {side.won && <span className="sr-only">{t.match.wonNote}</span>}
       </span>
       {side.score !== null && <span className="tabular-nums">{side.score}</span>}
     </div>
@@ -29,6 +31,7 @@ function Side({ side }: { side: TieSide | null }) {
 }
 
 export function Bracket({ rounds, onOpen, animate = false }: BracketProps) {
+  const t = useT();
   const root = useRef<HTMLDivElement>(null);
   // Quem já tinha vencedor na montagem anterior, por confronto.
   const decided = useRef<Record<string, boolean> | null>(null);
@@ -71,10 +74,10 @@ export function Bracket({ rounds, onOpen, animate = false }: BracketProps) {
                     <button
                       type="button"
                       className={`text-link ${styles.open}`}
-                      aria-label={`Ver partida, ${tie.a.name} contra ${tie.b.name}`}
+                      aria-label={t.match.openLabel(tie.a.name, tie.b.name)}
                       onClick={() => onOpen(tie.id)}
                     >
-                      Ver partida
+                      {t.match.open}
                     </button>
                   )}
                 </div>

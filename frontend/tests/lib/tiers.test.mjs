@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { displayRating, getRankedTier, RANKED_TIERS } from "../../lib/tiers.ts";
+import { pt } from "../../lib/i18n/pt.ts";
 
 test("getRankedTier mapeia corretamente os 9 elos por faixa de overall", () => {
   // Ferro: 0-19
@@ -54,11 +55,11 @@ test("getRankedTier lida com limites e valores decimais/arredondados", () => {
 test("getRankedTier lida graciosamente com overall nulo ou indefinido (Blind Draft)", () => {
   const blindNull = getRankedTier(null);
   assert.equal(blindNull.id, "BLIND");
-  assert.equal(blindNull.label, "Às Cegas");
+  assert.equal(pt.tiers[blindNull.id], "Às Cegas");
 
   const blindUndef = getRankedTier(undefined);
   assert.equal(blindUndef.id, "BLIND");
-  assert.equal(blindUndef.label, "Às Cegas");
+  assert.equal(pt.tiers[blindUndef.id], "Às Cegas");
 });
 
 

@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Card, Role, Run } from "@/lib/types";
-import { countryCode, countryName } from "@/lib/flags";
-import { ROLE_INFO } from "@/lib/roles";
 import { chemistryFacts, rerollText } from "@/lib/roster";
 import { displayRating } from "@/lib/tiers";
 import { Button } from "@/components/Button";
 import EffectsToggle from "@/components/EffectsToggle";
+import { useT } from "@/components/I18n";
 import { useEffectsOn } from "@/components/useEffectsOn";
 import { countUp, dealDelay, play } from "@/lib/motion";
 import { PlayerCard } from "./PlayerCard";
@@ -36,6 +35,7 @@ export function DraftScreen({
   onNewDraft,
   onLeave,
 }: DraftScreenProps) {
+  const t = useT();
   const [aimed, setAimed] = useState<Role | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const hand = useRef<HTMLUListElement>(null);
@@ -144,9 +144,9 @@ export function DraftScreen({
     const start = performance.now() + 300;
     setElapsed(0);
     const tick = (now: number) => {
-      const t = Math.min(600, Math.max(0, now - start));
-      setElapsed(t >= 600 ? null : t);
-      if (t < 600) raf.current = requestAnimationFrame(tick);
+      const ms = Math.min(600, Math.max(0, now - start));
+      setElapsed(ms >= 600 ? null : ms);
+      if (ms < 600) raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- roda só quando `complete` muda
@@ -180,8 +180,8 @@ export function DraftScreen({
   return (
     <div ref={root} className={styles.screen}>
       <div className={styles.table}>
-        <section className={styles.team} aria-label="Seu time">
-          <h2>Seu time</h2>
+        <section className={styles.team} aria-label={t.draft.yourTeam}>
+          <h2>{t.draft.yourTeam}</h2>
           <ul>
             {run.slots.map(({ role, picked: card }) => (
               <li key={role} data-row={role} className={card ? "" : `${styles.open} ${role === aimed ? styles.aimed : ""}`}>
@@ -197,7 +197,7 @@ export function DraftScreen({
                     <strong>{displayRating(card.overall)}</strong>
                   </>
                 ) : (
-                  <div>{ROLE_INFO[role].label}</div>
+                  <div>{t.roles[role]}</div>
                 )}
               </li>
             ))}
@@ -212,32 +212,32 @@ export function DraftScreen({
           {complete ? (
             <>
               <div role="status">
-                <h1>Time completo</h1>
+                <h1>{t.draft.complete}</h1>
                 {run.team && (
                   <dl>
-                    <dt>Nota do time</dt>
+                    <dt>{t.draft.teamRating}</dt>
                     <dd>{rating(run.team.overall)}</dd>
-                    <dt>Entrosamento</dt>
+                    <dt>{t.draft.chemistry}</dt>
                     <dd>
-                      {rating(run.team.chemistry)} <span>de 100</span>
+                      {rating(run.team.chemistry)} <span>{t.draft.outOf100}</span>
                     </dd>
                   </dl>
                 )}
                 <ul>
-                  {chemistryFacts(picked, (c) => countryName(countryCode(c) ?? c)).map((fact) => (
+                  {chemistryFacts(picked, t).map((fact) => (
                     <li key={fact}>{fact}</li>
                   ))}
                 </ul>
               </div>
-              <Button onClick={onStartTournament} busy={busy !== null} busyLabel={busy === "tournament" ? "Começando…" : undefined}>
-                Começar o Mundial
+              <Button onClick={onStartTournament} busy={busy !== null} busyLabel={busy === "tournament" ? t.draft.starting : undefined}>
+                {t.draft.startWorlds}
               </Button>
               <div className="mt-4 flex flex-wrap gap-x-6">
                 <button type="button" className="text-link" onClick={onNewDraft}>
-                  Fazer outro draft
+                  {t.draft.draftAgain}
                 </button>
                 <button type="button" className="text-link" onClick={onLeave}>
-                  Ver seus drafts
+                  {t.draft.seeDrafts}
                 </button>
                 <EffectsToggle />
               </div>
@@ -245,21 +245,21 @@ export function DraftScreen({
           ) : (
             <>
               <div role="status">
-                <h1>Rodada {run.round} de 5</h1>
-                <p>Fique com uma carta. O jogador entra na posição dele e não sai mais.</p>
+                <h1>{t.draft.round(run.round)}</h1>
+                <p>{t.draft.roundHint}</p>
               </div>
               <Button
                 onClick={reroll}
                 disabled={run.rerolls_remaining <= 0}
                 busy={busy !== null}
-                busyLabel={busy === "reroll" ? "Trocando…" : undefined}
+                busyLabel={busy === "reroll" ? t.draft.rerolling : undefined}
               >
-                Trocar cartas
+                {t.draft.reroll}
               </Button>
-              <small>{rerollText(run.rerolls_remaining)}</small>
+              <small>{rerollText(run.rerolls_remaining, t)}</small>
               <div className="flex flex-wrap gap-x-6">
                 <button type="button" className="text-link" onClick={onLeave}>
-                  Sair do draft
+                  {t.draft.leave}
                 </button>
                 <EffectsToggle />
               </div>
@@ -274,7 +274,7 @@ export function DraftScreen({
         key={`${run.round}-${run.rerolls_remaining}-${complete}`}
         data-hand
         className={styles.hand}
-        aria-label={complete ? "Seus jogadores" : "Cartas da rodada"}
+        aria-label={complete ? t.draft.yourPlayers : t.draft.roundCards}
         aria-busy={busy !== null}
         onClickCapture={(e) => {
           pickedByKeyboard.current = e.detail === 0;

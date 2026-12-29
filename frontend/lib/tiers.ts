@@ -12,7 +12,6 @@ export type RankedTierId =
 
 export interface RankedTierConfig {
   id: RankedTierId;
-  label: string;
   /** Arquivo da borda em /img/frames. */
   frame: number;
   /** Cor da luz atrás do jogador sem foto. */
@@ -24,7 +23,6 @@ export interface RankedTierConfig {
 export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   BLIND: {
     id: "BLIND",
-    label: "Às Cegas",
     frame: 9,
     glow: "#8b8f96",
     minOverall: 0,
@@ -32,7 +30,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   IRON: {
     id: "IRON",
-    label: "Ferro",
     frame: 0,
     glow: "color-mix(in srgb, #4a4845 62%, #a8a59d)",
     minOverall: 0,
@@ -40,7 +37,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   BRONZE: {
     id: "BRONZE",
-    label: "Bronze",
     frame: 1,
     glow: "color-mix(in srgb, #6d3521 62%, #d6a084)",
     minOverall: 20,
@@ -48,7 +44,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   SILVER: {
     id: "SILVER",
-    label: "Prata",
     frame: 2,
     glow: "color-mix(in srgb, #526b7c 62%, #dbe3e8)",
     minOverall: 30,
@@ -56,7 +51,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   GOLD: {
     id: "GOLD",
-    label: "Ouro",
     frame: 3,
     glow: "color-mix(in srgb, #8f6a22 62%, #eedaa6)",
     minOverall: 40,
@@ -64,7 +58,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   PLATINUM: {
     id: "PLATINUM",
-    label: "Platina",
     frame: 4,
     glow: "color-mix(in srgb, #1d7f7a 62%, #b9dfdb)",
     minOverall: 50,
@@ -72,7 +65,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   EMERALD: {
     id: "EMERALD",
-    label: "Esmeralda",
     frame: 5,
     glow: "color-mix(in srgb, #0b8a5c 62%, #a9dcc3)",
     minOverall: 60,
@@ -80,7 +72,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   MASTER: {
     id: "MASTER",
-    label: "Mestre",
     frame: 6,
     glow: "color-mix(in srgb, #7d32c4 62%, #d9c3ec)",
     minOverall: 70,
@@ -88,7 +79,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   GRANDMASTER: {
     id: "GRANDMASTER",
-    label: "Grão-Mestre",
     frame: 7,
     glow: "color-mix(in srgb, #bd2226 62%, #eebab0)",
     minOverall: 80,
@@ -96,7 +86,6 @@ export const RANKED_TIERS: Record<RankedTierId, RankedTierConfig> = {
   },
   CHALLENGER: {
     id: "CHALLENGER",
-    label: "Desafiante",
     frame: 8,
     glow: "color-mix(in srgb, #1fa6d0 62%, #f3e6bd)",
     minOverall: 90,

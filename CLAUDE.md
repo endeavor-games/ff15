@@ -59,8 +59,13 @@ Rotas do Frontend:
 - `/manager` — Modo Manager: entrada com os drafts do jogador (`RunLobby`), draft e time completo na mesma tela (`DraftScreen`, com o mapa em `RiftBoard` e a carta em `PlayerCard`) e o Mundial (`TournamentScreen`, com `GroupTable`, `Bracket` e `MatchResult`, que as outras telas também usam).
 - `/simulation` — Partida rápida entre dois times de qualquer liga e ano (MD1/MD3/MD5, aceita `?teamA=` e `?teamB=` com ids de team_season): passa ao vivo em `LiveMatch` e depois mostra o resultado em `MatchResult`.
 - `/leagues` — Ligas por temporada: classificação dos grupos com a colocação final (`GroupTable`) e mata-mata (`Bracket`). "Simular de novo" só aparece com a chave de admin salva no navegador.
-- `/como-jogar`, `/sobre`, `/faq`, `/termos`, `/privacidade`, `/creditos` — páginas de texto, todas em `TextPage`.
+- `/como-jogar`, `/sobre`, `/faq`, `/termos`, `/privacidade`, `/creditos` — páginas de texto, todas em `TextPage`, com o conteúdo em `content/pt` e `content/en`.
 - `/admin` — painel de balanceamento (exige `ADMIN_TOKEN`); ainda no estilo antigo.
+
+Idiomas (português e inglês, menos o admin): spec em `docs/superpowers/specs/2026-12-28-idiomas-design.md`.
+- As páginas ficam em `app/[lang]/`. O português não tem prefixo (`/manager`); o inglês é `/en` + o mesmo nome (`/en/manager`). `middleware.ts` aplica a decisão de `lib/i18n/lang.ts`, e `/pt/...` é endereço interno. O link do rodapé (`LanguageLink`) salva a escolha no cookie `ff15_lang`.
+- Toda frase nova entra nos dois idiomas: `lib/i18n/pt.ts` e `en.ts` (o `tsc` acusa a que faltar) ou `content/`. Telas usam `useT()`, páginas do servidor `dict(lang)`, e as funções de `lib/` recebem o dicionário como último parâmetro. Link interno é sempre `LocalLink`.
+- As frases do resumo da partida ainda vêm do servidor, em português.
 
 Visual do frontend: spec em `docs/superpowers/specs/2026-12-21-redesign-visual-design.md`. Sem selos, setas, brilho, emoji nem "OVR" fora do admin (`tests/components/copy.test.mjs` confere).
 - Bordas das cartas (`public/img/frames/0.webp` a `9.webp`): geradas por `node docs/mockups/direcao-visual/bordas.cjs`.

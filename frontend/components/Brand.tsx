@@ -1,8 +1,8 @@
-import Link from "next/link";
+import { LocalLink } from "./I18n";
 
 export function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-3 font-cinzel text-[25px] font-bold text-lol-gold-300">
+    <LocalLink href="/" className="flex items-center gap-3 font-cinzel text-[25px] font-bold text-lol-gold-300">
       <svg viewBox="0 0 100 100" aria-hidden="true" className="w-9">
         <path d="M0 0H100V78L78 100H0Z" fill="#c8aa6e" />
         <path
@@ -12,6 +12,6 @@ export function Brand() {
         />
       </svg>
       FF15
-    </Link>
+    </LocalLink>
   );
 }

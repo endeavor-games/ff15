@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Button } from "@/components/Button";
+import { useT } from "@/components/I18n";
 import { PlayerPhoto } from "@/components/manager/PlayerPhoto";
 import { MAP_SRC } from "@/lib/arena";
 import EffectsToggle from "@/components/EffectsToggle";
 import { useEffectsOn } from "@/components/useEffectsOn";
+import type { Dict } from "@/lib/i18n";
 import { ROLES, buildScript, other, scoreAt, type LiveView, type Score, type SideId } from "@/lib/live";
-import { ROLE_INFO } from "@/lib/roles";
 import { createScene, stepScene, type Announcement, type Scene } from "@/lib/scene";
 import { drawGold, drawMap } from "./draw";
 import styles from "./LiveMatch.module.css";
@@ -29,25 +30,27 @@ const clock = (minute: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 };
 
-function bannerText(a: Announcement, live: LiveView): [string, string] {
+function bannerText(a: Announcement, live: LiveView, t: Dict): [string, string] {
   const name = live.names[a.side];
   const e = a.beat.event;
   const handle = (side: SideId, role: string) => live.lineups[side].find((p) => p.role === role)?.handle ?? role;
   switch (a.kind) {
     case "firstKill":
-      return ["Primeiro abate", `${handle(e.kills[0].side, e.kills[0].killer)} eliminou ${handle(other(e.kills[0].side), e.kills[0].victim)}`];
+      return [t.live.firstBlood, t.live.kill(handle(e.kills[0].side, e.kills[0].killer), handle(other(e.kills[0].side), e.kills[0].victim))];
     case "dragon":
-      return ["Dragão abatido", name];
+      return [t.live.dragonSlain, name];
     case "baron":
-      return e.stolen ? ["Barão roubado", `${name} roubou no último golpe`] : ["Barão abatido", `${name} avança com o bônus`];
+      return e.stolen ? [t.live.baronStolen, t.live.baronStolenText(name)] : [t.live.baronSlain, t.live.baronSlainText(name)];
     case "ace":
-      return ["Equipe eliminada", `${name} derrubou os cinco`];
+      return [t.live.ace, t.live.aceText(name)];
     default:
       return ["", ""];
   }
 }
 
 export function LiveMatch({ live, onFinish }: LiveMatchProps) {
+  // `t` aqui já é o relógio da partida.
+  const words = useT();
   const root = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
   const [ended, setEnded] = useState(false);
@@ -95,7 +98,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
     t.current = 0;
     scene.current = createScene(script, effects);
     setEnded(false);
-    setScore(scoreAt(script, 0, live));
+    setScore(scoreAt(script, 0, live, words));
     setBanner(null);
     let raf = 0;
     let last: number | null = null;
@@ -120,7 +123,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
         stepScene(s, t.current, 0);
       }
       paint(s);
-      const sc = scoreAt(script, t.current, live);
+      const sc = scoreAt(script, t.current, live, words);
       if (sc.log.length !== logged) {
         logged = sc.log.length;
         setScore(sc);
@@ -168,7 +171,9 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
       const k = Math.round(Math.abs(gold) / 100) / 10;
       if (goldText.current)
         goldText.current.textContent =
-          k < 0.3 ? "Empate" : `${live.names[gold > 0 ? "a" : "b"]}, ${k.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} mil`;
+          k < 0.3
+            ? words.live.even
+            : words.live.goldAhead(live.names[gold > 0 ? "a" : "b"], k.toLocaleString(words.locale, { minimumFractionDigits: 1 }));
       if (fill.current) fill.current.style.width = `${50 + Math.max(-45, Math.min(45, gold / 220))}%`;
     };
 
@@ -206,7 +211,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
     setIndex(index + 1);
   };
 
-  const [title, subtitle] = banner ? bannerText(banner, live) : ["", ""];
+  const [title, subtitle] = banner ? bannerText(banner, live, words) : ["", ""];
   const low = banner && (banner.beat.event.place === "top" || banner.beat.event.kind === "baron");
   const winner = game.winner;
   const kda = (side: SideId) =>
@@ -224,7 +229,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
           <PlayerPhoto handle={p.handle} glow={LOG_TONE[side]} shape="round" className={styles.photo} />
           <span>
             <b>{p.handle}</b>
-            <small>{ROLE_INFO[p.role].label}</small>
+            <small>{words.roles[p.role]}</small>
           </span>
           <span className={styles.kda}>
             {s.k}/{s.d}/{s.a}
@@ -238,14 +243,14 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
       ref={root}
       tabIndex={-1}
       className={`${styles.live} ${effects ? "" : styles.calm}`}
-      aria-label={`Partida ao vivo, ${live.names.a} contra ${live.names.b}`}
+      aria-label={words.live.label(live.names.a, live.names.b)}
     >
       <div>
         <div className={styles.board}>
           <div>
             <h2 className={styles.title}>{live.names.a}</h2>
             <p>
-              Torres <b>{score?.towers.a ?? 0}</b>, dragões <b>{score?.dragons.a ?? 0}</b>
+              {words.live.towers} <b>{score?.towers.a ?? 0}</b>, {words.live.dragons} <b>{score?.dragons.a ?? 0}</b>
             </p>
           </div>
           <div className={styles.middle}>
@@ -257,7 +262,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
                 00:00
               </div>
               <div className={styles.series}>
-                Jogo {game.number}, {series.a} x {series.b}
+                {words.live.game(game.number)}, {words.match.score(series.a, series.b)}
               </div>
             </div>
             <span key={`b${score?.kills.b}`} className={`${styles.kills} ${styles.red} ${effects && score?.kills.b ? styles.bump : ""}`}>
@@ -267,7 +272,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
           <div>
             <h2 className={styles.title}>{live.names.b}</h2>
             <p>
-              Torres <b>{score?.towers.b ?? 0}</b>, dragões <b>{score?.dragons.b ?? 0}</b>
+              {words.live.towers} <b>{score?.towers.b ?? 0}</b>, {words.live.dragons} <b>{score?.dragons.b ?? 0}</b>
             </p>
           </div>
         </div>
@@ -278,9 +283,9 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
         <div className={styles.stage}>
           <section>
             <ul className={styles.team}>{kda("a")}</ul>
-            <h3 className={styles.heading}>Vantagem de ouro</h3>
+            <h3 className={styles.heading}>{words.live.goldLead}</h3>
             <p ref={goldText} className={styles.gold}>
-              Empate
+              {words.live.even}
             </p>
             <canvas ref={chart} className={styles.chart} aria-hidden="true" />
           </section>
@@ -324,14 +329,18 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
               {ended && (
                 <div className={styles.end}>
                   <h2 style={{ color: LOG_TONE[winner] }}>
-                    {live.userIsA ? (winner === "a" ? "Vitória" : "Derrota") : `${live.names[winner]} venceu`}
+                    {live.userIsA
+                      ? winner === "a"
+                        ? words.match.victory
+                        : words.match.defeat
+                      : words.match.won(live.names[winner])}
                   </h2>
                   <p>
-                    {live.names.a} {series.a} x {series.b} {live.names.b}
+                    {live.names.a} {words.match.score(series.a, series.b)} {live.names.b}
                   </p>
                   <div>
                     <Button ref={next} onClick={nextGame}>
-                      {last ? "Ver resultado" : "Próximo jogo"}
+                      {last ? words.live.seeResult : words.live.nextGame}
                     </Button>
                   </div>
                 </div>
@@ -341,18 +350,18 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
               {!ended && (
                 <>
                   <button type="button" className="text-link" onClick={() => setPaused(!paused)}>
-                    {paused ? "Continuar" : "Pausar"}
+                    {paused ? words.live.resume : words.live.pause}
                   </button>
                   <button type="button" className="text-link" onClick={() => setSpeed(speed === 1 ? FAST : 1)}>
-                    {speed === 1 ? "Acelerar" : "Velocidade normal"}
+                    {speed === 1 ? words.live.speedUp : words.live.normalSpeed}
                   </button>
                   <button type="button" className="text-link" onClick={skip}>
-                    Pular para o fim
+                    {words.live.skip}
                   </button>
                 </>
               )}
               <button type="button" className="text-link" onClick={onFinish}>
-                Ver resultado
+                {words.live.seeResult}
               </button>
               <EffectsToggle />
             </div>
@@ -360,7 +369,7 @@ export function LiveMatch({ live, onFinish }: LiveMatchProps) {
 
           <section>
             <ul className={styles.team}>{kda("b")}</ul>
-            <h3 className={styles.heading}>Lances</h3>
+            <h3 className={styles.heading}>{words.live.plays}</h3>
             <ol className={styles.log} aria-live="polite">
               {(score?.log ?? [])
                 .slice(-8)
