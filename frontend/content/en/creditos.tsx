@@ -6,9 +6,10 @@ export default function Credits() {
   return (
     <>
       <p>
-        The player photos and team logos come from Leaguepedia (lol.fandom.com) and were only resized and cropped. Most
-        of them belong to Riot Games and have no free license: the license of each file is shown next to it, as stated
-        on its source page. FF15 isn&apos;t endorsed by Riot Games or by Leaguepedia.
+        The player photos and team logos come from Leaguepedia (lol.fandom.com) and were only resized and cropped. For
+        most photos, the source page doesn&apos;t name the author; the others belong to Riot Games. The logos are
+        trademarks of the teams. Almost none of the images has a free license: the license of each file is shown next to
+        it, as stated on its source page. FF15 isn&apos;t endorsed by Riot Games or by Leaguepedia.
       </p>
       <p>
         The photo for players without one comes from Wikimedia Commons and also takes on the color of the tier.

@@ -23,8 +23,8 @@ export default function Privacy() {
         <h2>3. Local storage</h2>
         <p>
           We use your own browser&apos;s local storage (<em>localStorage</em>) only for the strict operational purposes
-          of the application, such as keeping the admin key, if you are an authenticated administrator, and an
-          anonymous identifier, generated at random in your browser. This identifier is sent to our server along with
+          of the application: keeping your choice to turn effects on or off, the admin key, if you are an authenticated
+          administrator, and an anonymous identifier, generated at random in your browser. This identifier is sent to our server along with
           your Manager mode matches, so that only you can see and continue them. It contains no name, email or any
           other data of yours. If you clear your browser data, you lose access to your previous matches.
         </p>

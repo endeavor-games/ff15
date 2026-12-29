@@ -7,8 +7,9 @@ export default function Credits() {
     <>
       <p>
         As fotos dos jogadores e os logos dos times vêm do Leaguepedia (lol.fandom.com) e foram apenas reduzidas e
-        recortadas. A maior parte é da Riot Games e não tem licença livre: a licença de cada arquivo está ao lado dele,
-        como a página de origem informa. O FF15 não é endossado pela Riot Games nem pelo Leaguepedia.
+        recortadas. Na maioria das fotos, a página de origem não informa o autor; as outras são da Riot Games. Os logos
+        são marcas dos times. Quase nenhuma imagem tem licença livre: a de cada arquivo está ao lado dele, como a página
+        de origem informa. O FF15 não é endossado pela Riot Games nem pelo Leaguepedia.
       </p>
       <p>
         A foto do jogador sem foto vem do Wikimedia Commons e também recebe a cor do elo.

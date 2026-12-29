@@ -25,8 +25,8 @@ export default function Privacy() {
         <h2>3. Armazenamento local (Local Storage)</h2>
         <p>
           Utilizamos o armazenamento local do seu próprio navegador (<em>localStorage</em>) apenas para
-          finalidades operacionais estritas da aplicação, como guardar a chave administrativa, se você
-          for um administrador autenticado, e um identificador anônimo, gerado ao acaso no seu navegador.
+          finalidades operacionais estritas da aplicação: guardar a sua escolha de ligar ou desligar os
+          efeitos, a chave administrativa, se você for um administrador autenticado, e um identificador anônimo, gerado ao acaso no seu navegador.
           Esse identificador é enviado ao nosso servidor junto com as suas partidas do Modo Manager, para
           que só você possa vê-las e continuá-las. Ele não contém nome, e-mail nem outro dado seu. Se
           você limpar os dados do navegador, perde o acesso às partidas anteriores.
