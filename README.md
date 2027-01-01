@@ -2,6 +2,40 @@
 
 # FF15
 
+**English** · [Português](#português)
+
+A League of Legends esports simulator. Draft cards of real pro players, then
+play a Worlds-style tournament (group stage in Bo1, playoffs in Bo3 and Bo5)
+against real elite teams. Every game is simulated phase by phase (laning,
+objectives, teamfights) and comes with a play-by-play of how it was won, not
+just the final score.
+
+- **Real data:** pro play stats from Oracle's Elixir and Leaguepedia, solo queue
+  from the Riot API.
+- **Backend:** Python, FastAPI and PostgreSQL, organized by DDD bounded contexts
+  (roster, performance, rating, simulation, competition, manager).
+- **Frontend:** Next.js, TypeScript and Tailwind, in English and Portuguese.
+
+A non-commercial fan project, not endorsed by Riot Games.
+
+### Run it
+
+```bash
+docker compose -f docker-compose.app.yml up --build --wait    # http://localhost:8080
+```
+
+The database starts migrated but empty. The Portuguese section below shows how
+to seed it and run the backend on its own.
+
+### License
+
+The code is licensed under the [GNU AGPL-3.0](LICENSE). Player photos, team
+logos and game data are not covered by it: they keep their own licenses and
+owners, listed under "Fontes de dados e atribuição" below. League of Legends
+and Riot Games are trademarks of Riot Games, Inc.
+
+## Português
+
 Simulador de elencos e temporadas de League of Legends. Monta times por
 região/temporada a partir de dados reais (pro play + solo queue) e simula
 partidas fase a fase (laning → objetivos → teamfight) — gerando não só o
@@ -93,3 +127,9 @@ League of Legends e Riot Games são marcas registradas da Riot Games, Inc.
 ## Status
 
 MVP do motor de simulação foi fechado: dataset → overall → simulação → resultado + narrative log. A fórmula de overall, a agregação por fase, o carry-over de estado e o sistema de entrosamento foram validados com dados sintéticos (ver `backend/tests/`). Os ETLs de ingestão da Oracle's Elixir (`python -m scripts.etl_oracles_elixir`, CSVs anuais em `backend/data/oracles_elixir/`) e da Riot API para solo queue (`python -m scripts.etl_riot_soloq`, rank/LP + pool de campeões) estão implementados; o ETL de Leaguepedia/Cargo tem a bio de jogador implementada (E3a — `python -m scripts.etl_leaguepedia_bio`, país/região de origem/idade/nome real) e os prêmios individuais e colocações de playoff reais implementados (E3b — `python -m scripts.etl_leaguepedia_awards`, MVP/All-Pro e final_standing).
+
+## Licença
+
+O código está sob a [GNU AGPL-3.0](LICENSE). Fotos de jogadores, logos de
+times e dados de partidas não entram nela: continuam com as licenças e os
+donos listados em "Fontes de dados e atribuição".
